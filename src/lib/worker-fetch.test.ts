@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import worker, { patchEntryBundle } from '../../cloudflare/worker.js';
+import worker, { fixAffiliateTag, patchEntryBundle } from '../../cloudflare/worker.js';
 
 const manifest = {
   version: 1,
@@ -184,5 +184,13 @@ describe('worker.fetch', () => {
     await get('/shoe-finder/images/shoes/nike-pegasus-41.jpg', env);
     expect(originCalls).toContain(`${env.RUNMATCH_ORIGIN}/assets/chunks/KitPicks-abc123.js`);
     expect(originCalls).toContain(`${env.RUNMATCH_ORIGIN}/images/shoes/nike-pegasus-41.jpg`);
+  });
+});
+
+describe('fixAffiliateTag', () => {
+  it('moves the old Amazon tag to the gearuptofit.com one and leaves other tags alone', () => {
+    expect(fixAffiliateTag('a?tag=papalex-20"')).toBe('a?tag=papalex-gutf-20"');
+    expect(fixAffiliateTag('tag=papalex-gutf-20')).toBe('tag=papalex-gutf-20');
+    expect(fixAffiliateTag('tag=papalex-201')).toBe('tag=papalex-201');
   });
 });

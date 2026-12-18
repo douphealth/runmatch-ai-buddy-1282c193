@@ -148,6 +148,14 @@ export function freshnessParam(path, nowMs) {
  * which is how the PDF download (a lazy chunk) failed. This puts the public prefix in front of those paths.
  * It only acts on exactly one match, so a build that already uses relative URLs passes through untouched.
  */
+// gearuptofit.com's Amazon tracking ID (Amazon-Affiliates/sites.yaml). The source uses it since
+// 18 Dec 2026; this rewrite (first made as a dashboard edit) keeps older published builds and
+// cached copies of the entry bundle on the right tag too.
+export const AMAZON_TAG = "papalex-gutf-20";
+export function fixAffiliateTag(js) {
+  return js.replace(/papalex-20(?![0-9])/g, AMAZON_TAG);
+}
+
 export function patchEntryBundle(js) {
   const re = /function\((\w+)\)\{return"\/"\+\1\}/g;
   const hits = js.match(re);
@@ -556,7 +564,7 @@ export default {
       const text = await resp.text();
       headers.delete("content-length");
       headers.delete("content-encoding");
-      const fixed = patchEntryBundle(text);
+      const fixed = fixAffiliateTag(patchEntryBundle(text));
       if (fixed !== text) headers.set("x-runmatch-patched", "preload-prefix");
       return new Response(fixed, { status, headers });
     }

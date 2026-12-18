@@ -17,11 +17,11 @@
  * "we looked, and there is no listing we trust", so the legacy `asinHint` is
  * not consulted. The hint is only used for ids that have no cache entry at all.
  *
- * Affiliate tag `papalex-20` is preserved on every Amazon URL.
+ * Affiliate tag `papalex-gutf-20` is preserved on every Amazon URL.
  */
 import asinCache from './amazon-asin-cache.json';
 
-const AFFILIATE_TAG = 'papalex-20';
+const AFFILIATE_TAG = 'papalex-gutf-20';
 
 type CacheEntry = { asin: string | null; title?: string; url?: string };
 const CACHE = asinCache as Record<string, CacheEntry>;

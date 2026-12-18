@@ -25,7 +25,7 @@ describe('gear catalog', () => {
       expect(img, `${g.id}: run node scripts/amazon-catalog.mjs gear`).toBeTruthy();
       expect(img.url).toMatch(/^https:\/\/m\.media-amazon\.com\/images\/I\//);
       expect(img.title.toLowerCase(), g.id).toContain(g.brand.toLowerCase());
-      expect(toGearCard(g).url).toBe(`https://www.amazon.com/dp/${g.asin}/?tag=papalex-20`);
+      expect(toGearCard(g).url).toBe(`https://www.amazon.com/dp/${g.asin}/?tag=papalex-gutf-20`);
     }
   });
 

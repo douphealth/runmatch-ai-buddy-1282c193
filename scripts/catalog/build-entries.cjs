@@ -227,7 +227,7 @@ function write(out) {
   fs.writeFileSync(DB, crlf ? src.replace(/\n/g, '\r\n') : src);
   const cache = readJson(ASIN_CACHE, {});
   for (const e of sorted) {
-    cache[e.id] = { asin: e.amazonASIN, title: e._title, url: `https://www.amazon.com/dp/${e.amazonASIN}?tag=papalex-20`, query: `${e.brand} ${e.model}`, resolvedAt: new Date().toISOString(), source: 'Amazon Creators API searchItems' };
+    cache[e.id] = { asin: e.amazonASIN, title: e._title, url: `https://www.amazon.com/dp/${e.amazonASIN}?tag=papalex-gutf-20`, query: `${e.brand} ${e.model}`, resolvedAt: new Date().toISOString(), source: 'Amazon Creators API searchItems' };
   }
   fs.writeFileSync(ASIN_CACHE, JSON.stringify(cache, null, 2) + '\n');
   console.log(`added ${sorted.length} shoes. Now run: node scripts/amazon-catalog.mjs images --all && node scripts/audit-shoe-images.mjs && npm test`);

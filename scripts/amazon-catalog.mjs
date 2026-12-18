@@ -24,7 +24,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanModel, isPlausibleMatch } from './asin-match.mjs';
-import { PARTNER_TAG, api, getListings, getToken, DETAIL_RESOURCES, flattenListing } from './amazon-api.mjs';
+import { api, getListings, getToken, DETAIL_RESOURCES, flattenListing } from './amazon-api.mjs';
+// Visitor links carry the gearuptofit.com tracking ID; PARTNER_TAG only signs product-API requests.
+const LINK_TAG = 'papalex-gutf-20';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DB_PATH = path.join(ROOT, 'src/lib/shoe-database.ts');
@@ -210,7 +212,7 @@ async function resolve(ids, write, refresh) {
     cache[shoe.id] = {
       asin: best.asin,
       title,
-      url: `https://www.amazon.com/dp/${best.asin}?tag=${PARTNER_TAG}`,
+      url: `https://www.amazon.com/dp/${best.asin}?tag=${LINK_TAG}`,
       query: `${shoe.brand} ${cleanModel(shoe.model)}`,
       resolvedAt: new Date().toISOString(),
       source: 'Amazon Creators API searchItems',

@@ -98,7 +98,7 @@ describe('PDF report', () => {
       const uris = urisIn(bytesOf(doc));
       const amazon = uris.filter((u) => u.includes('amazon.com'));
       // every Amazon link is a direct /dp/ page carrying the affiliate tag
-      for (const u of amazon) expect(u, name).toMatch(/^https:\/\/www\.amazon\.com\/dp\/[A-Z0-9]{10}\/\?tag=papalex-20$/);
+      for (const u of amazon) expect(u, name).toMatch(/^https:\/\/www\.amazon\.com\/dp\/[A-Z0-9]{10}\/\?tag=papalex-gutf-20$/);
       expect(uris.some((u) => /amazon\.com\/s[/?]/.test(u)), name).toBe(false);
 
       // each shown shoe: an Amazon link iff the cache has a verified ASIN

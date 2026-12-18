@@ -10,7 +10,7 @@ describe('every shoe has an honest way to buy it', () => {
       const amazon = getAmazonLinkForShoe(s.id, s.brand, s.model, s.amazonASIN);
       const brand = getBrandBuyLink(s);
       if (!amazon && !brand) none.push(s.id);
-      if (amazon) expect(amazon, s.id).toMatch(/^https:\/\/www\.amazon\.com\/dp\/[A-Z0-9]{10}\/\?tag=papalex-20$/);
+      if (amazon) expect(amazon, s.id).toMatch(/^https:\/\/www\.amazon\.com\/dp\/[A-Z0-9]{10}\/\?tag=papalex-gutf-20$/);
       if (!amazon && brand) {
         expect(brand.url, s.id).toMatch(/^https:\/\//);
         expect(brand.url, s.id).not.toMatch(/google\.|amazon\./);

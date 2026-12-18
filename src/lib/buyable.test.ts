@@ -16,7 +16,7 @@ describe('only shoes with a specific Amazon link and its photo are in the app', 
     expect(shoeDatabase.length).toBeGreaterThan(150);
     for (const s of shoeDatabase) {
       const url = getAmazonLinkForShoe(s.id, s.brand, s.model, s.amazonASIN);
-      expect(url, `${s.id}: Amazon link`).toMatch(/^https:\/\/www\.amazon\.com\/dp\/[A-Z0-9]{10}\/\?tag=papalex-20$/);
+      expect(url, `${s.id}: Amazon link`).toMatch(/^https:\/\/www\.amazon\.com\/dp\/[A-Z0-9]{10}\/\?tag=papalex-gutf-20$/);
       const photo = resolveShoePhoto(s);
       expect(photo?.source, `${s.id}: photo`).toBe('amazon');
       expect(photo?.url, s.id).toMatch(/^https:\/\/m\.media-amazon\.com\/images\/I\//);

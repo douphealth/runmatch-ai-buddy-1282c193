@@ -4750,13 +4750,13 @@ export const resolveShoeId = (id: string): string => SHOE_ID_ALIASES[id] ?? id;
  * Returns a direct Amazon product affiliate URL only when a verified ASIN exists.
  * Never falls back to Amazon search pages; callers should hide Amazon CTAs when null.
  */
-export function getAmazonLink(asin: string | null | undefined, affiliateTag: string = 'papalex-20'): string | null {
+export function getAmazonLink(asin: string | null | undefined, affiliateTag: string = 'papalex-gutf-20'): string | null {
   if (!asin || !/^[A-Z0-9]{10}$/.test(asin)) return null;
   return `https://www.amazon.com/dp/${asin}?tag=${affiliateTag}`;
 }
 
 /** Convenience helper that takes a Shoe directly. */
-export function getShoeAmazonLink(shoe: Pick<Shoe, 'amazonASIN'>, affiliateTag: string = 'papalex-20'): string | null {
+export function getShoeAmazonLink(shoe: Pick<Shoe, 'amazonASIN'>, affiliateTag: string = 'papalex-gutf-20'): string | null {
   return getAmazonLink(shoe.amazonASIN, affiliateTag);
 }
 
