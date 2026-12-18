@@ -1,4 +1,4 @@
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { HelmetProvider } from "react-helmet-async";
 import App from "./App.tsx";
 import "./index.css";
@@ -25,8 +25,20 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator && import.meta
   });
 }
 
-createRoot(document.getElementById("root")!).render(
+const rootEl = document.getElementById("root")!;
+const app = (
   <HelmetProvider>
     <App />
   </HelmetProvider>
 );
+
+// The landing page's HTML is React's own output (scripts/prerender.mts), so React attaches to it in place:
+// no flash, no second layout. Only on the landing path: a host that answers unknown URLs with this same file
+// must not hydrate another route against it. Every other pre-rendered page is a crawler summary that React
+// replaces on mount.
+const appPath = window.location.pathname.replace(/^\/shoe-finder(?=\/|$)/, "") || "/";
+if (rootEl.dataset.hydrate === "app" && appPath === "/") {
+  hydrateRoot(rootEl, app);
+} else {
+  createRoot(rootEl).render(app);
+}

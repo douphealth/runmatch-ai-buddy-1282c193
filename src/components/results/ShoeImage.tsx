@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Footprints, Camera, Sparkles } from 'lucide-react';
 import { resolveShoePhoto } from '@/lib/amazon-images';
@@ -82,6 +82,13 @@ const ShoeImage = ({
   const photo = resolveShoePhoto({ brand, model, imageURL: imageURL || '' });
   const [imgError, setImgError] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+  // On a pre-rendered page the photo can finish loading before React attaches, and then onLoad never fires
+  // for it: check once on mount so it does not stay hidden behind the shimmer.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img?.complete && img.naturalWidth > 0) setImgLoaded(true);
+  }, []);
 
   const accent = brandAccent[brand] || 'from-primary/25 via-primary/10 to-transparent';
   const s = sizeMap[size];
@@ -125,6 +132,7 @@ const ShoeImage = ({
             <div className="absolute inset-0 shimmer bg-gradient-to-br from-slate-200/40 to-slate-300/40" />
           )}
           <motion.img
+            ref={imgRef}
             src={photo!.url}
             referrerPolicy="no-referrer"
             alt={`${brand} ${model} running shoe`}

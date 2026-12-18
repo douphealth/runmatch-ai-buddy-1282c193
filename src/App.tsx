@@ -1,10 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import ClientOnly from "@/components/ClientOnly";
 import Index from "./pages/Index.tsx";
 import { captureUTM } from "@/lib/utm";
 import { track } from "@/lib/analytics";
@@ -19,9 +16,11 @@ const ShoeDetail = lazy(() => import("./pages/ShoeDetail.tsx"));
 const Methodology = lazy(() => import("./pages/Methodology.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
-if (typeof window !== "undefined") captureUTM();
+// Toasts are only raised after a click (copy link, email sign-up), so the toast
+// library loads after the first paint instead of in the entry bundle.
+const Toaster = lazy(() => import("@/components/ui/sonner").then((m) => ({ default: m.Toaster })));
 
-const queryClient = new QueryClient();
+if (typeof window !== "undefined") captureUTM();
 
 const RouteFallback = () => (
   <div
@@ -52,33 +51,37 @@ const RouteTracker = () => {
   return null;
 };
 
-const App = () => (
+/** Routes and page chrome, without a router: the browser wraps it in BrowserRouter, the build's pre-renderer in StaticRouter. */
+export const AppRoutes = () => (
   <ErrorBoundary>
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
+    <ClientOnly>
+      <Suspense fallback={null}>
         <Toaster />
-        <Sonner />
-        <BrowserRouter basename={typeof window !== "undefined" && window.location.pathname.startsWith("/shoe-finder") ? "/shoe-finder" : "/"}>
-          <RouteTracker />
-          <Suspense fallback={<RouteFallback />}>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              {/* Canonical result URL (pre-rendered for ~25 profiles). */}
-              <Route path="/results/:slug" element={<RunMatchResult />} />
-              {/* Legacy alias kept so saved matches and old shared links keep working. */}
-              <Route path="/app/runmatch/:slug" element={<RunMatchResult />} />
-              <Route path="/methodology" element={<Methodology />} />
-              <Route path="/best-running-shoes/brand/:brand" element={<BrandLanding />} />
-              <Route path="/best-running-shoes/:slug" element={<CategoryLanding />} />
-              <Route path="/compare/:slug" element={<ShoeComparison />} />
-              <Route path="/shoes/:id" element={<ShoeDetail />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
-        </BrowserRouter>
-      </TooltipProvider>
-    </QueryClientProvider>
+      </Suspense>
+    </ClientOnly>
+    <RouteTracker />
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route path="/" element={<Index />} />
+        {/* Canonical result URL (pre-rendered for ~25 profiles). */}
+        <Route path="/results/:slug" element={<RunMatchResult />} />
+        {/* Legacy alias kept so saved matches and old shared links keep working. */}
+        <Route path="/app/runmatch/:slug" element={<RunMatchResult />} />
+        <Route path="/methodology" element={<Methodology />} />
+        <Route path="/best-running-shoes/brand/:brand" element={<BrandLanding />} />
+        <Route path="/best-running-shoes/:slug" element={<CategoryLanding />} />
+        <Route path="/compare/:slug" element={<ShoeComparison />} />
+        <Route path="/shoes/:id" element={<ShoeDetail />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   </ErrorBoundary>
+);
+
+const App = () => (
+  <BrowserRouter basename={typeof window !== "undefined" && window.location.pathname.startsWith("/shoe-finder") ? "/shoe-finder" : "/"}>
+    <AppRoutes />
+  </BrowserRouter>
 );
 
 export default App;

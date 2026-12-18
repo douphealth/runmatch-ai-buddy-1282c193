@@ -10,7 +10,12 @@ import { componentTagger } from "lovable-tagger";
 // origin cache key), and scripts/check-dist.mjs fails the build if the entry URLs ever get a query string.
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
+// Folder for the build-time renderer bundle (vite build --ssr src/entry-prerender.tsx). It never ships: scripts/prerender.mts
+// loads it to render the landing page into dist/index.html. Every dependency is bundled in (ssr.noExternal) because
+// some of them (react-helmet-async) cannot be imported by name from plain Node.
+export const PRERENDER_OUT_DIR = "node_modules/.cache/runmatch-prerender";
+
+export default defineConfig(({ mode, isSsrBuild }) => ({
   // The app is served at "/" on the Lovable host and at "/shoe-finder/" through the Worker. Preload URLs that
   // the build writes into the JavaScript (lazy chunks and their stylesheets) are therefore relative to the file that
   // asks for them; a root-absolute "/assets/..." would hit the WordPress site and 404 (this broke the PDF download).
@@ -20,7 +25,15 @@ export default defineConfig(({ mode }) => ({
       return undefined;
     },
   },
-  build: {
+  ssr: isSsrBuild ? { noExternal: true } : undefined,
+  build: isSsrBuild ? {
+    outDir: PRERENDER_OUT_DIR,
+    emptyOutDir: true,
+    copyPublicDir: false,
+    minify: false,
+    // One file: split chunks re-import the entry by URL, and a loader that tags URLs (tsx) then gets two copies of React.
+    rollupOptions: { output: { entryFileNames: "entry-prerender.mjs", format: "es", inlineDynamicImports: true } },
+  } : {
     rollupOptions: {
       output: {
         entryFileNames: "assets/index.js",

@@ -20,19 +20,10 @@ import { hasShoePhoto, shoePhotoAbsoluteUrl } from './amazon-images';
 import { getWatchOuts, getNewerVersion } from './shoe-insights';
 import { APP_BASE_PATH, APP_ORIGIN, BRAND_LOGO_URL, BRAND_NAME, DEFAULT_OG_IMAGE, SITE_ORIGIN, TOOL_NAME, appUrl } from './site-config';
 
-export const ROBOTS_INDEX = 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1';
-export const ROBOTS_NOINDEX = 'noindex,follow';
+import { ROBOTS_INDEX, ROBOTS_NOINDEX, breadcrumb, faqPage, type PageSeo } from './seo-core';
 
-export interface PageSeo {
-  title: string;
-  description: string;
-  canonical: string;
-  robots: string;
-  indexable: boolean;
-  ogType: 'website' | 'article';
-  ogImage: string;
-  jsonLd: Record<string, unknown>[];
-}
+export { ROBOTS_INDEX, ROBOTS_NOINDEX, breadcrumb, faqPage };
+export type { PageSeo };
 
 /** Absolute URL for a bundled asset path such as `/images/shoes/x.jpg` or `/shoe-finder/images/...`. */
 export function absoluteAssetUrl(path: string | null | undefined): string | null {
@@ -48,22 +39,6 @@ export function shoeOgImage(shoe: Shoe): string {
 }
 
 const publisher = { '@type': 'Organization', name: BRAND_NAME, url: `${SITE_ORIGIN}/`, logo: BRAND_LOGO_URL };
-
-export function breadcrumb(items: { name: string; url: string }[]): Record<string, unknown> {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: it.url })),
-  };
-}
-
-export function faqPage(faqs: { question: string; answer: string }[]): Record<string, unknown> {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
-  };
-}
 
 /** Carousel-style list pointing at our own shoe pages (no affiliate URLs, no fake Product offers). */
 export function shoeItemList(name: string, shoes: Shoe[]): Record<string, unknown> {

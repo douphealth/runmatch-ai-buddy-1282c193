@@ -21,7 +21,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { CANONICAL_SLUGS } from '../src/lib/canonical-slugs';
 import { answersFromSlug } from '../src/lib/quiz-data';
@@ -35,8 +35,11 @@ const __dirname = dirname(__filename);
 const ROOT = resolve(__dirname, '..');
 const DIST = resolve(ROOT, 'dist');
 
+/** Marks a page whose #root holds React's own HTML, so src/main.tsx hydrates it instead of re-rendering. */
+const HYDRATE_ATTR = 'data-hydrate="app"';
+
 /** Strip everything page-specific from the Vite-built template; per-page values are injected instead. */
-function injectIntoTemplate(template: string, page: PrerenderedPage): string {
+function injectIntoTemplate(template: string, page: PrerenderedPage, hydrate = false): string {
   let html = template;
 
   html = html
@@ -57,13 +60,20 @@ function injectIntoTemplate(template: string, page: PrerenderedPage): string {
   if (!html.includes('<!--PRERENDER_ROOT-->')) {
     throw new Error('Missing PRERENDER_ROOT marker in index.html');
   }
-  // Content goes at a dedicated marker; React replaces #root's children on mount.
-  html = html.replace('<!--PRERENDER_ROOT-->', page.bodyHtml);
+  // Content goes at a dedicated marker. On pages React rendered itself, the browser hydrates it (src/main.tsx);
+  // elsewhere React replaces #root's children on mount. A function replacement keeps "$" in the HTML literal.
+  if (hydrate) {
+    const rootTag = '<div id="root"><!--PRERENDER_ROOT-->';
+    if (!html.includes(rootTag)) throw new Error('index.html: expected <div id="root"><!--PRERENDER_ROOT--> to hydrate');
+    html = html.replace(rootTag, () => `<div id="root" ${HYDRATE_ATTR}>${page.bodyHtml}`);
+  } else {
+    html = html.replace('<!--PRERENDER_ROOT-->', () => page.bodyHtml);
+  }
   return html;
 }
 
-async function writePage(template: string, page: PrerenderedPage): Promise<void> {
-  const html = injectIntoTemplate(template, page);
+async function writePage(template: string, page: PrerenderedPage, hydrate = false): Promise<void> {
+  const html = injectIntoTemplate(template, page, hydrate);
   if (page.path === '') {
     await writeFile(resolve(DIST, 'index.html'), html, 'utf-8');
     return;
@@ -105,9 +115,40 @@ async function main() {
   }
   pages.push(...buildAllEntityPages());
   const landing = buildLandingPage();
+  // The landing page is the real React page (hero, top picks, hubs, FAQ), rendered here so the first paint is
+  // the finished page and the browser only attaches event handlers. Head tags still come from buildLandingPage.
+  // The renderer is a Vite SSR bundle (see PRERENDER_OUT_DIR in vite.config.ts), built just before this script.
+  const rendererPath = resolve(ROOT, 'node_modules/.cache/runmatch-prerender/entry-prerender.mjs');
+  if (!existsSync(rendererPath)) {
+    console.error('[prerender] renderer bundle missing. Run `vite build --ssr src/entry-prerender.tsx` first.');
+    process.exit(1);
+  }
+  // Some modules touch browser storage when they load (the generated Supabase client passes `localStorage` to its
+  // auth options). Nothing is stored during the render; an in-memory stand-in only lets those modules load in Node.
+  for (const key of ['localStorage', 'sessionStorage'] as const) {
+    if (!(key in globalThis)) {
+      const store = new Map<string, string>();
+      Object.defineProperty(globalThis, key, {
+        configurable: true,
+        value: {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => void store.set(k, String(v)),
+          removeItem: (k: string) => void store.delete(k),
+          clear: () => store.clear(),
+          key: (i: number) => [...store.keys()][i] ?? null,
+          get length() { return store.size; },
+        },
+      });
+    }
+  }
+  const { renderAppHtml } = (await import(pathToFileURL(rendererPath).href)) as typeof import('../src/entry-prerender');
+  landing.bodyHtml = await renderAppHtml('/');
+  for (const needle of ['<h1', 'Get My Match', 'Frequently']) {
+    if (!landing.bodyHtml.includes(needle)) throw new Error(`[prerender] landing render is missing "${needle}"`);
+  }
 
   for (const page of pages) await writePage(template, page);
-  await writePage(template, landing);
+  await writePage(template, landing, true);
 
   const indexable = [landing, ...pages].filter((p) => p.indexable);
   const noindexed = pages.filter((p) => !p.indexable);

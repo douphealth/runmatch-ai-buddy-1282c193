@@ -6,7 +6,7 @@
  */
 import { BRAND_NAME, DEFAULT_OG_IMAGE, SITE_ORIGIN, TOOL_NAME, BRAND_LOGO_URL, appUrl } from './site-config';
 import { LANDING_DESCRIPTION, LANDING_FAQS, LANDING_TITLE } from './landing-content';
-import { ROBOTS_INDEX, breadcrumb, faqPage, type PageSeo } from './entity-seo';
+import { ROBOTS_INDEX, breadcrumb, faqPage, type PageSeo } from './seo-core';
 
 const organization = {
   '@context': 'https://schema.org',

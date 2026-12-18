@@ -58,6 +58,7 @@ import MethodologyTeaser from '@/components/conversion/MethodologyTeaser';
 import ExitIntent from '@/components/conversion/ExitIntent';
 import InlineLeadCard from '@/components/conversion/InlineLeadCard';
 import StickyTopMatchBanner from '@/components/results/StickyTopMatchBanner';
+import WearCheckCard from '@/components/results/WearCheckCard';
 import { saveMatch } from '@/lib/saved-matches';
 
 // Resolves a verified direct /dp/ASIN Amazon link via SerpAPI cache,
@@ -390,12 +391,15 @@ const RunMatchResult = () => {
 
       <main className="max-w-5xl mx-auto px-4 py-4 space-y-6 md:space-y-8">
 
+        {/* Wear check of the runner's current pair, when they gave the shoe and its distance */}
+        <WearCheckCard answers={answers} topMatch={primary?.shoe} />
+
         {/* Short disclosure right above the first Buy button; the full text sits further down and in the footer. */}
         <AffiliateDisclosure variant="compact" />
 
         {/* SECTION 2: #1 Shoe Recommendation (Hero Card) */}
         {primary && (
-          <motion.div {...fadeUp} transition={{ delay: 0.2 }}>
+          <motion.div id="top-match" className="scroll-mt-20" {...fadeUp} transition={{ delay: 0.2 }}>
             <div className="glass rounded-2xl p-5 md:p-8 border-primary/20 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-[60px]" />
               <div className="flex items-center gap-3 mb-5">

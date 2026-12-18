@@ -133,7 +133,7 @@ export const quizSteps: QuizStep[] = [
   {
     id: 'currentShoe',
     title: 'Running in a shoe you already know?',
-    subtitle: "Optional. Pick a shoe you love or want to replace and we'll find shoes that ride like it and fix what bugs you.",
+    subtitle: "Optional. Pick a shoe you love or want to replace: we'll find shoes that ride like it, fix what bugs you, and estimate how much life yours have left.",
     type: 'shoe-select',
     optional: true,
   },
@@ -160,6 +160,8 @@ export interface QuizAnswers {
   currentShoe?: string;
   /** Optional: what they dislike about it (see CURRENT_SHOE_ISSUES). */
   currentShoeIssues?: string[];
+  /** Optional: distance already run in the current shoe, km. Drives the wear check (see wear-check.ts). */
+  currentShoeKm?: number;
 }
 
 export const defaultAnswers: QuizAnswers = {
@@ -246,10 +248,11 @@ export function answersFromSlug(slug: string | undefined): QuizAnswers | null {
 
 export function encodeAnswers(answers: QuizAnswers): string {
   // Drop empty optional fields so links stay short and match pre-existing ones.
-  const { currentShoe, currentShoeIssues, ...core } = answers;
+  const { currentShoe, currentShoeIssues, currentShoeKm, ...core } = answers;
   const payload: QuizAnswers = { ...core };
   if (currentShoe) payload.currentShoe = currentShoe;
   if (currentShoeIssues && currentShoeIssues.length > 0) payload.currentShoeIssues = currentShoeIssues;
+  if (currentShoe && currentShoeKm && currentShoeKm > 0) payload.currentShoeKm = Math.round(currentShoeKm);
   return btoa(JSON.stringify(payload));
 }
 
@@ -288,6 +291,8 @@ function sanitizeAnswers(p: any): QuizAnswers | null {
   if (typeof p.currentShoe === 'string' && /^[a-z0-9-]{1,80}$/.test(p.currentShoe)) out.currentShoe = p.currentShoe;
   const issues = strings(p.currentShoeIssues, (s) => VALID_ISSUE.has(s), 5);
   if (issues.length > 0) out.currentShoeIssues = issues;
+  const km = Number(p.currentShoeKm);
+  if (out.currentShoe && Number.isFinite(km) && km > 0) out.currentShoeKm = Math.min(5000, Math.round(km));
   return out;
 }
 

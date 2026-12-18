@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/input';
 import { shoeDatabase, type Shoe } from '@/lib/shoe-database';
 import { CURRENT_SHOE_ISSUES, getNewerVersion } from '@/lib/shoe-insights';
 import type { QuizAnswers } from '@/lib/quiz-data';
+import { checkWear, kmToMi, miToKm, MAX_SHOE_KM } from '@/lib/wear-check';
+import { TIER_STYLE } from '@/lib/wear-tier-style';
 
 interface CurrentShoePickerProps {
   answers: QuizAnswers;
@@ -12,6 +14,85 @@ interface CurrentShoePickerProps {
 }
 
 const label = (s: Shoe) => `${s.brand} ${s.model}`;
+
+const PRESETS_KM = [150, 300, 450, 600, 800];
+
+/** "How far have you run in them?" plus a live wear verdict (rule-based, see lib/wear-check.ts). */
+const ShoeDistance = ({ shoe, answers, setAnswer }: { shoe: Shoe } & CurrentShoePickerProps) => {
+  const [unit, setUnit] = useState<'km' | 'mi'>('km');
+  const km = answers.currentShoeKm ?? 0;
+  const shown = km > 0 ? Math.round(unit === 'km' ? km : kmToMi(km)) : '';
+  const wear = km > 0 ? checkWear(shoe, km, answers) : null;
+  const style = wear ? TIER_STYLE[wear.tier] : null;
+  const setKm = (value: number) => setAnswer('currentShoeKm', value > 0 ? Math.min(MAX_SHOE_KM, Math.round(value)) : 0);
+
+  return (
+    <div className="glass rounded-2xl p-4 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor="current-shoe-distance" className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
+          How far have you run in them? (optional)
+        </label>
+        <div className="flex rounded-full border border-border/60 p-0.5 text-xs" role="group" aria-label="Distance unit">
+          {(['km', 'mi'] as const).map((u) => (
+            <button
+              key={u}
+              type="button"
+              onClick={() => setUnit(u)}
+              aria-pressed={unit === u}
+              className={`px-2.5 py-1 rounded-full transition ${unit === u ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              {u}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <Input
+          id="current-shoe-distance"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={unit === 'km' ? MAX_SHOE_KM : Math.round(kmToMi(MAX_SHOE_KM))}
+          placeholder={unit === 'km' ? 'e.g. 400' : 'e.g. 250'}
+          value={shown}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            setKm(Number.isFinite(v) ? (unit === 'km' ? v : miToKm(v)) : 0);
+          }}
+          className="h-11 text-base bg-card/50 border-border/50 rounded-xl focus:border-primary"
+        />
+        <span className="text-sm text-muted-foreground w-6">{unit}</span>
+      </div>
+      <div className="flex flex-wrap gap-1.5" aria-label="Quick picks">
+        {PRESETS_KM.map((p) => {
+          const value = unit === 'km' ? p : Math.round(kmToMi(p) / 25) * 25;
+          return (
+            <button
+              key={p}
+              type="button"
+              onClick={() => setKm(unit === 'km' ? value : miToKm(value))}
+              className="px-3 py-1 rounded-full border border-border/50 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground transition"
+            >
+              ~{value} {unit}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        Not sure? Your Strava or Garmin Connect gear page shows it, or multiply your weekly distance by the weeks you have had them.
+      </p>
+      {wear && style && (
+        <div className={`rounded-xl border ${style.border} ${style.bg} p-3`} role="status" aria-live="polite">
+          <p className={`text-sm font-semibold flex items-center gap-2 ${style.text}`}>
+            <span className={`w-2 h-2 rounded-full ${style.dot}`} aria-hidden="true" />
+            {style.name} · {wear.headline}
+          </p>
+          <p className="text-xs text-foreground/80 mt-1">{wear.advice}</p>
+        </div>
+      )}
+    </div>
+  );
+};
 
 /** Newest first, then alphabetical, so popular current-gen shoes surface before search. */
 const SORTED = [...shoeDatabase].sort((a, b) => b.year - a.year || label(a).localeCompare(label(b)));
@@ -63,6 +144,7 @@ const CurrentShoePicker = ({ answers, setAnswer }: CurrentShoePickerProps) => {
             onClick={() => {
               setAnswer('currentShoe', '');
               setAnswer('currentShoeIssues', []);
+              setAnswer('currentShoeKm', 0);
             }}
             className="shrink-0 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground border border-border/50 rounded-full px-3 py-1.5"
             aria-label={`Remove ${label(selected)}`}
@@ -108,6 +190,8 @@ const CurrentShoePicker = ({ answers, setAnswer }: CurrentShoePickerProps) => {
           </p>
         </>
       )}
+
+      {selected && <ShoeDistance shoe={selected} answers={answers} setAnswer={setAnswer} />}
 
       {selected && (
         <div>

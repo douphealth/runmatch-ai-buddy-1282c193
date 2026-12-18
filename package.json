@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "vite",
     "validate:shoes": "tsx scripts/validate-shoe-database.mjs",
-    "build": "tsx scripts/validate-shoe-database.mjs && vite build && tsx scripts/prerender.mts && node scripts/check-dist.mjs",
-    "build:dev": "vite build --mode development && tsx scripts/prerender.mts",
+    "build": "tsx scripts/validate-shoe-database.mjs && vite build && vite build --ssr src/entry-prerender.tsx && tsx scripts/prerender.mts && node scripts/check-dist.mjs",
+    "build:dev": "vite build --mode development && vite build --ssr src/entry-prerender.tsx --mode development && tsx scripts/prerender.mts",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",

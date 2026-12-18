@@ -5,11 +5,11 @@
  * Math.random() and a hard-coded 18,420+ figure. Invented usage numbers are a
  * legal and policy risk (FTC rules on false social proof, Amazon Associates
  * terms), so this shows real properties of the tool instead, computed from the
- * database and engine.
+ * database and engine (src/lib/shoe-stats.ts, checked against the database by a
+ * test, so the landing page does not have to download the database to show it).
  */
-import { motion } from 'framer-motion';
 import { Database, Scale, ShieldCheck, Lock } from 'lucide-react';
-import { shoeDatabase } from '@/lib/shoe-database';
+import { BRAND_COUNT, SHOE_COUNT } from '@/lib/shoe-stats';
 import { SHOE_DATABASE_LAST_UPDATED_LABEL } from '@/lib/price-tier';
 
 interface TrustBarProps {
@@ -17,10 +17,8 @@ interface TrustBarProps {
   className?: string;
 }
 
-const brandCount = new Set(shoeDatabase.map((s) => s.brand.toLowerCase())).size;
-
 const facts = [
-  { icon: Database, text: `${shoeDatabase.length} shoes · ${brandCount} brands` },
+  { icon: Database, text: `${SHOE_COUNT} shoes · ${BRAND_COUNT} brands` },
   { icon: Scale, text: '9 weighted factors, fully explained' },
   { icon: ShieldCheck, text: `Data reviewed ${SHOE_DATABASE_LAST_UPDATED_LABEL}` },
   { icon: Lock, text: 'Free · no signup' },
@@ -38,10 +36,7 @@ const TrustBar = ({ variant = 'hero', className = '' }: TrustBarProps) => {
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.4, duration: 0.5 }}
+    <div
       className={`glass rounded-2xl px-4 py-3 md:px-6 md:py-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 ${className}`}
     >
       {facts.map(({ icon: Icon, text }) => (
@@ -49,7 +44,7 @@ const TrustBar = ({ variant = 'hero', className = '' }: TrustBarProps) => {
           <Icon className="w-3.5 h-3.5 text-primary" /> {text}
         </div>
       ))}
-    </motion.div>
+    </div>
   );
 };
 

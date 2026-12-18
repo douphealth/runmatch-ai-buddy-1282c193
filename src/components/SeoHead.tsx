@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { BRAND_NAME, TOOL_NAME } from '@/lib/site-config';
 import { clearPrerenderedHead } from '@/lib/head-handoff';
-import type { PageSeo } from '@/lib/entity-seo';
+import type { PageSeo } from '@/lib/seo-core';
 
 /**
  * Renders a page's <head> from a PageSeo object. The very same object is used

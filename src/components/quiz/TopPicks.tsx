@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { ArrowRight, ShoppingCart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import ShoeImage from '@/components/results/ShoeImage';
@@ -33,12 +32,9 @@ const TopPicks = () => {
           {picks.map((p, i) => {
             const tier = getPriceTier(p.shoe.priceUSD);
             return (
-              <motion.article
+              // Plain markup, no entrance animation: the build pre-renders this section, so it must be visible without JavaScript.
+              <article
                 key={p.shoe.id}
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: (i % 3) * 0.06 }}
                 className="rounded-2xl border border-border/60 bg-card/40 p-4 flex flex-col"
               >
                 <ShoeImage brand={p.shoe.brand} model={p.shoe.model} imageURL={p.shoe.imageURL} size="md" showSourceBadge={false} interactive={false} />
@@ -67,7 +63,7 @@ const TopPicks = () => {
                     Details
                   </Link>
                 </div>
-              </motion.article>
+              </article>
             );
           })}
         </div>

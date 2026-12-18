@@ -1,12 +1,14 @@
-import { useState, useMemo } from 'react';
+import { lazy, Suspense, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { QuizStep, QuizAnswers, popularBrands, quizSteps } from '@/lib/quiz-data';
-import CurrentShoePicker from '@/components/quiz/CurrentShoePicker';
 import { Slider } from '@/components/ui/slider';
 import { Input } from '@/components/ui/input';
 import { Check, Search, X } from 'lucide-react';
 import { assetPath } from '@/lib/asset-path';
 import { QUIZ_ICONS } from '@/lib/quiz-icons';
+
+// The shoe picker needs the whole shoe database; QuizFlow starts fetching it when the quiz opens.
+const CurrentShoePicker = lazy(() => import('@/components/quiz/CurrentShoePicker'));
 
 const renderIcon = (name: string | undefined, isSelected: boolean) => {
   if (!name) return null;
@@ -205,7 +207,11 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
       )}
 
       {/* Optional: a shoe the runner already knows */}
-      {step.type === 'shoe-select' && <CurrentShoePicker answers={answers} setAnswer={setAnswer} />}
+      {step.type === 'shoe-select' && (
+        <Suspense fallback={<div className="h-48 rounded-2xl glass animate-pulse" aria-label="Loading shoes" />}>
+          <CurrentShoePicker answers={answers} setAnswer={setAnswer} />
+        </Suspense>
+      )}
 
       {/* Brand Multi-Select */}
       {step.type === 'brand-multi' && (
