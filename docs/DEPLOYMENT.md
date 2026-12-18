@@ -35,6 +35,17 @@ curl -sI https://gearuptofit.com/shoe-finder/this-does-not-exist/ | head -5     
 curl -sI https://gearuptofit.com/shoe-finder/results/neutral-10k-road-neutral/ | head -8   # expect 200, NO x-robots-tag
 ```
 
+**Email sign-up (since 18 Dec 2026).** Both email forms post to the Worker at `POST /shoe-finder/api/subscribe`; the Supabase `brevo-subscribe` function is no longer used (its project stopped resolving). The Worker needs one secret: dashboard → the RunMatch worker → *Settings → Variables and Secrets → Add → Secret*, name `BREVO_API_KEY`, value = a Brevo API key (Brevo → *SMTP & API → API keys*). Same lists (3 RunMatch, 4 exit popup, 5 blog), attributes and Day-0 welcome template (id 2) as before; the welcome email goes only to contacts Brevo reports as new (HTTP 201), so a repeat sign-up never sends it twice. Only `gearuptofit.com`, `www.gearuptofit.com` and `*.lovable.app` / `*.lovableproject.com` pages may call it. Check after deploying (no contact is created, the email is invalid on purpose):
+
+```bash
+curl -s -X POST https://gearuptofit.com/shoe-finder/api/subscribe -H 'origin: https://gearuptofit.com' -H 'content-type: application/json' -d '{"email":"not-an-email","source":"quiz_gate","consent":true}'
+# {"error":"Invalid email"}                -> deployed, key set
+# {"error":"Email service not configured"} -> deployed, BREVO_API_KEY missing
+# HTML or a 404                            -> the new worker.js is not deployed yet
+```
+
+The Day 2–21 drip emails were sent by the Supabase `marketing-drip-dispatcher` cron, so they stop with Supabase; set up a Brevo automation on list 3 if they are wanted.
+
 ### Publishing the app build
 
 The entry bundle and stylesheet keep the fixed URLs `/assets/index.js` and `/assets/index.css` **with no query string**. Do not add `?v=` to them: lazy chunks import the entry bundle by its plain URL and the browser keys modules by full URL, so a query string loads the entry twice (two copies of React, "Invalid hook call" on every lazy route). `npm run build` ends with `scripts/check-dist.mjs`, which fails the build if the entry URLs get a query string, if lazy-chunk URLs are root-absolute, or if `route-manifest.json`, `sitemap.xml` or `robots.txt` are missing. Freshness after a publish is the Worker's job (items 4 and 6 above).
