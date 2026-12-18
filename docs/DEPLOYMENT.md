@@ -35,7 +35,7 @@ curl -sI https://gearuptofit.com/shoe-finder/this-does-not-exist/ | head -5     
 curl -sI https://gearuptofit.com/shoe-finder/results/neutral-10k-road-neutral/ | head -8   # expect 200, NO x-robots-tag
 ```
 
-**Email sign-up (since 18 Dec 2026).** Both email forms post to the Worker at `POST /shoe-finder/api/subscribe`; the Supabase `brevo-subscribe` function is no longer used (its project stopped resolving). The Worker needs one secret: dashboard → the RunMatch worker → *Settings → Variables and Secrets → Add → Secret*, name `BREVO_API_KEY`, value = a Brevo API key (Brevo → *SMTP & API → API keys*). Same lists (3 RunMatch, 4 exit popup, 5 blog), attributes and Day-0 welcome template (id 2) as before; the welcome email goes only to contacts Brevo reports as new (HTTP 201), so a repeat sign-up never sends it twice. Only `gearuptofit.com`, `www.gearuptofit.com` and `*.lovable.app` / `*.lovableproject.com` pages may call it. Check after deploying (no contact is created, the email is invalid on purpose):
+**Email sign-up (since 18 Dec 2026).** Both email forms post to the Worker at `POST /shoe-finder/api/subscribe`; the Supabase `brevo-subscribe` function is no longer used (its project stopped resolving). The Worker needs one secret: dashboard → the RunMatch worker → *Settings → Variables and Secrets → Add → Secret*, name `BREVO_API_KEY`, value = a Brevo API key (Brevo → *SMTP & API → API keys*); set on 18 Dec 2026. Same lists (3 RunMatch, 4 exit popup, 5 blog) and contact attributes as before. **Welcome email:** off unless the plain-text variable `BREVO_WELCOME_TEMPLATE_ID` names a Brevo template. Templates 2–8, which the old code sent as the RunMatch series, were overwritten with the BodyRecomp series on 13 May 2026 (template 2 is "your 8-week body recomp plan is live"), so do not point it at them; create a RunMatch welcome template first. It goes only to contacts Brevo reports as new (HTTP 201), so a repeat sign-up never sends it twice. Only `gearuptofit.com`, `www.gearuptofit.com` and `*.lovable.app` / `*.lovableproject.com` pages may call it. Check after deploying (no contact is created, the email is invalid on purpose):
 
 ```bash
 curl -s -X POST https://gearuptofit.com/shoe-finder/api/subscribe -H 'origin: https://gearuptofit.com' -H 'content-type: application/json' -d '{"email":"not-an-email","source":"quiz_gate","consent":true}'
@@ -44,7 +44,7 @@ curl -s -X POST https://gearuptofit.com/shoe-finder/api/subscribe -H 'origin: ht
 # HTML or a 404                            -> the new worker.js is not deployed yet
 ```
 
-The Day 2–21 drip emails were sent by the Supabase `marketing-drip-dispatcher` cron, so they stop with Supabase; set up a Brevo automation on list 3 if they are wanted.
+The Day 2–21 drip emails were sent by the Supabase `marketing-drip-dispatcher` cron (also using templates 3–8, now BodyRecomp), so they stop with Supabase. The forms promise a "7-day running tips" series: build it as a Brevo automation on list 3.
 
 ### Publishing the app build
 

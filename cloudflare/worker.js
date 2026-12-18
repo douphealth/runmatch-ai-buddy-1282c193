@@ -21,6 +21,7 @@
  *     runner's answers and duplicate the clean result page).
  *  4. Email sign-up (POST /shoe-finder/api/subscribe). Needs the Worker secret
  *     BREVO_API_KEY; without it the endpoint answers 503 and the forms say so.
+ *     Optional plain-text variable BREVO_WELCOME_TEMPLATE_ID sends a welcome email.
  */
 
 const DEFAULT_ORIGIN = "https://runmatch-ai-buddy.lovable.app";
@@ -254,7 +255,13 @@ export const SUBSCRIBE_PATH = "/api/subscribe";
 const LIST_BY_SOURCE = { quiz_gate: 3, exit_popup: 4, inline_hero: 3, footer: 5, blog_inline: 5 };
 const SHOE_CATEGORIES = new Set(["daily", "speed", "long_run", "trail", "stability", "max_cushion"]);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const WELCOME_TEMPLATE_ID = 2;
+// Brevo templates 2-8 (the old RunMatch series) were replaced by the BodyRecomp series on
+// 13 May 2026, so no template id is built in: set the plain-text variable
+// BREVO_WELCOME_TEMPLATE_ID to a RunMatch welcome template to send one. Unset = no email.
+export function welcomeTemplateId(env) {
+  const n = Number(env && env.BREVO_WELCOME_TEMPLATE_ID);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
 const MAX_BODY_BYTES = 4096;
 const SIGNUP_WINDOW_MS = 10 * 60 * 1000;
 const SIGNUP_MAX_PER_IP = 5;
@@ -338,7 +345,7 @@ function signupResponse(status, body, allow) {
   return new Response(body == null ? null : JSON.stringify(body), { status, headers });
 }
 
-async function sendWelcome(apiKey, c) {
+async function sendWelcome(apiKey, c, templateId) {
   try {
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
@@ -346,10 +353,10 @@ async function sendWelcome(apiKey, c) {
       body: JSON.stringify({
         sender: { name: "GearUpToFit · RunMatch AI", email: "info@gearuptofit.com" },
         to: [{ email: c.email, name: c.firstName || undefined }],
-        templateId: WELCOME_TEMPLATE_ID,
+        templateId,
         params: { FIRSTNAME: c.firstName || "runner", PRIMARY_SHOE: c.primaryShoe, SHOE_CATEGORY: c.shoeCategory },
         tags: ["drip-day-0", "runmatch-welcome", `source-${c.source}`],
-        headers: { "X-Mailin-Custom": `drip:0:${WELCOME_TEMPLATE_ID}` },
+        headers: { "X-Mailin-Custom": `drip:0:${templateId}` },
       }),
     });
     if (!res.ok) console.error("Welcome send failed", res.status, (await res.text()).slice(0, 300));
@@ -427,13 +434,14 @@ export async function handleSubscribe(request, env, ctx, now = Date.now()) {
   // Brevo answers 201 only when the contact is new. Only a new contact gets the Day-0 welcome
   // email, so signing up twice (or someone typing another person's address again and again)
   // never sends it twice.
-  const isNew = res.status === 201;
-  if (isNew) {
-    const p = sendWelcome(apiKey, c);
+  const templateId = welcomeTemplateId(env);
+  const welcome = res.status === 201 && templateId > 0;
+  if (welcome) {
+    const p = sendWelcome(apiKey, c, templateId);
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(p);
     else await p;
   }
-  return signupResponse(200, { success: true, welcome: isNew }, allow);
+  return signupResponse(200, { success: true, welcome }, allow);
 }
 
 export default {

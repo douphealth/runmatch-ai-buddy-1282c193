@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import worker, { allowedOrigin, buildContact, handleSubscribe } from '../../cloudflare/worker.js';
+import worker, { allowedOrigin, buildContact, handleSubscribe, welcomeTemplateId } from '../../cloudflare/worker.js';
 import { subscribe, SUBSCRIBE_URL } from './subscribe';
 
 const URL_ = 'https://gearuptofit.com/shoe-finder/api/subscribe';
 const ENV = { BREVO_API_KEY: 'test-key' };
+const ENV_WELCOME = { ...ENV, BREVO_WELCOME_TEMPLATE_ID: '23' };
 const good = { email: ' Runner@Example.com ', source: 'quiz_gate', consent: true, primaryShoe: 'Brooks Ghost 18', weeklyMileage: 30, injuries: ['shin'], utm: { source: 'google' } };
 
 let calls: { url: string; init: RequestInit }[] = [];
@@ -63,8 +64,8 @@ describe('buildContact', () => {
 });
 
 describe('POST /shoe-finder/api/subscribe', () => {
-  it('adds a new contact to Brevo and sends the welcome email once', async () => {
-    const res = await worker.fetch(req(good), ENV, undefined);
+  it('adds a new contact to Brevo and sends the configured welcome email once', async () => {
+    const res = await worker.fetch(req(good), ENV_WELCOME, undefined);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true, welcome: true });
     expect(res.headers.get('access-control-allow-origin')).toBe('https://gearuptofit.com');
@@ -72,19 +73,27 @@ describe('POST /shoe-finder/api/subscribe', () => {
     const sent = JSON.parse(String(calls[0].init.body));
     expect(sent).toMatchObject({ email: 'runner@example.com', listIds: [3], updateEnabled: true });
     expect((calls[0].init.headers as Record<string, string>)['api-key']).toBe('test-key');
-    expect(JSON.parse(String(calls[1].init.body)).templateId).toBe(2);
+    expect(JSON.parse(String(calls[1].init.body)).templateId).toBe(23);
+  });
+
+  it('sends no welcome email when no template is configured (templates 2-8 are BodyRecomp now)', async () => {
+    const res = await handleSubscribe(req(good), ENV, undefined);
+    expect(await res.json()).toEqual({ success: true, welcome: false });
+    expect(calls.map((c) => c.url)).toEqual(['https://api.brevo.com/v3/contacts']);
+    expect(welcomeTemplateId({ BREVO_WELCOME_TEMPLATE_ID: 'abc' })).toBe(0);
+    expect(welcomeTemplateId({ BREVO_WELCOME_TEMPLATE_ID: '-1' })).toBe(0);
   });
 
   it('an existing contact is updated but gets no second welcome email', async () => {
     contactStatus = 204;
-    const res = await handleSubscribe(req(good), ENV, undefined);
+    const res = await handleSubscribe(req(good), ENV_WELCOME, undefined);
     expect(await res.json()).toEqual({ success: true, welcome: false });
     expect(calls).toHaveLength(1);
   });
 
   it('hands the welcome email to waitUntil so the form answers at once', async () => {
     const waitUntil = vi.fn();
-    await handleSubscribe(req(good), ENV, { waitUntil });
+    await handleSubscribe(req(good), ENV_WELCOME, { waitUntil });
     expect(waitUntil).toHaveBeenCalledTimes(1);
   });
 
