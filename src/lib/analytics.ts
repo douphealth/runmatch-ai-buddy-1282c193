@@ -19,6 +19,7 @@
  *   - All calls are safe to make anywhere: they never throw.
  */
 import { ANALYTICS_HOSTS, GA_MEASUREMENT_ID } from './site-config';
+import { whenPageSettles } from './page-timing';
 
 type Primitive = string | number | boolean | null | undefined;
 export type AnalyticsParams = Record<string, Primitive | Primitive[]>;
@@ -114,30 +115,6 @@ export function initAnalytics(): void {
   }
 }
 
-const SETTLE_DELAY_MS = 2000;
-const FIRST_INPUT_EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
-
-/** Runs `run` once: on the first user input, or when the browser is idle after load + a short delay. */
-export function whenPageSettles(run: () => void): void {
-  let done = false;
-  const opts: AddEventListenerOptions = { passive: true, capture: true };
-  const fire = () => {
-    if (done) return;
-    done = true;
-    FIRST_INPUT_EVENTS.forEach((e) => window.removeEventListener(e, fire, opts));
-    run();
-  };
-  FIRST_INPUT_EVENTS.forEach((e) => window.addEventListener(e, fire, opts));
-  const afterLoad = () => {
-    window.setTimeout(() => {
-      const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-      if (ric) ric(fire, { timeout: SETTLE_DELAY_MS });
-      else fire();
-    }, SETTLE_DELAY_MS);
-  };
-  if (document.readyState === 'complete') afterLoad();
-  else window.addEventListener('load', afterLoad, { once: true });
-}
 
 function send(event: string, params: AnalyticsParams = {}): void {
   if (!isBrowser()) return;

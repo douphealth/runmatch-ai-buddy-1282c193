@@ -6,6 +6,7 @@ import { landingSeo } from '@/lib/landing-seo';
 import QuizHero from '@/components/quiz/QuizHero';
 import { track } from '@/lib/analytics';
 import { saveProgress, loadProgress, clearProgress } from '@/lib/quiz-progress';
+import { whenPageSettles } from '@/lib/page-timing';
 
 // The quiz screens are their own chunk (animation library, shoe picker); see QuizFlow.tsx.
 const loadQuizFlow = () => import('@/components/quiz/QuizFlow');
@@ -25,12 +26,10 @@ const Index = () => {
 
   useEffect(() => { track.quizView(); }, []);
 
-  // Fetch the quiz screens once the page is idle, so "Get My Match" opens them instantly.
+  // Fetch the quiz screens once the page has settled (first tap, scroll or key press, or shortly after load),
+  // so "Get My Match" usually opens them instantly without their download competing with the first screen.
   useEffect(() => {
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
-    const preload = () => { loadQuizFlow().catch(() => { /* retried when the quiz starts */ }); };
-    if (w.requestIdleCallback) w.requestIdleCallback(preload, { timeout: 2500 });
-    else window.setTimeout(preload, 1200);
+    whenPageSettles(() => { loadQuizFlow().catch(() => { /* retried when the quiz starts */ }); });
   }, []);
 
   // Structured data (WebApplication, HowTo, FAQPage, WebSite) is baked into the

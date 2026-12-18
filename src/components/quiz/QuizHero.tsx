@@ -5,15 +5,19 @@
  * waits for JavaScript to fade in. The sections below the hero and the exit
  * popup are separate chunks (see LandingSections / LandingExitIntent).
  */
-import { lazy, startTransition, Suspense, useEffect, useState } from 'react';
+import { lazy, startTransition, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { ArrowRight, Shield, RotateCcw, Target, ChevronDown, Home, Clock, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { assetPath } from '@/lib/asset-path';
 import TrustBar from '@/components/conversion/TrustBar';
-import ClientOnly from '@/components/ClientOnly';
+import { whenOnScreen, whenPageSettles } from '@/lib/page-timing';
 import { hasProgress } from '@/lib/quiz-progress';
 
-const LandingSections = lazy(() => import('./LandingSections'));
+const SECTIONS_ID = 'landing-sections';
+// The sections below the hero are already in the pre-rendered HTML, and their links work without JavaScript.
+// React takes them over (loads their chunk, the shoe data, and hydrates) only once they come on screen, so
+// that work no longer competes with the first screen. Until then React leaves the server HTML untouched.
+const LandingSections = lazy(() => whenOnScreen(SECTIONS_ID).then(() => import('./LandingSections')));
 const LandingExitIntent = lazy(() => import('./LandingExitIntent'));
 
 const HIGH_PRIORITY = { fetchpriority: 'high' } as Record<string, string>;
@@ -21,10 +25,23 @@ const HIGH_PRIORITY = { fetchpriority: 'high' } as Record<string, string>;
 // One element, created once: when the hero re-renders while this pre-rendered section is still being picked up
 // (its chunk loading), React sees the same element and leaves it alone instead of discarding the server HTML.
 const BELOW_THE_FOLD = (
-  <Suspense fallback={<div className="min-h-[50vh]" aria-hidden="true" />}>
-    <LandingSections />
-  </Suspense>
+  <div id={SECTIONS_ID}>
+    <Suspense fallback={<div className="min-h-[50vh]" aria-hidden="true" />}>
+      <LandingSections />
+    </Suspense>
+  </div>
 );
+
+/** Mounts its children once the page has settled (first tap, scroll or key press, or shortly after load). */
+const AfterPageSettles = ({ children }: { children: ReactNode }) => {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    whenPageSettles(() => { if (live) setReady(true); });
+    return () => { live = false; };
+  }, []);
+  return ready ? <>{children}</> : null;
+};
 
 interface QuizHeroProps {
   onStart: () => void;
@@ -215,12 +232,13 @@ const QuizHero = ({ onStart, onResume, onRestart }: QuizHeroProps) => {
     {/* Below the fold: its own chunk, pre-rendered into the HTML at build time. */}
     {BELOW_THE_FOLD}
 
-    {/* Exit-intent email capture: browser-only, and renders nothing until it opens. */}
-    <ClientOnly>
+    {/* Exit-intent email capture: browser-only, renders nothing until it opens, and is only loaded once the
+        page has settled (it pulls in the animation library). */}
+    <AfterPageSettles>
       <Suspense fallback={null}>
         <LandingExitIntent />
       </Suspense>
-    </ClientOnly>
+    </AfterPageSettles>
     </>
   );
 };

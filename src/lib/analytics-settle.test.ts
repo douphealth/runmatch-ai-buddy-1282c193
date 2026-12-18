@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { whenPageSettles } from './analytics';
+import { whenPageSettles } from './page-timing';
 
 afterEach(() => vi.useRealTimers());
 
