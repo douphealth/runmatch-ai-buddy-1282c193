@@ -73,15 +73,20 @@ const QuizHero = ({ onStart, onResume, onRestart }: QuizHeroProps) => {
     <main id="main-content" className="min-h-screen flex flex-col relative overflow-hidden">
       {/* Hero background */}
       <div className="absolute inset-0">
-        <img
-          src={assetPath('/images/hero-shoes.jpg')}
-          alt="Premium running shoes with dramatic red lighting"
-          className="w-full h-full object-cover"
-          width={1920}
-          height={1080}
-          // The LCP image: fetch it first. Lower-case attribute on purpose, React 18 passes it through as-is.
-          {...HIGH_PRIORITY}
-        />
+        {/* AVIF 30 KB / WebP 50 KB instead of the 92 KB JPEG (kept as the fallback). */}
+        <picture>
+          <source type="image/avif" srcSet={assetPath('/images/hero-shoes.avif')} />
+          <source type="image/webp" srcSet={assetPath('/images/hero-shoes.webp')} />
+          <img
+            src={assetPath('/images/hero-shoes.jpg')}
+            alt="Premium running shoes with dramatic red lighting"
+            className="w-full h-full object-cover"
+            width={1600}
+            height={900}
+            // The LCP image: fetch it first. Lower-case attribute on purpose, React 18 passes it through as-is.
+            {...HIGH_PRIORITY}
+          />
+        </picture>
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/85 to-background/30" />
         <div className="absolute inset-0 bg-gradient-to-r from-background/70 to-transparent" />
       </div>
@@ -101,9 +106,11 @@ const QuizHero = ({ onStart, onResume, onRestart }: QuizHeroProps) => {
       <div className="relative z-10 flex items-center justify-between px-4 md:px-8 py-4">
         <div className="flex items-center gap-2">
           <img
-            src="https://gearuptofit.com/wp-content/uploads/2023/03/cropped-Grey-Black-Illustration-Gym-Fitness-Logo.png"
+            src={assetPath('/images/gearuptofit-logo-64.webp')}
             alt="GearUpToFit Logo"
             className="w-8 h-8 rounded-lg object-contain"
+            width={32}
+            height={32}
           />
           <span className="text-xs font-bold uppercase tracking-[0.2em]">RunMatch AI</span>
         </div>

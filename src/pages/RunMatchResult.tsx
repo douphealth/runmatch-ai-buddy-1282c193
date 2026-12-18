@@ -1,4 +1,5 @@
 import { track } from '@/lib/analytics';
+import { assetPath } from '@/lib/asset-path';
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -338,9 +339,11 @@ const RunMatchResult = () => {
           </Link>
           <div className="flex items-center gap-2">
             <img
-              src="https://gearuptofit.com/wp-content/uploads/2023/03/cropped-Grey-Black-Illustration-Gym-Fitness-Logo.png"
+              src={assetPath('/images/gearuptofit-logo-64.webp')}
               alt="GearUpToFit"
               className="w-6 h-6 rounded object-contain"
+              width={24}
+              height={24}
             />
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">RunMatch AI</span>
             <Button variant="ghost" size="icon" onClick={handleShare} title="Copy link" className="hover:bg-primary/10">

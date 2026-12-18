@@ -99,13 +99,44 @@ export function initAnalytics(): void {
     w.gtag('js', new Date());
     // Page views are sent manually (single-page app) with the ?d= payload stripped.
     w.gtag('config', GA_MEASUREMENT_ID, { send_page_view: false, page_location: safePageLocation() });
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
-    document.head.appendChild(script);
+    // gtag.js is ~300 KB with its linked tags and ~0.8 s of main-thread work on a mid-range phone.
+    // Calls above (and every event) are queued in dataLayer, so the script can arrive later without
+    // losing them: it loads on the first tap, scroll or key press, or shortly after the page has
+    // loaded, whichever comes first. A visitor who leaves within ~2 s of load may not be counted.
+    whenPageSettles(() => {
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
+      document.head.appendChild(script);
+    });
   } catch {
     /* analytics must never break the app */
   }
+}
+
+const SETTLE_DELAY_MS = 2000;
+const FIRST_INPUT_EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
+
+/** Runs `run` once: on the first user input, or when the browser is idle after load + a short delay. */
+export function whenPageSettles(run: () => void): void {
+  let done = false;
+  const opts: AddEventListenerOptions = { passive: true, capture: true };
+  const fire = () => {
+    if (done) return;
+    done = true;
+    FIRST_INPUT_EVENTS.forEach((e) => window.removeEventListener(e, fire, opts));
+    run();
+  };
+  FIRST_INPUT_EVENTS.forEach((e) => window.addEventListener(e, fire, opts));
+  const afterLoad = () => {
+    window.setTimeout(() => {
+      const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (ric) ric(fire, { timeout: SETTLE_DELAY_MS });
+      else fire();
+    }, SETTLE_DELAY_MS);
+  };
+  if (document.readyState === 'complete') afterLoad();
+  else window.addEventListener('load', afterLoad, { once: true });
 }
 
 function send(event: string, params: AnalyticsParams = {}): void {

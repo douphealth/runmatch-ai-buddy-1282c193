@@ -151,7 +151,7 @@ export function freshnessParam(path, nowMs) {
 // gearuptofit.com's Amazon tracking ID (Amazon-Affiliates/sites.yaml). The source uses it since
 // 18 Dec 2026; this rewrite (first made as a dashboard edit) keeps older published builds and
 // cached copies of the entry bundle on the right tag too.
-export const AMAZON_TAG = "papalex-gutf-20";
+const AMAZON_TAG = "papalex-gutf-20";
 export function fixAffiliateTag(js) {
   return js.replace(/papalex-20(?![0-9])/g, AMAZON_TAG);
 }
@@ -258,7 +258,7 @@ async function loadManifest(origin) {
 // Replaces the Supabase "brevo-subscribe" function. The Brevo key is the Worker
 // secret BREVO_API_KEY and never reaches the browser.
 // ---------------------------------------------------------------------------
-export const SUBSCRIBE_PATH = "/api/subscribe";
+const SUBSCRIBE_PATH = "/api/subscribe";
 // Form source -> Brevo list id (lists in the GearUpToFit Brevo account).
 const LIST_BY_SOURCE = { quiz_gate: 3, exit_popup: 4, inline_hero: 3, footer: 5, blog_inline: 5 };
 const SHOE_CATEGORIES = new Set(["daily", "speed", "long_run", "trail", "stability", "max_cushion"]);

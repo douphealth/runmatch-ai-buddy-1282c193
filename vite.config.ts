@@ -21,7 +21,8 @@ export default defineConfig(({ mode, isSsrBuild }) => ({
   // asks for them; a root-absolute "/assets/..." would hit the WordPress site and 404 (this broke the PDF download).
   experimental: {
     renderBuiltUrl(_filename, { hostType }) {
-      if (hostType === "js") return { relative: true };
+      // CSS too: font URLs in index.css must work under /shoe-finder/ (the Worker does not rewrite CSS).
+      if (hostType === "js" || hostType === "css") return { relative: true };
       return undefined;
     },
   },
@@ -42,6 +43,8 @@ export default defineConfig(({ mode, isSsrBuild }) => ({
           if (assetInfo.name === "style.css" || assetInfo.name === "index.css") {
             return "assets/index.css";
           }
+          // Stable names: index.html preloads them, and the names carry no build hash to keep in step.
+          if (/\.woff2$/.test(assetInfo.name ?? "")) return "assets/fonts/[name][extname]";
 
           return "assets/[name]-[hash][extname]";
         },
