@@ -5,11 +5,11 @@ import { act } from 'react';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const mocks = vi.hoisted(() => ({
-  invoke: vi.fn(),
+  subscribe: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
 }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke: mocks.invoke } } }));
+vi.mock('@/lib/subscribe', () => ({ subscribe: mocks.subscribe }));
 vi.mock('sonner', () => ({ toast: { error: mocks.toastError, success: mocks.toastSuccess } }));
 
 import EmailGate, { hasSubscribed } from './EmailGate';
@@ -41,7 +41,7 @@ const consentBox = () => $<HTMLInputElement>('input[type=checkbox]');
 describe('PDF email gate (download mode): the report never depends on an email', () => {
   beforeEach(() => {
     localStorage.clear();
-    mocks.invoke.mockReset();
+    mocks.subscribe.mockReset();
     mocks.toastError.mockReset();
     mocks.toastSuccess.mockReset();
     onClose.mockReset();
@@ -59,7 +59,7 @@ describe('PDF email gate (download mode): the report never depends on an email',
     act(() => primary().click());
     await settle();
     expect(onUnlock).toHaveBeenCalledWith(false);
-    expect(mocks.invoke).not.toHaveBeenCalled();
+    expect(mocks.subscribe).not.toHaveBeenCalled();
     expect(hasSubscribed()).toBe(false);
   });
 
@@ -70,27 +70,26 @@ describe('PDF email gate (download mode): the report never depends on an email',
     act(() => primary().click());
     await settle();
     expect(mocks.toastError).toHaveBeenCalled();
-    expect(mocks.invoke).not.toHaveBeenCalled();
+    expect(mocks.subscribe).not.toHaveBeenCalled();
     expect(onUnlock).not.toHaveBeenCalled();
   });
 
   it('email + consent signs up (single request, consent true) and then downloads', async () => {
-    mocks.invoke.mockResolvedValue({ data: {}, error: null });
+    mocks.subscribe.mockResolvedValue(undefined);
     render('download');
     type(emailInput(), 'Runner@Example.com');
     act(() => consentBox().click());
     act(() => primary().click());
     await settle();
-    expect(mocks.invoke).toHaveBeenCalledTimes(1);
-    const [fn, args] = mocks.invoke.mock.calls[0];
-    expect(fn).toBe('brevo-subscribe');
-    expect(args.body).toMatchObject({ email: 'runner@example.com', consent: true, source: 'quiz_gate', primaryShoe: 'Brooks Ghost 18' });
+    expect(mocks.subscribe).toHaveBeenCalledTimes(1);
+    const [args] = mocks.subscribe.mock.calls[0];
+    expect(args).toMatchObject({ email: 'runner@example.com', consent: true, source: 'quiz_gate', primaryShoe: 'Brooks Ghost 18' });
     expect(onUnlock).toHaveBeenCalledWith(true);
     expect(hasSubscribed()).toBe(true);
   });
 
   it('a failing sign-up still downloads the report (and says so)', async () => {
-    mocks.invoke.mockResolvedValue({ data: { error: 'Email service not configured' }, error: null });
+    mocks.subscribe.mockRejectedValue(new Error('Email service not configured'));
     render('download');
     type(emailInput(), 'runner@example.com');
     act(() => consentBox().click());

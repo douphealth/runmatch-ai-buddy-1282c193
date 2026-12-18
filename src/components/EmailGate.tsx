@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { getUTM } from '@/lib/utm';
+import { subscribe } from '@/lib/subscribe';
 import { track } from '@/lib/analytics';
 
 interface EmailGateProps {
@@ -138,23 +139,17 @@ const EmailGate = ({
     }
     setLoading(true);
     try {
-      // Loaded on demand: the Supabase client is ~100 KB and only needed at submit time.
-      const { supabase } = await import('@/integrations/supabase/client');
-      const { data, error } = await supabase.functions.invoke('brevo-subscribe', {
-        body: {
-          email: email.trim().toLowerCase(),
-          firstName: firstName.trim() || undefined,
-          source,
-          shoeCategory,
-          primaryShoe,
-          weeklyMileage,
-          injuries,
-          consent: true,
-          utm: getUTM(),
-        },
+      await subscribe({
+        email: email.trim().toLowerCase(),
+        firstName: firstName.trim() || undefined,
+        source,
+        shoeCategory,
+        primaryShoe,
+        weeklyMileage,
+        injuries,
+        consent: true,
+        utm: getUTM(),
       });
-      const apiError = (data as { error?: string } | null)?.error;
-      if (error || apiError) throw new Error(apiError || error?.message || 'Failed');
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ email: email.trim().toLowerCase(), ts: Date.now() })); } catch { /* storage unavailable */ }
       // GA4 key event (mark email_capture as a key event in GA4 admin)
       track.emailCapture({ source, shoeCategory, marketingConsent: true });

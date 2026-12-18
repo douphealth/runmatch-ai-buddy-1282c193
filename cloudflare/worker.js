@@ -19,6 +19,8 @@
  *     hostnames, and forwarding it would deindex the public site.
  *     Personalised result links (?d=) get `noindex,follow` (they carry the
  *     runner's answers and duplicate the clean result page).
+ *  4. Email sign-up (POST /shoe-finder/api/subscribe). Needs the Worker secret
+ *     BREVO_API_KEY; without it the endpoint answers 503 and the forms say so.
  */
 
 const DEFAULT_ORIGIN = "https://runmatch-ai-buddy.lovable.app";
@@ -242,8 +244,200 @@ async function loadManifest(origin) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Email sign-up: POST /shoe-finder/api/subscribe
+// Replaces the Supabase "brevo-subscribe" function. The Brevo key is the Worker
+// secret BREVO_API_KEY and never reaches the browser.
+// ---------------------------------------------------------------------------
+export const SUBSCRIBE_PATH = "/api/subscribe";
+// Form source -> Brevo list id (lists in the GearUpToFit Brevo account).
+const LIST_BY_SOURCE = { quiz_gate: 3, exit_popup: 4, inline_hero: 3, footer: 5, blog_inline: 5 };
+const SHOE_CATEGORIES = new Set(["daily", "speed", "long_run", "trail", "stability", "max_cushion"]);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const WELCOME_TEMPLATE_ID = 2;
+const MAX_BODY_BYTES = 4096;
+const SIGNUP_WINDOW_MS = 10 * 60 * 1000;
+const SIGNUP_MAX_PER_IP = 5;
+// Per-isolate and best effort: it slows a script hammering the form, it is not a hard quota.
+const signupHits = new Map();
+
+/** The Origin header value to echo back if this page may call the endpoint, else "". */
+export function allowedOrigin(origin) {
+  if (!origin) return "";
+  try {
+    const u = new URL(origin);
+    if (u.protocol !== "https:") return "";
+    const h = u.hostname;
+    const ok = h === "gearuptofit.com" || h === "www.gearuptofit.com" || h.endsWith(".lovable.app") || h.endsWith(".lovableproject.com");
+    return ok ? u.origin : "";
+  } catch {
+    return "";
+  }
+}
+
+export function signupRateLimited(ip, now) {
+  if (signupHits.size > 10000) signupHits.clear();
+  const recent = (signupHits.get(ip) || []).filter((t) => now - t < SIGNUP_WINDOW_MS);
+  if (recent.length >= SIGNUP_MAX_PER_IP) {
+    signupHits.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  signupHits.set(ip, recent);
+  return false;
+}
+
+const clip = (v, n) => String(v ?? "").trim().slice(0, n);
+
+/** Validates a sign-up body. Returns { error } or the Brevo contact fields. */
+export function buildContact(body, nowIso) {
+  if (!body || typeof body !== "object") return { error: "Invalid request" };
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!email || email.length > 254 || !EMAIL_RE.test(email)) return { error: "Invalid email" };
+  if (body.consent !== true) return { error: "Consent required" };
+  const source = typeof body.source === "string" ? body.source : "";
+  if (!Object.prototype.hasOwnProperty.call(LIST_BY_SOURCE, source)) return { error: "Invalid source" };
+  const firstName = clip(body.firstName, 100);
+  const shoeCategory = SHOE_CATEGORIES.has(body.shoeCategory) ? body.shoeCategory : "";
+  const mileage = Number(body.weeklyMileage);
+  const weeklyMileage = body.weeklyMileage != null && Number.isFinite(mileage) && mileage >= 0 && mileage <= 1000 ? Math.round(mileage) : null;
+  const injuries = Array.isArray(body.injuries) ? body.injuries.slice(0, 20).map((s) => clip(s, 60)).filter(Boolean) : [];
+  const utm = body.utm && typeof body.utm === "object" ? body.utm : {};
+  return {
+    email,
+    firstName,
+    source,
+    listId: LIST_BY_SOURCE[source],
+    primaryShoe: clip(body.primaryShoe, 200),
+    shoeCategory,
+    attributes: {
+      FIRSTNAME: firstName,
+      SOURCE: source,
+      SHOE_CATEGORY: shoeCategory,
+      PRIMARY_SHOE: clip(body.primaryShoe, 200),
+      WEEKLY_MILEAGE: weeklyMileage,
+      INJURY_HISTORY: injuries.join(", ").slice(0, 500),
+      UTM_SOURCE: clip(utm.source, 100),
+      UTM_MEDIUM: clip(utm.medium, 100),
+      UTM_CAMPAIGN: clip(utm.campaign, 100),
+      OPT_IN_DATE: nowIso,
+    },
+  };
+}
+
+function signupResponse(status, body, allow) {
+  const headers = {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-robots-tag": "noindex",
+  };
+  if (allow) {
+    headers["access-control-allow-origin"] = allow;
+    headers["vary"] = "Origin";
+  }
+  return new Response(body == null ? null : JSON.stringify(body), { status, headers });
+}
+
+async function sendWelcome(apiKey, c) {
+  try {
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": apiKey, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        sender: { name: "GearUpToFit · RunMatch AI", email: "info@gearuptofit.com" },
+        to: [{ email: c.email, name: c.firstName || undefined }],
+        templateId: WELCOME_TEMPLATE_ID,
+        params: { FIRSTNAME: c.firstName || "runner", PRIMARY_SHOE: c.primaryShoe, SHOE_CATEGORY: c.shoeCategory },
+        tags: ["drip-day-0", "runmatch-welcome", `source-${c.source}`],
+        headers: { "X-Mailin-Custom": `drip:0:${WELCOME_TEMPLATE_ID}` },
+      }),
+    });
+    if (!res.ok) console.error("Welcome send failed", res.status, (await res.text()).slice(0, 300));
+  } catch (e) {
+    console.error("Welcome send exception", e);
+  }
+}
+
+export async function handleSubscribe(request, env, ctx, now = Date.now()) {
+  const originHeader = request.headers.get("origin");
+  const allow = allowedOrigin(originHeader);
+
+  if (request.method === "OPTIONS") {
+    const headers = allow
+      ? {
+          "access-control-allow-origin": allow,
+          "access-control-allow-methods": "POST, OPTIONS",
+          "access-control-allow-headers": "content-type",
+          "access-control-max-age": "86400",
+          vary: "Origin",
+        }
+      : {};
+    return new Response(null, { status: 204, headers });
+  }
+  if (request.method !== "POST") return signupResponse(405, { error: "Method not allowed" }, allow);
+  // Browsers always send Origin with a fetch POST; anything else, or another site, is refused.
+  if (!allow) return signupResponse(403, { error: "Forbidden" }, "");
+
+  const apiKey = env && env.BREVO_API_KEY;
+  if (!apiKey) return signupResponse(503, { error: "Email service not configured" }, allow);
+
+  if (signupRateLimited(request.headers.get("cf-connecting-ip") || "unknown", now)) {
+    return signupResponse(429, { error: "Too many sign-ups. Please try again later." }, allow);
+  }
+
+  let raw;
+  try {
+    raw = await request.text();
+  } catch {
+    return signupResponse(400, { error: "Invalid request" }, allow);
+  }
+  if (raw.length > MAX_BODY_BYTES) return signupResponse(413, { error: "Request too large" }, allow);
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return signupResponse(400, { error: "Invalid request" }, allow);
+  }
+  const c = buildContact(body, new Date(now).toISOString());
+  if (c.error) return signupResponse(400, { error: c.error }, allow);
+
+  let res;
+  try {
+    res = await fetch("https://api.brevo.com/v3/contacts", {
+      method: "POST",
+      headers: { "api-key": apiKey, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ email: c.email, attributes: c.attributes, listIds: [c.listId], updateEnabled: true }),
+    });
+  } catch (e) {
+    console.error("Brevo contact exception", e);
+    return signupResponse(502, { error: "Subscription failed" }, allow);
+  }
+  const text = await res.text();
+  let parsed = null;
+  try {
+    parsed = text ? JSON.parse(text) : null;
+  } catch {
+    /* not JSON */
+  }
+  if (!res.ok && !(parsed && parsed.code === "duplicate_parameter")) {
+    console.error("Brevo contact error", res.status, text.slice(0, 300));
+    return signupResponse(502, { error: "Subscription failed" }, allow);
+  }
+
+  // Brevo answers 201 only when the contact is new. Only a new contact gets the Day-0 welcome
+  // email, so signing up twice (or someone typing another person's address again and again)
+  // never sends it twice.
+  const isNew = res.status === 201;
+  if (isNew) {
+    const p = sendWelcome(apiKey, c);
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(p);
+    else await p;
+  }
+  return signupResponse(200, { success: true, welcome: isNew }, allow);
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const origin = ((env && env.RUNMATCH_ORIGIN) || DEFAULT_ORIGIN).replace(/\/$/, "");
     const originHost = new URL(origin).host;
@@ -253,6 +447,8 @@ export default {
     if (path === PREFIX) path = "/";
     else if (path.startsWith(PREFIX + "/")) path = path.slice(PREFIX.length);
     else path = "/"; // safety fallback
+
+    if (path === SUBSCRIBE_PATH) return handleSubscribe(request, env, ctx);
 
     // The Lovable host injects a "Edit with Lovable" overlay script. This public URL is our own
     // product page, so the script is neither requested nor delivered.

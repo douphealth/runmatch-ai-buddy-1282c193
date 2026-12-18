@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { getUTM } from '@/lib/utm';
+import { subscribe } from '@/lib/subscribe';
 import { hasSubscribed } from '@/components/EmailGate';
 import { track } from '@/lib/analytics';
 
@@ -58,22 +59,16 @@ const InlineLeadCard = ({ onSubscribed, primaryShoe, shoeCategory, weeklyMileage
     }
     setLoading(true);
     try {
-      // Loaded on demand: the Supabase client is ~100 KB and only needed at submit time.
-      const { supabase } = await import('@/integrations/supabase/client');
-      const { data, error } = await supabase.functions.invoke('brevo-subscribe', {
-        body: {
-          email: email.trim().toLowerCase(),
-          source: 'inline_hero',
-          shoeCategory,
-          primaryShoe,
-          weeklyMileage,
-          injuries,
-          consent: true,
-          utm: getUTM(),
-        },
+      await subscribe({
+        email: email.trim().toLowerCase(),
+        source: 'inline_hero',
+        shoeCategory,
+        primaryShoe,
+        weeklyMileage,
+        injuries,
+        consent: true,
+        utm: getUTM(),
       });
-      const reply = data as { error?: string } | null;
-      if (error || reply?.error) throw new Error(reply?.error || error?.message || 'Failed');
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ email: email.trim().toLowerCase(), ts: Date.now() })); } catch { /* storage blocked: signup still succeeded */ }
       track.emailCapture({ source: 'inline_results_card', shoeCategory, marketingConsent: true });
       setDone(true);
