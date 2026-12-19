@@ -405,12 +405,19 @@ async function blobToImg(blob: Blob): Promise<Img | null> {
   return { data, format: blob.type.includes('png') ? 'PNG' : 'JPEG' };
 }
 
+/** A photo that has not arrived in this time is left out, so one stalled request cannot hold up the report. */
+const PHOTO_TIMEOUT_MS = 8000;
+
 async function defaultFetch(url: string): Promise<Blob | null> {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), PHOTO_TIMEOUT_MS) : undefined;
   try {
-    const r = await fetch(url);
+    const r = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
     return r.ok ? await r.blob() : null;
   } catch {
     return null;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
@@ -1356,10 +1363,33 @@ export async function buildResultsPDF(
   };
 }
 
-/** Builds the report and downloads it. */
-export async function generateResultsPDF(data: PDFData): Promise<void> {
+/**
+ * Builds the report and starts the download. Returns a function that opens the same PDF in a new
+ * tab, for browsers that block or hide the download (in-app browsers, some iPhones): the page
+ * offers it as an "Open PDF" button, and a tap is a user action they allow.
+ */
+export async function generateResultsPDF(data: PDFData): Promise<{ open: () => void; fileName: string }> {
   const { doc } = await buildResultsPDF(data);
-  doc.save(`GearUpToFit-RunMatch-Report-${data.slug ?? generateSlug(data.answers)}.pdf`);
+  const fileName = `GearUpToFit-RunMatch-Report-${data.slug ?? generateSlug(data.answers)}.pdf`;
+  const blob = doc.output('blob') as Blob;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // Kept for the "Open PDF" button; released after 10 minutes.
+  setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+  return {
+    fileName,
+    open: () => {
+      // No 'noopener' here: with it window.open always returns null. The tab shows our own blob.
+      const w = window.open(url, '_blank');
+      if (!w) window.location.href = url;
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------

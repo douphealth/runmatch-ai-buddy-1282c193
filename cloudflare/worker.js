@@ -21,7 +21,9 @@
  *     runner's answers and duplicate the clean result page).
  *  4. Email sign-up (POST /shoe-finder/api/subscribe). Needs the Worker secret
  *     BREVO_API_KEY; without it the endpoint answers 503 and the forms say so.
- *     Optional plain-text variable BREVO_WELCOME_TEMPLATE_ID sends a welcome email.
+ *     Every sign-up gets an email built here (no Brevo template): from a results
+ *     page, the report (links to the results and the PDF, top 3 with Amazon
+ *     links); from any other form, the short running-shoe guide.
  */
 
 const DEFAULT_ORIGIN = "https://runmatch-ai-buddy.lovable.app";
@@ -263,14 +265,10 @@ const SUBSCRIBE_PATH = "/api/subscribe";
 const LIST_BY_SOURCE = { quiz_gate: 3, exit_popup: 4, inline_hero: 3, footer: 5, blog_inline: 5 };
 const SHOE_CATEGORIES = new Set(["daily", "speed", "long_run", "trail", "stability", "max_cushion"]);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// Brevo templates 2-8 (the old RunMatch series) were replaced by the BodyRecomp series on
-// 13 May 2026, so no template id is built in: set the plain-text variable
-// BREVO_WELCOME_TEMPLATE_ID to a RunMatch welcome template to send one. Unset = no email.
-export function welcomeTemplateId(env) {
-  const n = Number(env && env.BREVO_WELCOME_TEMPLATE_ID);
-  return Number.isInteger(n) && n > 0 ? n : 0;
-}
-const MAX_BODY_BYTES = 4096;
+const MAX_BODY_BYTES = 8192;
+// Public address of the quiz: links in the report email always point here, never at a host
+// taken from the request.
+const PUBLIC_BASE = "https://gearuptofit.com/shoe-finder";
 const SIGNUP_WINDOW_MS = 10 * 60 * 1000;
 const SIGNUP_MAX_PER_IP = 5;
 // Per-isolate and best effort: it slows a script hammering the form, it is not a hard quota.
@@ -304,6 +302,140 @@ export function signupRateLimited(ip, now) {
 
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
 
+// The report email is built here from checked pieces only, so the form cannot be used to send
+// someone else arbitrary text or links from info@gearuptofit.com: a name is letters only, a shoe
+// name has no dots, slashes or colons (so no web address fits), the results link must be one of
+// our result pages, and an Amazon link is rebuilt from its ASIN with our tag.
+const RESULT_PATH_RE = /^\/results\/[a-z0-9-]{2,100}(?:\?d=[A-Za-z0-9%+=_-]{1,2000})?$/;
+const SHOE_NAME_RE = /^[\p{L}\p{N} '’+()&-]{2,60}$/u;
+const FIRST_NAME_RE = /^[\p{L}][\p{L} '’-]{0,39}$/u;
+const ASIN_IN_URL_RE = /^https:\/\/www\.amazon\.com\/dp\/([A-Z0-9]{10})(?:[/?]|$)/;
+
+export function safeShoeName(v) {
+  const s = typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "";
+  return SHOE_NAME_RE.test(s) ? s : "";
+}
+
+/** Checks the optional `report` part of a sign-up. Returns null when absent or unusable. */
+export function buildReport(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const path = typeof raw.path === "string" ? raw.path.trim() : "";
+  if (!RESULT_PATH_RE.test(path)) return null;
+  const resultUrl = PUBLIC_BASE + path;
+  const pdfUrl = resultUrl + (path.includes("?") ? "&" : "?") + "pdf=1";
+  const picks = (Array.isArray(raw.picks) ? raw.picks : [])
+    .slice(0, 3)
+    .map((p) => {
+      const name = safeShoeName(p && p.name);
+      if (!name) return null;
+      const m = typeof (p && p.url) === "string" ? p.url.match(ASIN_IN_URL_RE) : null;
+      return { name, url: m ? `https://www.amazon.com/dp/${m[1]}?tag=${AMAZON_TAG}` : "" };
+    })
+    .filter(Boolean);
+  return { resultUrl, pdfUrl, picks };
+}
+
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+
+/** Subject, HTML and plain text of the "your RunMatch report" email. */
+export function reportEmail(c) {
+  const r = c.report;
+  const top = r.picks[0] ? r.picks[0].name : c.primaryShoe;
+  const hi = c.firstName ? `Hi ${c.firstName},` : "Hi,";
+  const subject = top ? `Your RunMatch report: ${top} is your top match` : "Your RunMatch running shoe report";
+  const anyAmazon = r.picks.some((p) => p.url);
+  const btn = (href, label, bg) =>
+    `<a href="${esc(href)}" style="display:inline-block;background:${bg};color:#ffffff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:8px;font-size:15px">${esc(label)}</a>`;
+  const pickRows = r.picks
+    .map(
+      (p, i) =>
+        `<tr><td style="padding:10px 0;border-bottom:1px solid #eeeeee;font-size:15px;color:#111111"><strong>${i + 1}. ${esc(p.name)}</strong>${i === 0 ? ' <span style="color:#d6262f;font-size:12px;font-weight:bold">TOP MATCH</span>' : ""}</td>` +
+        `<td style="padding:10px 0;border-bottom:1px solid #eeeeee;text-align:right;font-size:14px">${p.url ? `<a href="${esc(p.url)}" style="color:#d6262f;font-weight:bold">Check price on Amazon</a>` : ""}</td></tr>`,
+    )
+    .join("");
+  const html = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:28px">
+<tr><td style="font-size:13px;font-weight:bold;letter-spacing:1px;color:#d6262f">GEARUPTOFIT · RUNMATCH AI</td></tr>
+<tr><td style="padding-top:14px;font-size:22px;font-weight:bold;color:#111111">Your running shoe report is ready</td></tr>
+<tr><td style="padding-top:12px;font-size:15px;line-height:1.55;color:#333333">${esc(hi)} here are your RunMatch results${top ? `. Your top match is <strong>${esc(top)}</strong>` : ""}.</td></tr>
+${pickRows ? `<tr><td style="padding-top:16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${pickRows}</table></td></tr>` : ""}
+<tr><td style="padding-top:22px">${btn(r.pdfUrl, "Download my PDF report", "#d6262f")}</td></tr>
+<tr><td style="padding-top:10px;font-size:13px;line-height:1.5;color:#555555">The PDF has photos of your top 5, a side-by-side comparison, a rotation plan, a try-on guide and a printable shoe log. Or <a href="${esc(r.resultUrl)}" style="color:#d6262f">open your full results</a>.</td></tr>
+<tr><td style="padding-top:22px;font-size:14px;line-height:1.55;color:#333333"><strong>Before you buy:</strong> try shoes on late in the day, leave a thumb's width at the toe, and give a new pair 2 to 3 easy runs before a long run or workout.</td></tr>
+<tr><td style="padding-top:22px;font-size:12px;line-height:1.5;color:#888888">You got this email because you asked for your RunMatch report at <a href="${PUBLIC_BASE}/" style="color:#888888">gearuptofit.com/shoe-finder</a>.${anyAmazon ? " GearUpToFit may earn a commission on qualifying purchases via the Amazon links, at no extra cost to you." : ""}</td></tr>
+</table></td></tr></table></body></html>`;
+  const text = [
+    hi,
+    "",
+    `Here are your RunMatch results${top ? `. Your top match is ${top}` : ""}.`,
+    "",
+    ...r.picks.map((p, i) => `${i + 1}. ${p.name}${p.url ? ` - ${p.url}` : ""}`),
+    "",
+    `Download your PDF report: ${r.pdfUrl}`,
+    `Your full results: ${r.resultUrl}`,
+    "",
+    "Before you buy: try shoes on late in the day, leave a thumb's width at the toe, and give a new pair 2 to 3 easy runs before a long run or workout.",
+    "",
+    `You got this email because you asked for your RunMatch report at ${PUBLIC_BASE}/.`,
+    anyAmazon ? "GearUpToFit may earn a commission on qualifying purchases via the Amazon links, at no extra cost to you." : "",
+  ].join("\n");
+  return { subject, html, text };
+}
+
+/** The short running-shoe guide, for sign-ups that are not from a results page. */
+export function guideEmail(c) {
+  const hi = c.firstName ? `Hi ${c.firstName},` : "Hi,";
+  const quiz = `${PUBLIC_BASE}/`;
+  const tips = [
+    ["Pick by job, not by hype", "Daily trainers do most of the miles. Tempo and race shoes are lighter and wear out sooner. Trail shoes need lugs for grip. If you run 3 or more times a week, a second pair for a different job pays off."],
+    ["Fit beats features", "Try shoes on late in the day, with your running socks. Leave about a thumb's width at the toe, check that the heel does not slip, and make sure the widest part of your foot is not squeezed."],
+    ["Rotate two pairs", "Alternating pairs gives each midsole time to recover between runs and lets you match the shoe to the session."],
+    ["Know when to replace", "Most daily trainers last about 500 to 800 km (300 to 500 miles). A flat, dead feel, deep midsole creases, bald outsole patches or new aches after runs mean it is time."],
+  ];
+  const subject = "Your free running-shoe guide from GearUpToFit";
+  const html = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:28px">
+<tr><td style="font-size:13px;font-weight:bold;letter-spacing:1px;color:#d6262f">GEARUPTOFIT · RUNMATCH AI</td></tr>
+<tr><td style="padding-top:14px;font-size:22px;font-weight:bold;color:#111111">Your running-shoe guide</td></tr>
+<tr><td style="padding-top:12px;font-size:15px;line-height:1.55;color:#333333">${esc(hi)} here are the four things that matter most when you choose running shoes.</td></tr>
+${tips.map(([h, b], i) => `<tr><td style="padding-top:16px;font-size:15px;line-height:1.55;color:#333333"><strong style="color:#111111">${i + 1}. ${esc(h)}</strong><br>${esc(b)}</td></tr>`).join("")}
+<tr><td style="padding-top:22px;font-size:15px;line-height:1.55;color:#333333">Want picks for your own feet, mileage and budget? The 2-minute RunMatch quiz scores 200+ shoes and gives you a free PDF report.</td></tr>
+<tr><td style="padding-top:16px"><a href="${quiz}" style="display:inline-block;background:#d6262f;color:#ffffff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:8px;font-size:15px">Take the RunMatch quiz</a></td></tr>
+<tr><td style="padding-top:22px;font-size:12px;line-height:1.5;color:#888888">You got this email because you asked for the running-shoe guide at gearuptofit.com.</td></tr>
+</table></td></tr></table></body></html>`;
+  const text = [hi, "", "Here are the four things that matter most when you choose running shoes.", "",
+    ...tips.flatMap(([h, b], i) => [`${i + 1}. ${h}`, b, ""]),
+    "Want picks for your own feet, mileage and budget? The 2-minute RunMatch quiz scores 200+ shoes and gives you a free PDF report:", quiz, "",
+    "You got this email because you asked for the running-shoe guide at gearuptofit.com."].join("\n");
+  return { subject, html, text };
+}
+
+/** Sends a built email. Resolves to true when Brevo accepted it. */
+async function sendEmail(apiKey, c, { subject, html, text }, tag) {
+  try {
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": apiKey, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        sender: { name: "GearUpToFit · RunMatch AI", email: "info@gearuptofit.com" },
+        to: [{ email: c.email, name: c.firstName || undefined }],
+        subject,
+        htmlContent: html,
+        textContent: text,
+        tags: [tag, `source-${c.source}`],
+      }),
+    });
+    if (!res.ok) console.error("Email send failed", tag, res.status, (await res.text()).slice(0, 300));
+    return res.ok;
+  } catch (e) {
+    console.error("Email send exception", tag, e);
+    return false;
+  }
+}
+
 /** Validates a sign-up body. Returns { error } or the Brevo contact fields. */
 export function buildContact(body, nowIso) {
   if (!body || typeof body !== "object") return { error: "Invalid request" };
@@ -320,11 +452,13 @@ export function buildContact(body, nowIso) {
   const utm = body.utm && typeof body.utm === "object" ? body.utm : {};
   return {
     email,
-    firstName,
+    // Used in emails, so only a plain name; the attribute below keeps what was typed.
+    firstName: FIRST_NAME_RE.test(firstName) ? firstName : "",
     source,
     listId: LIST_BY_SOURCE[source],
-    primaryShoe: clip(body.primaryShoe, 200),
+    primaryShoe: safeShoeName(body.primaryShoe),
     shoeCategory,
+    report: buildReport(body.report),
     attributes: {
       FIRSTNAME: firstName,
       SOURCE: source,
@@ -351,26 +485,6 @@ function signupResponse(status, body, allow) {
     headers["vary"] = "Origin";
   }
   return new Response(body == null ? null : JSON.stringify(body), { status, headers });
-}
-
-async function sendWelcome(apiKey, c, templateId) {
-  try {
-    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: { "api-key": apiKey, "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({
-        sender: { name: "GearUpToFit · RunMatch AI", email: "info@gearuptofit.com" },
-        to: [{ email: c.email, name: c.firstName || undefined }],
-        templateId,
-        params: { FIRSTNAME: c.firstName || "runner", PRIMARY_SHOE: c.primaryShoe, SHOE_CATEGORY: c.shoeCategory },
-        tags: ["drip-day-0", "runmatch-welcome", `source-${c.source}`],
-        headers: { "X-Mailin-Custom": `drip:0:${templateId}` },
-      }),
-    });
-    if (!res.ok) console.error("Welcome send failed", res.status, (await res.text()).slice(0, 300));
-  } catch (e) {
-    console.error("Welcome send exception", e);
-  }
 }
 
 export async function handleSubscribe(request, env, ctx, now = Date.now()) {
@@ -439,17 +553,12 @@ export async function handleSubscribe(request, env, ctx, now = Date.now()) {
     return signupResponse(502, { error: "Subscription failed" }, allow);
   }
 
-  // Brevo answers 201 only when the contact is new. Only a new contact gets the Day-0 welcome
-  // email, so signing up twice (or someone typing another person's address again and again)
-  // never sends it twice.
-  const templateId = welcomeTemplateId(env);
-  const welcome = res.status === 201 && templateId > 0;
-  if (welcome) {
-    const p = sendWelcome(apiKey, c, templateId);
-    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(p);
-    else await p;
-  }
-  return signupResponse(200, { success: true, welcome }, allow);
+  // Every sign-up asked for something: the report (from a results page) or the guide. It is sent
+  // each time (the per-IP limit above caps repeats) and awaited so the page can say it went out.
+  const emailed = c.report
+    ? await sendEmail(apiKey, c, reportEmail(c), "runmatch-report")
+    : await sendEmail(apiKey, c, guideEmail(c), "runmatch-guide");
+  return signupResponse(200, { success: true, emailed }, allow);
 }
 
 export default {

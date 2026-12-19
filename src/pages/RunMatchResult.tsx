@@ -21,6 +21,7 @@ import WhyBreakdown from '@/components/results/WhyBreakdown';
 
 import ResultsLoadingScreen from '@/components/results/ResultsLoadingScreen';
 import EmailGate, { hasSubscribed } from '@/components/EmailGate';
+import type { ReportPayload } from '@/lib/subscribe';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
@@ -105,6 +106,21 @@ const RunMatchResult = () => {
 
   const scoredAll = useMemo(() => (answers ? scoreShoes(answers) : []), [answers]);
   const topShoes = useMemo(() => scoredAll.slice(0, 5), [scoredAll]);
+  // What the Worker emails back on sign-up: this results page and the top 3, #1 match first.
+  const encodedAnswers = searchParams.get('d');
+  const emailReport = useMemo<ReportPayload | undefined>(() => {
+    if (!slug) return undefined;
+    const first = rotation?.primary?.shoe;
+    const shoes = [first, ...topShoes.map((t) => t.shoe)].filter((x): x is NonNullable<typeof x> => !!x);
+    const seen = new Set<string>();
+    const picks = shoes
+      .filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)))
+      .slice(0, 3)
+      .map((x) => ({ name: `${x.brand} ${x.model}`, url: getAmazonProductLink(x.id, x.brand, x.model, x.amazonASIN) ?? undefined }));
+    return { path: `/results/${slug}${encodedAnswers ? `?d=${encodeURIComponent(encodedAnswers)}` : ''}`, picks };
+  }, [slug, encodedAnswers, rotation, topShoes]);
+  // Arriving from the report email's "Download my PDF report" link.
+  const fromEmailPdf = searchParams.get('pdf') === '1';
 
   const recommendedArticles = useMemo(() => answers ? getRecommendedArticles(answers) : [], [answers]);
   const injuryArticles = useMemo(() => answers ? getInjuryArticles(answers.injuries) : [], [answers]);
@@ -188,9 +204,12 @@ const RunMatchResult = () => {
   useEffect(() => {
     const recPrimary = rotation?.primary;
     if (!slug || !recPrimary?.shoe) return;
+    const kept = new URLSearchParams(searchParams);
+    kept.delete('pdf');
+    const savedQuery = kept.toString();
     saveMatch({
       slug,
-      url: `/results/${slug}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`,
+      url: `/results/${slug}${savedQuery ? `?${savedQuery}` : ''}`,
       label: `${recPrimary.shoe.brand} ${recPrimary.shoe.model}`,
       subtitle: answers?.distance ? `${answers.distance.replace('-', ' ')} · ${answers.terrain ?? ''}`.trim() : undefined,
       matchPercent: typeof recPrimary.matchPercent === 'number' ? recPrimary.matchPercent : undefined,
@@ -201,7 +220,7 @@ const RunMatchResult = () => {
     if (!answers || !recommendation || !rotation) return;
     const toastId = toast.loading('Building your report with shoe photos...');
     try {
-      await (await import('@/lib/pdf-generator')).generateResultsPDF({
+      const pdf = await (await import('@/lib/pdf-generator')).generateResultsPDF({
         answers,
         recommendation,
         rotation,
@@ -216,16 +235,23 @@ const RunMatchResult = () => {
           email,
         });
       }
+      // Some browsers (in-app browsers, some iPhones) block or hide a download that starts on its own,
+      // so the toast always offers the same file again on a tap.
+      toast.success('Your RunMatch Report is ready', {
+        id: toastId,
+        description: `Saved as ${pdf.fileName}. Not in your downloads? Tap Open PDF.`,
+        duration: 20000,
+        action: { label: 'Open PDF', onClick: () => pdf.open() },
+      });
       if (email === 'skipped' && !hasSubscribed()) {
         // A second, lower-pressure chance right after the visitor has what they came for.
-        toast.success('Your RunMatch Report has been downloaded!', {
-          id: toastId,
-          description: 'Want the free 7-day running tips too?',
-          duration: 14000,
-          action: { label: 'Yes, send them', onClick: () => { setGateMode('subscribe'); setGateOpen(true); } },
-        });
-      } else {
-        toast.success('Your RunMatch Report has been downloaded!', { id: toastId });
+        window.setTimeout(() => {
+          toast('Want this report by email too?', {
+            description: 'We send your top picks and a link to the PDF.',
+            duration: 14000,
+            action: { label: 'Email it to me', onClick: () => { setGateMode('subscribe'); setGateOpen(true); } },
+          });
+        }, 2500);
       }
     } catch (err) {
       console.error('[pdf] generation failed', err);
@@ -393,6 +419,23 @@ const RunMatchResult = () => {
       </div>
 
       <main className="max-w-5xl mx-auto px-4 py-4 space-y-6 md:space-y-8">
+
+        {/* From the report email: one tap builds and downloads the PDF (a tap, so every browser allows the download). */}
+        {fromEmailPdf && primary && (
+          <div className="glass rounded-2xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 border border-primary/40">
+            <div className="flex-1">
+              <h2 className="font-bold uppercase tracking-tight text-sm md:text-base">Your PDF report is ready</h2>
+              <p className="text-xs md:text-sm text-muted-foreground">Photos of your top 5, a comparison, a rotation plan, a try-on guide and a printable shoe log.</p>
+            </div>
+            <Button
+              onClick={() => runDownload('returning')}
+              className="bg-gradient-primary glow-primary font-bold uppercase tracking-wider px-6 h-11 rounded-xl text-sm w-full sm:w-auto"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Download my PDF
+            </Button>
+          </div>
+        )}
 
         {/* Wear check of the runner's current pair, when they gave the shoe and its distance */}
         <WearCheckCard answers={answers} topMatch={primary?.shoe} />
@@ -813,6 +856,7 @@ const RunMatchResult = () => {
           shoeCategory={primary?.shoe?.category}
           weeklyMileage={answers?.weeklyMileage}
           injuries={answers?.injuries}
+          report={emailReport}
         />
 
         {/* SECTION 5: Why This Match Works */}
@@ -1134,6 +1178,7 @@ const RunMatchResult = () => {
         weeklyMileage={answers?.weeklyMileage}
         injuries={answers?.injuries}
         source="quiz_gate"
+        report={emailReport}
       />
 
       {/* Email capture: opens on exit intent, after ~20s on the page, or once the visitor has read most of it.
@@ -1147,12 +1192,13 @@ const RunMatchResult = () => {
             primaryShoe={primary?.shoe ? `${primary.shoe.brand} ${primary.shoe.model}` : undefined}
             shoeCategory={primary?.shoe?.category}
             source="exit_popup"
+            report={emailReport}
             weeklyMileage={answers?.weeklyMileage}
             injuries={answers?.injuries}
-            title="Get your PDF report + free running tips"
-            subtitle="Sign up and your personalized PDF downloads right away, with the free 7-day running tips by email. Free, unsubscribe in 1 click."
-            benefits={['Your top 3 picks with Amazon photos and links', 'Side-by-side comparison, rotation plan and try-on guide', 'A free 7-day running tips email series']}
-            ctaLabel="Download my PDF + send the tips"
+            title="Get your PDF report, by download and email"
+            subtitle="Sign up and your personalized PDF downloads right away, and we email you a copy. Free, unsubscribe in 1 click."
+            benefits={['Your top 3 picks with Amazon photos and links', 'Side-by-side comparison, rotation plan and try-on guide', 'A copy in your inbox, with running tips now and then']}
+            ctaLabel="Download + email my report"
           />
         )}
       </ExitIntent>

@@ -75,7 +75,7 @@ describe('PDF email gate (download mode): the report never depends on an email',
   });
 
   it('email + consent signs up (single request, consent true) and then downloads', async () => {
-    mocks.subscribe.mockResolvedValue(undefined);
+    mocks.subscribe.mockResolvedValue({ emailed: true });
     render('download');
     type(emailInput(), 'Runner@Example.com');
     act(() => consentBox().click());
@@ -86,6 +86,7 @@ describe('PDF email gate (download mode): the report never depends on an email',
     expect(args).toMatchObject({ email: 'runner@example.com', consent: true, source: 'quiz_gate', primaryShoe: 'Brooks Ghost 18' });
     expect(onUnlock).toHaveBeenCalledWith(true);
     expect(hasSubscribed()).toBe(true);
+    expect(String(mocks.toastSuccess.mock.calls[0]?.[0])).toMatch(/on its way to runner@example\.com/);
   });
 
   it('a failing sign-up still downloads the report (and says so)', async () => {

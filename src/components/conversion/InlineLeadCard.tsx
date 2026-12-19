@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { getUTM } from '@/lib/utm';
-import { subscribe } from '@/lib/subscribe';
+import { subscribe, type ReportPayload } from '@/lib/subscribe';
 import { hasSubscribed } from '@/components/EmailGate';
 import { track } from '@/lib/analytics';
 
@@ -32,9 +32,11 @@ interface Props {
   shoeCategory?: string;
   weeklyMileage?: number;
   injuries?: string[];
+  /** The results the Worker emails back to the address given. */
+  report?: ReportPayload;
 }
 
-const InlineLeadCard = ({ onSubscribed, primaryShoe, shoeCategory, weeklyMileage, injuries }: Props) => {
+const InlineLeadCard = ({ onSubscribed, primaryShoe, shoeCategory, weeklyMileage, injuries, report }: Props) => {
   const [hidden, setHidden] = useState(() => {
     if (typeof window === 'undefined') return true;
     if (hasSubscribed()) return true;
@@ -54,12 +56,12 @@ const InlineLeadCard = ({ onSubscribed, primaryShoe, shoeCategory, weeklyMileage
       return;
     }
     if (!consent) {
-      toast.error('Please tick the box to receive the tips emails');
+      toast.error('Please tick the box to get the emails');
       return;
     }
     setLoading(true);
     try {
-      await subscribe({
+      const result = await subscribe({
         email: email.trim().toLowerCase(),
         source: 'inline_hero',
         shoeCategory,
@@ -68,10 +70,13 @@ const InlineLeadCard = ({ onSubscribed, primaryShoe, shoeCategory, weeklyMileage
         injuries,
         consent: true,
         utm: getUTM(),
+        report,
       });
+      const emailed = result?.emailed === true;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ email: email.trim().toLowerCase(), ts: Date.now() })); } catch { /* storage blocked: signup still succeeded */ }
       track.emailCapture({ source: 'inline_results_card', shoeCategory, marketingConsent: true });
       setDone(true);
+      if (emailed) toast.success(`Your report is on its way to ${email.trim().toLowerCase()}`, { description: 'Check spam if it is not there in a few minutes.', duration: 10000 });
       onSubscribed?.(); // the PDF is built in the browser, so it downloads right now
     } catch (err) {
       console.error(err);
@@ -123,7 +128,7 @@ const InlineLeadCard = ({ onSubscribed, primaryShoe, shoeCategory, weeklyMileage
                   : 'Want your full shoe match PDF, free?'}
               </h3>
               <p className="text-sm text-muted-foreground leading-snug">
-                Enter your email and it downloads straight away: your top picks, a side-by-side comparison and a rotation plan. You also get a free 7-day running tips email series. Unsubscribe in 1&nbsp;click.
+                Enter your email and it downloads straight away: your top picks, a side-by-side comparison and a rotation plan. We also email it to you, with running tips from GearUpToFit now and then. Unsubscribe in 1&nbsp;click.
               </p>
             </div>
 
@@ -149,7 +154,7 @@ const InlineLeadCard = ({ onSubscribed, primaryShoe, shoeCategory, weeklyMileage
                   className="mt-0.5 accent-primary"
                 />
                 <span>
-                  Send me the 7-day running tips series from GearUpToFit. I can unsubscribe at any time. See the{' '}
+                  Email me this report and running tips from GearUpToFit. I can unsubscribe at any time. See the{' '}
                   <a href="https://gearuptofit.com/privacy-policy/" target="_blank" rel="noopener" className="underline hover:text-primary">privacy policy</a>.
                 </span>
               </label>
@@ -169,7 +174,7 @@ const InlineLeadCard = ({ onSubscribed, primaryShoe, shoeCategory, weeklyMileage
             </div>
             <div>
               <p className="font-bold uppercase tracking-tight text-sm md:text-base">You are in!</p>
-              <p className="text-xs text-muted-foreground">Your PDF is downloading · the free 7-day running tips are on their way to your inbox.</p>
+              <p className="text-xs text-muted-foreground">Your PDF is downloading · a copy is on its way to your inbox.</p>
             </div>
           </div>
         )}

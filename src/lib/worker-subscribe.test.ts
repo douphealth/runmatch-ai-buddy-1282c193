@@ -1,11 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import worker, { allowedOrigin, buildContact, handleSubscribe, welcomeTemplateId } from '../../cloudflare/worker.js';
+import worker, { allowedOrigin, buildContact, buildReport, guideEmail, handleSubscribe, reportEmail } from '../../cloudflare/worker.js';
 import { subscribe, SUBSCRIBE_URL } from './subscribe';
 
 const URL_ = 'https://gearuptofit.com/shoe-finder/api/subscribe';
 const ENV = { BREVO_API_KEY: 'test-key' };
-const ENV_WELCOME = { ...ENV, BREVO_WELCOME_TEMPLATE_ID: '23' };
 const good = { email: ' Runner@Example.com ', source: 'quiz_gate', consent: true, primaryShoe: 'Brooks Ghost 18', weeklyMileage: 30, injuries: ['shin'], utm: { source: 'google' } };
+const report = {
+  path: '/results/neutral-10k-road-neutral?d=eyJmb290VHlwZSI6Im5ldXRyYWwifQ%3D%3D',
+  picks: [
+    { name: 'Brooks Ghost 18', url: 'https://www.amazon.com/dp/B0D2DKNV5R?tag=papalex-gutf-20' },
+    { name: 'Asics Gel-Nimbus 28', url: 'https://www.amazon.com/dp/B0FSB99ZNN?tag=someone-else-20' },
+    { name: 'Hoka Clifton 10' },
+  ],
+};
+const sentEmail = () => JSON.parse(String(calls.find((c) => c.url.endsWith('/v3/smtp/email'))!.init.body));
 
 let calls: { url: string; init: RequestInit }[] = [];
 let contactStatus = 201;
@@ -63,38 +71,79 @@ describe('buildContact', () => {
   });
 });
 
+describe('report email: only checked pieces reach it', () => {
+  it('rebuilds Amazon links from the ASIN with our tag and drops anything else', () => {
+    const r = buildReport({ ...report, picks: [...report.picks, { name: 'Fourth Shoe' }] })!;
+    expect(r.picks).toEqual([
+      { name: 'Brooks Ghost 18', url: 'https://www.amazon.com/dp/B0D2DKNV5R?tag=papalex-gutf-20' },
+      { name: 'Asics Gel-Nimbus 28', url: 'https://www.amazon.com/dp/B0FSB99ZNN?tag=papalex-gutf-20' },
+      { name: 'Hoka Clifton 10', url: '' },
+    ]);
+    const evil = buildReport({ path: report.path, picks: [{ name: 'Nice Shoe', url: 'https://evil.com/dp/B0D2DKNV5R' }, { name: 'Win a prize at evil.com', url: '' }, { name: '<b>x</b>' }] })!;
+    expect(evil.picks).toEqual([{ name: 'Nice Shoe', url: '' }]);
+  });
+  it('accepts only our own result pages as the link', () => {
+    expect(buildReport({ path: 'https://evil.com/results/x', picks: [] })).toBeNull();
+    expect(buildReport({ path: '/results/x?d=a&next=https://evil.com', picks: [] })).toBeNull();
+    expect(buildReport({ path: '/admin', picks: [] })).toBeNull();
+    expect(buildReport({ path: '/results/trail-ultra-stability', picks: [] })!.pdfUrl).toBe('https://gearuptofit.com/shoe-finder/results/trail-ultra-stability?pdf=1');
+    expect(buildReport(undefined)).toBeNull();
+  });
+  it('escapes and filters names, so typed text cannot become a link or markup', () => {
+    const c = buildContact({ ...good, firstName: '<a href=x>Bob</a>', primaryShoe: 'visit evil.com now', report: { path: report.path, picks: [] } }, '');
+    expect(c.firstName).toBe('');
+    expect(c.primaryShoe).toBe('');
+    const mail = reportEmail(c);
+    expect(mail.subject).toBe('Your RunMatch running shoe report');
+    expect(mail.html).not.toContain('evil');
+    expect(mail.html).not.toContain('<a href=x>');
+    expect(guideEmail({ ...c, firstName: 'Zoë' }).text.startsWith('Hi Zoë,')).toBe(true);
+  });
+});
+
 describe('POST /shoe-finder/api/subscribe', () => {
-  it('adds a new contact to Brevo and sends the configured welcome email once', async () => {
-    const res = await worker.fetch(req(good), ENV_WELCOME, undefined);
+  it('adds the contact to Brevo and emails the report when the sign-up comes from a results page', async () => {
+    const res = await worker.fetch(req({ ...good, firstName: 'Alex', report }), ENV, undefined);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ success: true, welcome: true });
+    expect(await res.json()).toEqual({ success: true, emailed: true });
     expect(res.headers.get('access-control-allow-origin')).toBe('https://gearuptofit.com');
     expect(calls.map((c) => c.url)).toEqual(['https://api.brevo.com/v3/contacts', 'https://api.brevo.com/v3/smtp/email']);
-    const sent = JSON.parse(String(calls[0].init.body));
-    expect(sent).toMatchObject({ email: 'runner@example.com', listIds: [3], updateEnabled: true });
+    expect(JSON.parse(String(calls[0].init.body))).toMatchObject({ email: 'runner@example.com', listIds: [3], updateEnabled: true });
     expect((calls[0].init.headers as Record<string, string>)['api-key']).toBe('test-key');
-    expect(JSON.parse(String(calls[1].init.body)).templateId).toBe(23);
+    const mail = sentEmail();
+    expect(mail.to).toEqual([{ email: 'runner@example.com', name: 'Alex' }]);
+    expect(mail.sender).toEqual({ name: 'GearUpToFit · RunMatch AI', email: 'info@gearuptofit.com' });
+    expect(mail.subject).toBe('Your RunMatch report: Brooks Ghost 18 is your top match');
+    expect(mail.templateId).toBeUndefined();
+    expect(mail.htmlContent).toContain('https://gearuptofit.com/shoe-finder/results/neutral-10k-road-neutral?d=eyJmb290VHlwZSI6Im5ldXRyYWwifQ%3D%3D&amp;pdf=1');
+    expect(mail.textContent).toContain('Download your PDF report: https://gearuptofit.com/shoe-finder/results/neutral-10k-road-neutral?d=eyJmb290VHlwZSI6Im5ldXRyYWwifQ%3D%3D&pdf=1');
+    expect(mail.htmlContent).toContain('commission');
   });
 
-  it('sends no welcome email when no template is configured (templates 2-8 are BodyRecomp now)', async () => {
-    const res = await handleSubscribe(req(good), ENV, undefined);
-    expect(await res.json()).toEqual({ success: true, welcome: false });
-    expect(calls.map((c) => c.url)).toEqual(['https://api.brevo.com/v3/contacts']);
-    expect(welcomeTemplateId({ BREVO_WELCOME_TEMPLATE_ID: 'abc' })).toBe(0);
-    expect(welcomeTemplateId({ BREVO_WELCOME_TEMPLATE_ID: '-1' })).toBe(0);
-  });
-
-  it('an existing contact is updated but gets no second welcome email', async () => {
+  it('emails the report to a contact that already exists too (they asked for it again)', async () => {
     contactStatus = 204;
-    const res = await handleSubscribe(req(good), ENV_WELCOME, undefined);
-    expect(await res.json()).toEqual({ success: true, welcome: false });
-    expect(calls).toHaveLength(1);
+    const res = await handleSubscribe(req({ ...good, report }), ENV, undefined);
+    expect(await res.json()).toEqual({ success: true, emailed: true });
+    expect(calls).toHaveLength(2);
   });
 
-  it('hands the welcome email to waitUntil so the form answers at once', async () => {
-    const waitUntil = vi.fn();
-    await handleSubscribe(req(good), ENV_WELCOME, { waitUntil });
-    expect(waitUntil).toHaveBeenCalledTimes(1);
+  it('sends the running-shoe guide when the sign-up is not from a results page', async () => {
+    const res = await handleSubscribe(req({ ...good, source: 'exit_popup', primaryShoe: undefined }), ENV, undefined);
+    expect(await res.json()).toEqual({ success: true, emailed: true });
+    const mail = sentEmail();
+    expect(mail.subject).toBe('Your free running-shoe guide from GearUpToFit');
+    expect(mail.htmlContent).toContain('https://gearuptofit.com/shoe-finder/');
+    expect(mail.tags).toContain('runmatch-guide');
+  });
+
+  it('still saves the contact and answers 200 when the email itself fails', async () => {
+    vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
+      calls.push({ url: input, init });
+      return input.endsWith('/v3/contacts') ? new Response('{"id":1}', { status: 201 }) : new Response('{"code":"bad"}', { status: 400 });
+    });
+    const res = await handleSubscribe(req({ ...good, report }), ENV, undefined);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ success: true, emailed: false });
   });
 
   it('refuses other sites and requests with no Origin, without calling Brevo', async () => {
@@ -112,7 +161,7 @@ describe('POST /shoe-finder/api/subscribe', () => {
   it('rejects bad input, oversized bodies and GET', async () => {
     expect((await handleSubscribe(req({ ...good, consent: false }), ENV, undefined)).status).toBe(400);
     expect((await handleSubscribe(req(null, { raw: '{oops' }), ENV, undefined)).status).toBe(400);
-    expect((await handleSubscribe(req(null, { raw: JSON.stringify({ ...good, firstName: 'x'.repeat(5000) }) }), ENV, undefined)).status).toBe(413);
+    expect((await handleSubscribe(req(null, { raw: JSON.stringify({ ...good, firstName: 'x'.repeat(9000) }) }), ENV, undefined)).status).toBe(413);
     expect((await handleSubscribe(req(null, { method: 'GET' }), ENV, undefined)).status).toBe(405);
     expect(calls).toHaveLength(0);
   });
@@ -124,7 +173,7 @@ describe('POST /shoe-finder/api/subscribe', () => {
     expect(res.headers.get('access-control-allow-methods')).toContain('POST');
   });
 
-  it('reports a Brevo failure as 502 and does not send the welcome email', async () => {
+  it('reports a Brevo failure as 502 and sends no email', async () => {
     contactStatus = 401;
     contactBody = '{"code":"unauthorized"}';
     const res = await handleSubscribe(req(good), ENV, undefined);
@@ -145,7 +194,7 @@ describe('POST /shoe-finder/api/subscribe', () => {
 describe('subscribe() in the browser', () => {
   it('posts JSON to the Worker and resolves on success', async () => {
     const f = vi.fn(async () => new Response('{"success":true}', { status: 200 }));
-    await subscribe({ email: 'a@b.co', source: 'quiz_gate', consent: true }, f as unknown as typeof fetch);
+    expect(await subscribe({ email: 'a@b.co', source: 'quiz_gate', consent: true }, f as unknown as typeof fetch)).toEqual({ emailed: false });
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(SUBSCRIBE_URL);
     expect(init.method).toBe('POST');

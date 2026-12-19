@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { getUTM } from '@/lib/utm';
-import { subscribe } from '@/lib/subscribe';
+import { subscribe, type ReportPayload } from '@/lib/subscribe';
 import { track } from '@/lib/analytics';
 
 interface EmailGateProps {
@@ -32,10 +32,12 @@ interface EmailGateProps {
   ctaLabel?: string;
   /** Bullet list under the subtitle. */
   benefits?: string[];
+  /** When set (results page), the Worker emails these results back to the address given. */
+  report?: ReportPayload;
 }
 
 const TIPS_BENEFITS = [
-  'A free 7-day running tips email series',
+  'Your report and top picks by email',
   'Practical advice on shoes, training and recovery',
   'No spam. Unsubscribe in 1 click',
 ];
@@ -92,9 +94,10 @@ const EmailGate = ({
   subtitle,
   ctaLabel,
   benefits,
+  report,
 }: EmailGateProps) => {
   const isDownload = mode === 'download';
-  const heading = title ?? (isDownload ? 'Your report is ready' : 'Get the free 7-day running tips');
+  const heading = title ?? (isDownload ? 'Your report is ready' : report ? 'Email me my report' : 'Get free running tips by email');
   const lead =
     subtitle ??
     (isDownload
@@ -139,7 +142,7 @@ const EmailGate = ({
     }
     setLoading(true);
     try {
-      await subscribe({
+      const result = await subscribe({
         email: email.trim().toLowerCase(),
         firstName: firstName.trim() || undefined,
         source,
@@ -149,12 +152,16 @@ const EmailGate = ({
         injuries,
         consent: true,
         utm: getUTM(),
+        report,
       });
+      const emailed = result?.emailed === true;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ email: email.trim().toLowerCase(), ts: Date.now() })); } catch { /* storage unavailable */ }
       // GA4 key event (mark email_capture as a key event in GA4 admin)
       track.emailCapture({ source, shoeCategory, marketingConsent: true });
+      const sentTo = email.trim().toLowerCase();
+      if (emailed) toast.success(`Your report is on its way to ${sentTo}`, { description: 'It has your top picks and a link to the PDF. Check spam if it is not there in a few minutes.', duration: 10000 });
       if (isDownload) {
-        toast.success('You are on the list for the 7-day running tips.');
+        if (!emailed) toast.success('You are on the GearUpToFit running tips list.');
         onUnlock(true);
         return;
       }
@@ -251,7 +258,7 @@ const EmailGate = ({
 
                   {isDownload && (
                     <p className="text-[11px] text-muted-foreground text-center pt-1 uppercase tracking-widest">
-                      Optional: also get the free 7-day running tips
+                      Optional: email me this report + running tips
                     </p>
                   )}
 
@@ -285,7 +292,7 @@ const EmailGate = ({
                       className="mt-0.5 accent-primary"
                     />
                     <span>
-                      Send me the 7-day running tips series from GearUpToFit. I can unsubscribe at any time. By ticking I accept the{' '}
+                      Email me this report and running tips from GearUpToFit. I can unsubscribe at any time. By ticking I accept the{' '}
                       <a href="https://gearuptofit.com/privacy-policy/" target="_blank" rel="noopener" className="underline hover:text-primary">privacy policy</a>.
                     </span>
                   </label>
@@ -332,7 +339,7 @@ const EmailGate = ({
                 </div>
                 <h3 className="text-xl font-bold uppercase mb-2">You are in!</h3>
                 <p className="text-sm text-muted-foreground">
-                  The free 7-day running tips are on their way to your inbox.
+                  {report ? 'Your report is on its way to your inbox.' : 'Watch your inbox for running tips from GearUpToFit.'}
                 </p>
               </motion.div>
             )}
