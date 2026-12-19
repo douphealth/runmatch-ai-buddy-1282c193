@@ -8,8 +8,8 @@ const good = { email: ' Runner@Example.com ', source: 'quiz_gate', consent: true
 const report = {
   path: '/results/neutral-10k-road-neutral?d=eyJmb290VHlwZSI6Im5ldXRyYWwifQ%3D%3D',
   picks: [
-    { name: 'Brooks Ghost 18', url: 'https://www.amazon.com/dp/B0D2DKNV5R?tag=papalex-gutf-20' },
-    { name: 'Asics Gel-Nimbus 28', url: 'https://www.amazon.com/dp/B0FSB99ZNN?tag=someone-else-20' },
+    { name: 'Brooks Ghost 18', url: 'https://www.amazon.com/dp/B0FP79W5FR?tag=papalex-gutf-20' },
+    { name: 'Asics Gel-Nimbus 28', url: 'https://www.amazon.com/dp/B0FTP5CNR5?tag=someone-else-20' },
     { name: 'Hoka Clifton 10' },
   ],
 };
@@ -40,10 +40,10 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('allowedOrigin', () => {
-  it('allows the site and Lovable hosts, nothing else', () => {
+  it('allows the site and Pages hosts, nothing else', () => {
     expect(allowedOrigin('https://gearuptofit.com')).toBe('https://gearuptofit.com');
     expect(allowedOrigin('https://www.gearuptofit.com')).toBe('https://www.gearuptofit.com');
-    expect(allowedOrigin('https://runmatch-ai-buddy.lovable.app')).toBe('https://runmatch-ai-buddy.lovable.app');
+    expect(allowedOrigin('https://runmatch.gearup-flow-master.pages.dev')).toBe('https://runmatch.gearup-flow-master.pages.dev');
     expect(allowedOrigin('https://evil.com')).toBe('');
     expect(allowedOrigin('https://gearuptofit.com.evil.com')).toBe('');
     expect(allowedOrigin('http://gearuptofit.com')).toBe('');
@@ -75,11 +75,11 @@ describe('report email: only checked pieces reach it', () => {
   it('rebuilds Amazon links from the ASIN with our tag and drops anything else', () => {
     const r = buildReport({ ...report, picks: [...report.picks, { name: 'Fourth Shoe' }] })!;
     expect(r.picks).toEqual([
-      { name: 'Brooks Ghost 18', url: 'https://www.amazon.com/dp/B0D2DKNV5R?tag=papalex-gutf-20' },
-      { name: 'Asics Gel-Nimbus 28', url: 'https://www.amazon.com/dp/B0FSB99ZNN?tag=papalex-gutf-20' },
+      { name: 'Brooks Ghost 18', url: 'https://www.amazon.com/dp/B0FP79W5FR?tag=papalex-gutf-20' },
+      { name: 'Asics Gel-Nimbus 28', url: 'https://www.amazon.com/dp/B0FTP5CNR5?tag=papalex-gutf-20' },
       { name: 'Hoka Clifton 10', url: '' },
     ]);
-    const evil = buildReport({ path: report.path, picks: [{ name: 'Nice Shoe', url: 'https://evil.com/dp/B0D2DKNV5R' }, { name: 'Win a prize at evil.com', url: '' }, { name: '<b>x</b>' }] })!;
+    const evil = buildReport({ path: report.path, picks: [{ name: 'Nice Shoe', url: 'https://evil.com/dp/B0FP79W5FR' }, { name: 'Win a prize at evil.com', url: '' }, { name: '<b>x</b>' }] })!;
     expect(evil.picks).toEqual([{ name: 'Nice Shoe', url: '' }]);
   });
   it('accepts only our own result pages as the link', () => {
@@ -166,10 +166,10 @@ describe('POST /shoe-finder/api/subscribe', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('answers a CORS preflight from a Lovable preview', async () => {
-    const res = await handleSubscribe(req(null, { method: 'OPTIONS', origin: 'https://runmatch-ai-buddy.lovable.app' }), ENV, undefined);
+  it('answers a CORS preflight from a Pages preview', async () => {
+    const res = await handleSubscribe(req(null, { method: 'OPTIONS', origin: 'https://runmatch.gearup-flow-master.pages.dev' }), ENV, undefined);
     expect(res.status).toBe(204);
-    expect(res.headers.get('access-control-allow-origin')).toBe('https://runmatch-ai-buddy.lovable.app');
+    expect(res.headers.get('access-control-allow-origin')).toBe('https://runmatch.gearup-flow-master.pages.dev');
     expect(res.headers.get('access-control-allow-methods')).toContain('POST');
   });
 

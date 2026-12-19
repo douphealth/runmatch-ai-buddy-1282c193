@@ -1,7 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
-import { componentTagger } from "lovable-tagger";
 
 // The entry bundle and stylesheet keep fixed file names, and their URLs must stay exactly "/assets/index.js" and
 // "/assets/index.css": lazy chunks import the entry bundle by that URL, and the browser keys modules by full URL, so a
@@ -16,7 +15,7 @@ import { componentTagger } from "lovable-tagger";
 export const PRERENDER_OUT_DIR = "node_modules/.cache/runmatch-prerender";
 
 export default defineConfig(({ mode, isSsrBuild }) => ({
-  // The app is served at "/" on the Lovable host and at "/shoe-finder/" through the Worker. Preload URLs that
+  // The app is served at "/" on the the static host and at "/shoe-finder/" through the Worker. Preload URLs that
   // the build writes into the JavaScript (lazy chunks and their stylesheets) are therefore relative to the file that
   // asks for them; a root-absolute "/assets/..." would hit the WordPress site and 404 (this broke the PDF download).
   experimental: {
@@ -58,7 +57,7 @@ export default defineConfig(({ mode, isSsrBuild }) => ({
       overlay: false,
     },
   },
-  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [react()].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

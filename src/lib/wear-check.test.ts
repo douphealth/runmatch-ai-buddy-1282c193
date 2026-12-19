@@ -28,8 +28,8 @@ describe('wear check', () => {
     expect(w.remainingKm).toBe(325);
     expect(w.weeksRemaining).toBeCloseTo(10.8, 1);
     expect(w.replaceBy).toBe('2027-03-04');
-    expect(w.nextCheckKm).toBe(488);
-    expect(w.advice).toContain('check again at 488 km');
+    expect(w.nextCheckKm).toBe(455);
+    expect(w.advice).toContain('check again at 455 km');
   });
 
   it('turns amber at 70% and red at 90%', () => {

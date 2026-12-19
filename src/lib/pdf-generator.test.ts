@@ -183,7 +183,14 @@ describe('PDF report', () => {
     if (!dir) return;
     mkdirSync(dir, { recursive: true });
     for (const [name, answers] of Object.entries(SCENARIOS)) {
-      const { doc } = await buildResultsPDF(dataFor(answers), { fetchImage: fetchFromDisk });
+      const { doc } = await buildResultsPDF(dataFor(answers), { fetchImage: async url => {
+        if (!url.startsWith('https://')) return fetchFromDisk(url);
+        try {
+          const response = await fetch(url, { signal: AbortSignal.timeout(4500) });
+          if (response.ok && response.headers.get('content-type')?.startsWith('image/')) return response.blob();
+        } catch { /* the report has a labelled fallback */ }
+        return null;
+      }});
       writeFileSync(resolve(dir, `${name}.pdf`), Buffer.from(doc.output('arraybuffer')));
     }
   });

@@ -1,3 +1,4 @@
+import { checkWear } from './wear-check';
 /**
  * RunMatch personal report (PDF).
  *
@@ -406,7 +407,7 @@ async function blobToImg(blob: Blob): Promise<Img | null> {
 }
 
 /** A photo that has not arrived in this time is left out, so one stalled request cannot hold up the report. */
-const PHOTO_TIMEOUT_MS = 8000;
+const PHOTO_TIMEOUT_MS = 4500;
 
 async function defaultFetch(url: string): Promise<Blob | null> {
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -453,6 +454,19 @@ function photoFrame(d: Doc, x: number, y: number, w: number, h: number, img: Img
     } catch {
       /* fall through to the placeholder */
     }
+  }
+  const spec = shoeDatabase.find(item => item.brand === shoe.brand && item.model === shoe.model);
+  if (spec && w >= 34 && h >= 22) {
+    const center = { align: 'center' as const, maxW: w - 6, bold: true };
+    const tall = h >= 35;
+    text(d, 'HEEL TO TOE', x + 3, y + h * 0.24, { ...center, size: 6.4, color: C.muted });
+    text(d, spec.dropMM + ' mm', x + 3, y + h * 0.39, { ...center, size: tall ? 17 : 10, color: C.ink });
+    if (tall) {
+      text(d, 'CUSHIONING  ' + spec.cushioning + '/10', x + 3, y + h * 0.61, { ...center, size: 7, color: C.green });
+      bar(d, x + w * .18, y + h * .72, w * .64, 1.7, spec.cushioning * 10, C.green);
+    }
+    text(d, 'Photo not available', x + 3, y + h - 4.7, { ...center, size: 6, color: C.muted });
+    return;
   }
   // Placeholder: a plain sneaker outline and an honest caption. We would rather show
   // this than a photo of a different shoe. Brand and model are always printed next to it.
@@ -538,6 +552,7 @@ function pageFooter(d: Doc, page: number, total: number, slug: string) {
     PH - FOOT + 6.2,
     { size: 6.6, color: C.faint, maxW: CW, maxLines: 2, lh: 1.3 },
   );
+  text(d, 'Check wear & replacement timing  >', M + 72, PH - FOOT + 2.2, { size: 7, bold: true, color: C.green, maxW: 68, url: APP_ORIGIN + '/wear/' });
   void slug;
 }
 
@@ -653,6 +668,8 @@ export async function buildResultsPDF(
   const get = options.fetchImage ?? defaultFetch;
   const { answers, recommendation: rec, rotation, radarData } = data;
   const slug = data.slug ?? generateSlug(answers);
+  const current = shoeDatabase.find(shoe => shoe.id === answers.currentShoe);
+  const wear = current && answers.currentShoeKm != null ? checkWear(current, answers.currentShoeKm, answers) : null;
   const pool = scoreShoes(answers);
   const lead = data.topShoes && data.topShoes.length > 0 ? data.topShoes : pool;
   // Best first: the matches the page showed, then the rest of the ranking in the same order.
@@ -724,7 +741,7 @@ export async function buildResultsPDF(
   text(d, 'PERSONAL REPORT', M + 28, 12, { size: 7.5, bold: true, color: [240, 110, 115] as RGB, maxW: 90 });
   text(d, 'Your Running Shoe Match', M + 28, 17, { size: 22, bold: true, color: C.white, maxW: CW - 28 });
   text(d, `Made for: ${who}`, M + 28, 28.5, { size: 9, color: [205, 210, 220] as RGB, maxW: CW - 28 });
-  text(d, `${reportDate}  |  RunMatch AI by GearUpToFit  |  ${shoeDatabase.length} shoes scored`, M + 28, 34.5, { size: 7.5, color: [150, 158, 172] as RGB, maxW: CW - 28 });
+  text(d, `${reportDate}  |  RunMatch AI by GearUpToFit  |  ${pool.length} shoes scored`, M + 28, 34.5, { size: 7.5, color: [150, 158, 172] as RGB, maxW: CW - 28 });
   y = 53;
 
   y = sectionHeading(d, y, 'Your result');
@@ -766,7 +783,7 @@ export async function buildResultsPDF(
   // ---- top 3 at a glance ----
   const cardH = 92;
   ensure(14 + cardH + 4);
-  y = sectionHeading(d, y, 'Your top 3 at a glance', 'Ranked by match score. Every photo and Buy button comes from the same Amazon listing.');
+  y = sectionHeading(d, y, 'Your top 3 at a glance', 'Ranked by match score. GearUpToFit may earn a commission on Amazon purchases at no extra cost to you.');
   {
     const gap = 4;
     const cwid = (CW - gap * 2) / 3;
@@ -1170,8 +1187,8 @@ export async function buildResultsPDF(
   if (fp.length % 2 === 1) {
     const fx = M + fw + 4;
     box(d, fx, lastCardY, fw, 19, 2.5, C.greenSoft);
-    text(d, 'WHEN TO REPLACE THEM', fx + 6, lastCardY + 3, { size: 6.8, bold: true, color: C.green, maxW: fw - 10 });
-    text(d, `Many runners replace shoes ${replacementWindow(answers.weeklyMileage)}.`, fx + 6, lastCardY + 7.4, { size: 8.2, color: C.text, maxW: fw - 10, maxLines: 3, lh: 1.3 });
+    text(d, wear ? wear.tier.toUpperCase() + '  /  CURRENT PAIR' : 'WHEN TO REPLACE THEM', fx + 6, lastCardY + 3, { size: 6.8, bold: true, color: C.green, maxW: fw - 10 });
+    text(d, wear ? wear.wearPct + '% estimated wear. ' + (wear.tier === 'red' ? 'Retire from key runs. Check grip and heel stability.' : Math.round(wear.remainingKm) + ' km left. Check grip and comfort after each run.') : `Many runners replace shoes ${replacementWindow(answers.weeklyMileage)}.`, fx + 6, lastCardY + 7.4, { size: 8.2, color: C.text, maxW: fw - 10, maxLines: 3, lh: 1.3 });
   }
   y = lastCardY + 24;
 
@@ -1322,7 +1339,7 @@ export async function buildResultsPDF(
     y,
     { size: 7.8, color: C.text, maxW: CW, lh: 1.35 },
   ) + 2;
-  y += text(d, `Shoe data last reviewed ${SHOE_DATABASE_LAST_UPDATED_LABEL}. ${shoeDatabase.length} shoes scored.  Full methodology: ${SITE_ORIGIN}/shoe-finder/methodology/`, M, y, { size: 7.4, color: C.muted, maxW: CW, url: `${APP_ORIGIN}/methodology/` }) + 5;
+  y += text(d, `Shoe data last reviewed ${SHOE_DATABASE_LAST_UPDATED_LABEL}. ${pool.length} shoes scored.  Full methodology: ${SITE_ORIGIN}/shoe-finder/methodology/`, M, y, { size: 7.4, color: C.muted, maxW: CW, url: `${APP_ORIGIN}/methodology/` }) + 5;
 
   ensure(34);
   const liveUrl = `${APP_ORIGIN}/results/${slug}/?d=${encodeAnswers(answers)}`;

@@ -1,6 +1,6 @@
 /**
  * Email sign-up. Posts to the gearuptofit.com Worker (cloudflare/worker.js), which holds the
- * Brevo key and adds the contact. Absolute URL so Lovable preview hosts work too (the Worker
+ * Brevo key and adds the contact. Use the public endpoint.
  * allows them by CORS).
  */
 import type { UTM } from '@/lib/utm';

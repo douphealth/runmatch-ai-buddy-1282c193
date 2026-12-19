@@ -1,37 +1,27 @@
-# RunMatch AI (GearUpToFit Shoe Finder)
+# RunMatch for GearUpToFit
 
-A free running-shoe finder quiz served at **https://gearuptofit.com/shoe-finder/**. A transparent scoring engine ranks 87 shoes against nine quiz answers (plus an optional "a shoe I already know" step), shows *why* each shoe scored as it did and what to watch out for, and suggests a 2–3 shoe rotation. Monetised through marked Amazon affiliate links; lead capture through Brevo.
+Run the quiz, shoe wear checker, report PDF and email handler from one Worker with bundled assets. No hosted database, model calls or account login. PDF creation runs in the browser. The wear API processes a request without saving it. The form remembers shoes and preferences in browser storage.
 
-Stack: Vite + React 18 + TypeScript + Tailwind + shadcn/ui, Supabase (email lead capture edge functions), Cloudflare Worker (reverse proxy under `/shoe-finder/`).
+## Local production preview
 
-## Commands
+Run npm ci, npm test and npm run build. Use npx wrangler dev and visit /shoe-finder/ or /shoe-finder/wear/. Vite alone serves the front end only. See [deployment](docs/DEPLOYMENT.md) for email setup.
 
-```bash
-npm ci              # install (npm is what CI uses; bun lockfiles are kept for Lovable)
-npm run dev         # local dev server (port 8080)
-npm test            # vitest: scoring, SEO/prerender, safety, data integrity, analytics, worker routing
-npm run build       # validate shoe data -> vite build -> prerender all static pages
-npm run preview     # serve ./dist (try /results/neutral-10k-road-neutral/)
-npm run lint
-```
+## POST /shoe-finder/api/check
 
-`npm run build` writes real HTML for the landing page, ~45 result pages, `/methodology/`, and every brand, category, comparison and shoe page, plus `sitemap.xml` and `route-manifest.json`. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
+Example JSON
 
-## Where things live
+    {
+      "OUTPUT_MODE": "json",
+      "USER_TELEMETRY_JSON": {
+        "unit": "km",
+        "weekly_distance": 35,
+        "primary_surface": "road",
+        "shoes": [{"model":"Daily trainer","logged_distance":490,"wear_class":"eva_daily"}],
+        "preferences":{"use":"daily","budget_max":135,"wide":false}
+      },
+      "AFFILIATE_CATALOG_JSON": []
+    }
 
-| Path | What |
-| --- | --- |
-| `src/lib/shoe-database.ts` | The shoe records. Edit here, then see MAINTENANCE.md |
-| `src/lib/scoring-engine.ts` | Weights, factor scoring, rotation. Weights are published on `/methodology/` straight from this file |
-| `src/lib/shoe-insights.ts` | Newer-version detection, "who should think twice" notes, similarity to a current shoe |
-| `src/lib/safety.ts` | Pain/injury handling (professional-first notice, cautious shortlist) |
-| `src/lib/evidence.ts` | The only place research claims are written. Every entry is verified against PubMed |
-| `src/lib/page-seo.ts`, `entity-seo.ts`, `landing-seo.ts` | Head tags + JSON-LD, shared by the React pages and the prerenderer |
-| `src/lib/prerender-seo.ts`, `scripts/prerender.mts` | Static HTML generation |
-| `src/lib/analytics.ts` | GA4 events (see docs/DEPLOYMENT.md#analytics) |
-| `cloudflare/worker.js` | Reverse proxy, real 404s, robots policy |
-| `supabase/functions/` | Brevo subscribe / drip edge functions |
+Use chat for plain text or json for automation. Omit OUTPUT_MODE for the UI envelope. Either JSON field accepts parsed data or a serialized JSON string. Telemetry uses the normalized shoe records above, including copied Strava or Garmin totals. There is no live device access. Direct fields take precedence. For estimates supply purchase_date (YYYY-MM-DD) and weekly_distance instead of logged_distance. Optional upcoming_race.date uses the same date format. Set clinical_symptoms for sharp, worsening or persistent pain and wear_linked_discomfort on a specific shoe for new pair-linked discomfort.
 
-## Environment
-
-`.env` holds only the three `VITE_SUPABASE_*` values. They are browser-side values (the anon key ships in every JS bundle) and are protected by row-level security, so they are safe to commit. **Never** put a Supabase service-role key, Brevo key or Stripe secret in this repo; those belong in Supabase Edge Function secrets. See `.env.example`.
+Omitting the catalog selects the packaged snapshot in cloudflare/wear/catalog.json. An explicit empty list disables product picks. For external feeds use that schema with verified set to true, a positive USD price, numeric drop_mm and weight_g, and a tagged Amazon US product URL. The caller must verify feed accuracy. No live price or stock lookup. Confirm merchant terms and current prices before publication. Thresholds, race windows and foam adjustments are planning heuristics. Alert flags are response fields and do not schedule mail.

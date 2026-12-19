@@ -30,3 +30,4 @@ GearUpToFit-RunMatch-Report-*.pdf
 
 # Catalog research workspace (scripts/catalog, docs/CATALOG.md)
 .catalog-work/
+.wrangler/

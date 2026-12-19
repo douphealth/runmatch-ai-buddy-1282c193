@@ -1,3 +1,6 @@
+import inventory from "./wear/catalog.json" with { type: "json" };
+const findPair = name => inventory.find(row => (row.brand+" "+row.model).toLowerCase() === name.toLowerCase());
+import wear from "./wear/worker.js";
 /**
  * GearUpToFit RunMatch — Reverse Proxy Worker
  * Routes: gearuptofit.com/shoe-finder, gearuptofit.com/shoe-finder/*
@@ -26,7 +29,7 @@
  *     links); from any other form, the short running-shoe guide.
  */
 
-const DEFAULT_ORIGIN = "https://runmatch-ai-buddy.lovable.app";
+const DEFAULT_ORIGIN = "https://runmatch.gearup-flow-master.pages.dev";
 const PREFIX = "/shoe-finder";
 const MANIFEST_TTL_MS = 10 * 60 * 1000;
 // Entry files and HTML are asked for from the origin under a cache key that changes this often.
@@ -50,7 +53,7 @@ export function isValidResultSlug(slug) {
   return DISTANCE.has(tokens.slice(1, terrainIdx).join("-"));
 }
 
-const ASSET_PREFIXES = ["/assets/", "/images/", "/~"];
+const ASSET_PREFIXES = ["/wear/", "/assets/", "/images/", "/~"];
 const ASSET_FILES = new Set([
   "/index.html",
   "/sw.js",
@@ -69,7 +72,7 @@ const ASSET_FILES = new Set([
 export function classifyPath(path, manifest) {
   if (!manifest) return "page"; // fail-open
   const p = path.length > 1 ? path.replace(/\/+$/, "") : path;
-  if (p === "/" || p === "") return "page";
+  if (p === "/wear" || p === "/" || p === "") return "page";
   if (ASSET_FILES.has(p) || ASSET_PREFIXES.some((x) => p.startsWith(x))) return "asset";
   if (/\.[a-z0-9]{2,5}$/i.test(p)) return "asset"; // any other file-looking path is passed through
 
@@ -225,7 +228,7 @@ let manifestCache = { origin: "", at: 0, value: null };
 // Why the last manifest lookup ended the way it did; sent as the x-runmatch-manifest header so it can be checked with curl.
 let manifestState = "none";
 
-async function loadManifest(origin) {
+async function loadManifest(origin, assets) {
   const same = manifestCache.origin === origin;
   if (same && manifestCache.value && Date.now() - manifestCache.at < MANIFEST_TTL_MS) {
     manifestState = "cached";
@@ -236,7 +239,7 @@ async function loadManifest(origin) {
     // The query string changes every MANIFEST_TTL_MS. Without it a 404 that the origin's CDN cached before the
     // manifest existed (for example from an earlier deployment) would keep being served to this lookup.
     const bucket = Math.floor(Date.now() / MANIFEST_TTL_MS);
-    const res = await fetch(`${origin}/route-manifest.json?t=${bucket}`, { headers: { accept: "application/json" } });
+    const res = assets ? await assets.fetch(origin + "/route-manifest.json") : await fetch(`${origin}/route-manifest.json?t=${bucket}`, { headers: { accept: "application/json" } });
     if (!res.ok) {
       manifestState = `http-${res.status}`;
       return lastGood; // keep the last good copy for this origin, else null (fail-open)
@@ -257,7 +260,7 @@ async function loadManifest(origin) {
 
 // ---------------------------------------------------------------------------
 // Email sign-up: POST /shoe-finder/api/subscribe
-// Replaces the Supabase "brevo-subscribe" function. The Brevo key is the Worker
+// Replaces the legacy "brevo-subscribe" function. The Brevo key is the Worker
 // secret BREVO_API_KEY and never reaches the browser.
 // ---------------------------------------------------------------------------
 const SUBSCRIBE_PATH = "/api/subscribe";
@@ -281,7 +284,7 @@ export function allowedOrigin(origin) {
     const u = new URL(origin);
     if (u.protocol !== "https:") return "";
     const h = u.hostname;
-    const ok = h === "gearuptofit.com" || h === "www.gearuptofit.com" || h.endsWith(".lovable.app") || h.endsWith(".lovableproject.com");
+    const ok = h === "gearuptofit.com" || h === "www.gearuptofit.com" || h === "runmatch.gearup-flow-master.pages.dev";
     return ok ? u.origin : "";
   } catch {
     return "";
@@ -329,7 +332,8 @@ export function buildReport(raw) {
       const name = safeShoeName(p && p.name);
       if (!name) return null;
       const m = typeof (p && p.url) === "string" ? p.url.match(ASIN_IN_URL_RE) : null;
-      return { name, url: m ? `https://www.amazon.com/dp/${m[1]}?tag=${AMAZON_TAG}` : "" };
+      const item = findPair(name);
+      return { name, url: m && item?.affiliate_url.includes("/dp/"+m[1]+"/") ? `https://www.amazon.com/dp/${m[1]}?tag=${AMAZON_TAG}` : "" };
     })
     .filter(Boolean);
   return { resultUrl, pdfUrl, picks };
@@ -344,6 +348,8 @@ export function reportEmail(c) {
   const top = r.picks[0] ? r.picks[0].name : c.primaryShoe;
   const hi = c.firstName ? `Hi ${c.firstName},` : "Hi,";
   const subject = top ? `Your RunMatch report: ${top} is your top match` : "Your RunMatch running shoe report";
+  const weekly = c.attributes?.WEEKLY_MILEAGE;
+  const plan = weekly > 0 ? "At "+weekly+" km per week, a pair used for every run will log about "+(4*weekly)+" km in four weeks. Log each pair separately if you rotate." : "Record your first run in each pair and check the tread every four weeks.";
   const anyAmazon = r.picks.some((p) => p.url);
   const btn = (href, label, bg) =>
     `<a href="${esc(href)}" style="display:inline-block;background:${bg};color:#ffffff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:8px;font-size:15px">${esc(label)}</a>`;
@@ -354,13 +360,15 @@ export function reportEmail(c) {
         `<td style="padding:10px 0;border-bottom:1px solid #eeeeee;text-align:right;font-size:14px">${p.url ? `<a href="${esc(p.url)}" style="color:#d6262f;font-weight:bold">Check price on Amazon</a>` : ""}</td></tr>`,
     )
     .join("");
-  const html = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif">
+  const html = `<!DOCTYPE html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:28px">
-<tr><td style="font-size:13px;font-weight:bold;letter-spacing:1px;color:#d6262f">GEARUPTOFIT · RUNMATCH AI</td></tr>
+<tr><td style="background:#122039;color:#fff;border-left:6px solid #ef4652;padding:18px;font-size:12px;font-weight:bold;letter-spacing:2px">GEARUPTOFIT · RUNMATCH AI</td></tr>
 <tr><td style="padding-top:14px;font-size:22px;font-weight:bold;color:#111111">Your running shoe report is ready</td></tr>
 <tr><td style="padding-top:12px;font-size:15px;line-height:1.55;color:#333333">${esc(hi)} here are your RunMatch results${top ? `. Your top match is <strong>${esc(top)}</strong>` : ""}.</td></tr>
-${pickRows ? `<tr><td style="padding-top:16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${pickRows}</table></td></tr>` : ""}
+<tr><td style="padding:18px 0"><div style="background:#eff8f6;padding:16px;border-radius:10px;font-size:15px;line-height:1.55;color:#123b39"><strong>YOUR NEXT FOUR WEEKS</strong><br>${esc(plan)}<br><a style="color:#115e59" href="${PUBLIC_BASE}/wear/">Check remaining mileage</a></div></td></tr>
+  ${anyAmazon ? '<tr><td style="font-size:13px;color:#495367">As an Amazon Associate, GearUpToFit earns a commission on qualifying purchases at no extra cost to you. Confirm your size, price and return terms before ordering.</td></tr>' : ""}
+  ${pickRows ? `<tr><td style="padding-top:16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${pickRows}</table></td></tr>` : ""}
 <tr><td style="padding-top:22px">${btn(r.pdfUrl, "Download my PDF report", "#d6262f")}</td></tr>
 <tr><td style="padding-top:10px;font-size:13px;line-height:1.5;color:#555555">The PDF has photos of your top 5, a side-by-side comparison, a rotation plan, a try-on guide and a printable shoe log. Or <a href="${esc(r.resultUrl)}" style="color:#d6262f">open your full results</a>.</td></tr>
 <tr><td style="padding-top:22px;font-size:14px;line-height:1.55;color:#333333"><strong>Before you buy:</strong> try shoes on late in the day, leave a thumb's width at the toe, and give a new pair 2 to 3 easy runs before a long run or workout.</td></tr>
@@ -371,6 +379,8 @@ ${pickRows ? `<tr><td style="padding-top:16px"><table role="presentation" width=
     "",
     `Here are your RunMatch results${top ? `. Your top match is ${top}` : ""}.`,
     "",
+    plan, PUBLIC_BASE+"/wear/",
+    anyAmazon ? "Amazon links may earn us a commission at no extra cost to you." : "",
     ...r.picks.map((p, i) => `${i + 1}. ${p.name}${p.url ? ` - ${p.url}` : ""}`),
     "",
     `Download your PDF report: ${r.pdfUrl}`,
@@ -395,18 +405,19 @@ export function guideEmail(c) {
     ["Know when to replace", "Most daily trainers last about 500 to 800 km (300 to 500 miles). A flat, dead feel, deep midsole creases, bald outsole patches or new aches after runs mean it is time."],
   ];
   const subject = "Your free running-shoe guide from GearUpToFit";
-  const html = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif">
+  const html = `<!DOCTYPE html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:28px">
-<tr><td style="font-size:13px;font-weight:bold;letter-spacing:1px;color:#d6262f">GEARUPTOFIT · RUNMATCH AI</td></tr>
+<tr><td style="background:#122039;color:#fff;border-left:6px solid #ef4652;padding:18px;font-size:12px;font-weight:bold;letter-spacing:2px">GEARUPTOFIT · RUNMATCH AI</td></tr>
 <tr><td style="padding-top:14px;font-size:22px;font-weight:bold;color:#111111">Your running-shoe guide</td></tr>
 <tr><td style="padding-top:12px;font-size:15px;line-height:1.55;color:#333333">${esc(hi)} here are the four things that matter most when you choose running shoes.</td></tr>
-${tips.map(([h, b], i) => `<tr><td style="padding-top:16px;font-size:15px;line-height:1.55;color:#333333"><strong style="color:#111111">${i + 1}. ${esc(h)}</strong><br>${esc(b)}</td></tr>`).join("")}
+<tr><td style="padding:16px;background:#eff8f6;color:#123b39;line-height:1.55"><strong>Start with your current shoes</strong><br>Put both heels on a flat surface. Check for a tilt, exposed foam or a collapsed heel. <a style="color:#115e59" href="${PUBLIC_BASE}/wear/">Estimate wear from your log</a>.</td></tr>
+  ${tips.map(([h, b], i) => `<tr><td style="padding-top:16px;font-size:15px;line-height:1.55;color:#333333"><strong style="color:#111111">${i + 1}. ${esc(h)}</strong><br>${esc(b)}</td></tr>`).join("")}
 <tr><td style="padding-top:22px;font-size:15px;line-height:1.55;color:#333333">Want picks for your own feet, mileage and budget? The 2-minute RunMatch quiz scores 200+ shoes and gives you a free PDF report.</td></tr>
 <tr><td style="padding-top:16px"><a href="${quiz}" style="display:inline-block;background:#d6262f;color:#ffffff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:8px;font-size:15px">Take the RunMatch quiz</a></td></tr>
 <tr><td style="padding-top:22px;font-size:12px;line-height:1.5;color:#888888">You got this email because you asked for the running-shoe guide at gearuptofit.com.</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = [hi, "", "Here are the four things that matter most when you choose running shoes.", "",
+  const text = [hi, "", "Check your current pair: "+PUBLIC_BASE+"/wear/", "", "Here are the four things that matter most when you choose running shoes.", "",
     ...tips.flatMap(([h, b], i) => [`${i + 1}. ${h}`, b, ""]),
     "Want picks for your own feet, mileage and budget? The 2-minute RunMatch quiz scores 200+ shoes and gives you a free PDF report:", quiz, "",
     "You got this email because you asked for the running-shoe guide at gearuptofit.com."].join("\n");
@@ -564,27 +575,20 @@ export async function handleSubscribe(request, env, ctx, now = Date.now()) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const origin = ((env && env.RUNMATCH_ORIGIN) || DEFAULT_ORIGIN).replace(/\/$/, "");
+    const origin = ((env?.ASSETS && url.origin) || (env && env.RUNMATCH_ORIGIN) || DEFAULT_ORIGIN).replace(/\/$/, "");
     const originHost = new URL(origin).host;
 
     // Map public path -> origin path
     let path = url.pathname;
-    if (path === PREFIX) path = "/";
+    if (path === PREFIX) return Response.redirect(url.origin + PREFIX + "/" + url.search, 308);
     else if (path.startsWith(PREFIX + "/")) path = path.slice(PREFIX.length);
-    else path = "/"; // safety fallback
+    else if (!env?.ASSETS) path = "/";
 
     if (path === SUBSCRIBE_PATH) return handleSubscribe(request, env, ctx);
 
-    // The Lovable host injects a "Edit with Lovable" overlay script. This public URL is our own
-    // product page, so the script is neither requested nor delivered.
-    if (path === "/~flock.js") {
-      return new Response("/* not used */", {
-        status: 200,
-        headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "public, max-age=86400" },
-      });
-    }
-
-    const manifest = request.method === "GET" || request.method === "HEAD" ? await loadManifest(origin) : null;
+    if (path === "/api/check" || path === "/api/catalog") return wear.fetch(request, {});
+    if (path === "/wear") return Response.redirect(url.origin + PREFIX + "/wear/", 308);
+    const manifest = request.method === "GET" || request.method === "HEAD" ? await loadManifest(origin, env?.ASSETS) : null;
     const kind = classifyPath(path, manifest);
 
     // Unknown URL: serve the app shell (friendly 404 screen) with a real 404 status.
@@ -608,8 +612,11 @@ export default {
       redirect: "manual",
     });
 
-    let resp = await fetch(originReq);
+    let resp = env?.ASSETS ? await env.ASSETS.fetch(originReq) : await fetch(originReq);
 
+    if (env?.ASSETS && resp.status === 404 && kind === "page" && path !== "/wear/") {
+      resp = await env.ASSETS.fetch(new Request(url.origin + "/", {method:request.method}));
+    }
     // Rewrite redirects back to the public host + prefix
     if (resp.status >= 300 && resp.status < 400) {
       const loc = resp.headers.get("location");
@@ -617,7 +624,8 @@ export default {
         try {
           const locUrl = new URL(loc, originUrl);
           if (locUrl.host === originHost) {
-            const rewritten = `https://${url.host}${PREFIX}${locUrl.pathname}${locUrl.search}${locUrl.hash}`;
+            locUrl.searchParams.delete("_rm");
+            const rewritten = `${url.protocol}//${url.host}${PREFIX}${locUrl.pathname}${locUrl.search}${locUrl.hash}`;
             const h = new Headers(resp.headers);
             h.set("location", rewritten);
             h.delete("x-robots-tag");
@@ -642,7 +650,7 @@ export default {
     if (kind === "not-found") headers.set("cache-control", "public, max-age=300");
 
     // HTML: rewrite absolute paths + inject <base>
-    if (ct.includes("text/html")) {
+    if (ct.includes("text/html") && path !== "/wear/") {
       const rewritten = new HTMLRewriter()
         .on("a", new AttrRewriter("href"))
         .on("link", new AttrRewriter("href"))
@@ -659,10 +667,6 @@ export default {
         .on("meta[property='og:url']", new AttrRewriter("content"))
         .on("meta[property='og:image']", new AttrRewriter("content"))
         .on("link[rel='canonical']", new AttrRewriter("href"))
-        .on("script[src*='~flock']", new RemoveElement())
-        // The host writes the whole "Edit with Lovable" badge into the HTML (an <aside>, its styles and a script that
-        // tolerates the element being absent). Removing the element is enough; the leftover rules match nothing.
-        .on("aside#lovable-badge", new RemoveElement())
         .on("head", new HeadInjector())
         .transform(new Response(resp.body, { status, headers }));
       return rewritten;

@@ -39,7 +39,7 @@ export interface WearCheck {
   weeksRemaining: number | null;
   /** ISO date (YYYY-MM-DD) when the shoe reaches its expected lifespan, null when weekly distance is 0. */
   replaceBy: string | null;
-  /** Distance (km) at which to look again: 75% of lifespan while green, else null. */
+  /** Distance (km) at which to look again: 70% of lifespan while green, else null. */
   nextCheckKm: number | null;
   headline: string;
   advice: string;
@@ -100,13 +100,13 @@ export function checkWear(
   const factor = 1 + adjustments.reduce((sum, a) => sum + a.pct, 0) / 100;
   const lifespanKm = Math.round(Math.min(max, Math.max(min, midpoint * factor)));
 
-  const wearPct = Math.round((logged / lifespanKm) * 100);
+  const wearPct = Math.floor(logged * 1000 / lifespanKm) / 10;
   const tier = tierForPct(wearPct);
   const remainingKm = Math.max(0, lifespanKm - logged);
   const weekly = Math.max(0, answers.weeklyMileage);
   const weeksRemaining = weekly > 0 ? Math.round((remainingKm / weekly) * 10) / 10 : null;
   const replaceBy = weeksRemaining === null ? null : addDaysIso(today, weeksRemaining * 7);
-  const nextCheckKm = tier === 'green' ? Math.round(lifespanKm * 0.75) : null;
+  const nextCheckKm = tier === 'green' ? Math.round(lifespanKm * 0.70) : null;
 
   const weeksText =
     weeksRemaining === null ? '' : weeksRemaining < 1 ? ', under a week at your weekly distance' : `, about ${Math.round(weeksRemaining)} week${Math.round(weeksRemaining) === 1 ? '' : 's'} at ${weekly} km a week`;

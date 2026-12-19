@@ -204,6 +204,7 @@ const QuizHero = ({ onStart, onResume, onRestart }: QuizHeroProps) => {
               {canResume ? 'Start a new quiz' : 'Get My Match'}
               <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </Button>
+            <a className="block text-center text-sm font-semibold underline underline-offset-4 py-2" href="wear/">Already running in a pair? Check its remaining mileage</a>
 
             <div className="flex items-center justify-center gap-4 text-[10px] md:text-xs text-muted-foreground">
               <span className="flex items-center gap-1">🔒 No signup</span>

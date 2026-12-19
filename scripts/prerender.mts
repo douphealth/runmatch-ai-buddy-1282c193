@@ -123,7 +123,7 @@ async function main() {
     console.error('[prerender] renderer bundle missing. Run `vite build --ssr src/entry-prerender.tsx` first.');
     process.exit(1);
   }
-  // Some modules touch browser storage when they load (the generated Supabase client passes `localStorage` to its
+  // Some modules touch browser storage when they load (the generated browser client passes `localStorage` to its
   // auth options). Nothing is stored during the render; an in-memory stand-in only lets those modules load in Node.
   for (const key of ['localStorage', 'sessionStorage'] as const) {
     if (!(key in globalThis)) {

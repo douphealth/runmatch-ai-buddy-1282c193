@@ -95,13 +95,6 @@ describe('worker.fetch', () => {
     expect(res.status).toBe(200);
   });
 
-  it('never delivers the Lovable overlay script', async () => {
-    const res = await get('/shoe-finder/~flock.js', fresh());
-    expect(res.status).toBe(200);
-    expect(res.headers.get('content-type')).toContain('javascript');
-    expect(await res.text()).not.toMatch(/lovable-badge|gpteng/i);
-    expect(originCalls.some((u) => u.includes('flock'))).toBe(false);
-  });
 
   it('puts the public prefix in front of root-absolute lazy-chunk URLs in an older entry bundle', async () => {
     const old = 'x=1;const $C="modulepreload",HC=function(e){return"/"+e},pg={};y=2';
@@ -133,12 +126,6 @@ describe('worker.fetch', () => {
     expect(res.headers.get('content-length')).toBeNull();
   });
 
-  it('removes the Lovable badge the host writes into the HTML, and its script', async () => {
-    rewriterSelectors.length = 0;
-    await get('/shoe-finder/', fresh());
-    expect(rewriterSelectors).toContain('aside#lovable-badge');
-    expect(rewriterSelectors.some((s) => s.includes('~flock'))).toBe(true);
-  });
 
   it('revalidates HTML and the entry bundle on every load, whatever the origin says', async () => {
     originHeaders = { 'cache-control': 'public, max-age=31536000' };
@@ -151,7 +138,8 @@ describe('worker.fetch', () => {
   it('maps the public prefix to the origin root and passes assets through', async () => {
     const env = fresh();
     await get('/shoe-finder/assets/index.js', env);
-    await get('/shoe-finder', env);
+    expect((await get('/shoe-finder', env)).status).toBe(308);
+    await get('/shoe-finder/', env);
     expect(originCalls.some((u) => new RegExp(`^${env.RUNMATCH_ORIGIN}/assets/index\\.js\\?_rm=\\d+$`).test(u))).toBe(true);
     expect(originCalls.some((u) => new RegExp(`^${env.RUNMATCH_ORIGIN}/\\?_rm=\\d+$`).test(u))).toBe(true);
   });

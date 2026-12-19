@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Running Shoe Wear Check: When to Replace Your Shoes | GearUpToFit</title>
+  <meta name="description" content="Work out how worn your running shoes are, how many km or miles they have left, and when to replace them, from your mileage, surface, body load and rotation.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="https://gearuptofit.com/">GearUpToFit</a>
+    <span class="tag">RunMatch AI · Shoe Wear Check</span>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>How far can this pair go?</h1>
+      <p>Enter your mileage or use a purchase date and weekly distance for an estimate. You can copy totals from Strava or Garmin. No account connection is needed.</p>
+    </section>
+
+    <form id="check" novalidate>
+      <fieldset>
+        <legend>Your shoes</legend>
+        <div class="unit" role="radiogroup" aria-label="Distance unit">
+          <label><input type="radio" name="unit" value="km" checked> km</label>
+          <label><input type="radio" name="unit" value="mi"> miles</label>
+        </div>
+        <div id="shoes"></div>
+        <button type="button" id="add-shoe" class="ghost">+ Add another shoe in your rotation</button>
+        <p class="hint">Not sure of the distance? Check the Gear tab in Strava or the Gear tracker in Garmin Connect, or give the purchase date and RunMatch will estimate it.</p>
+      </fieldset>
+
+      <fieldset class="grid">
+        <legend>Weekly training &amp; surface</legend>
+        <label>Weekly distance <span class="u">km</span>
+          <input type="number" name="weekly_distance" min="0" max="400" step="1" inputmode="decimal" placeholder="e.g. 35">
+        </label>
+        <label>Runs per week
+          <input type="number" name="runs_per_week" min="0" max="21" step="1" inputmode="numeric" placeholder="e.g. 4">
+        </label>
+        <label>Main surface
+          <select name="primary_surface">
+            <option value="road">Road / asphalt</option>
+            <option value="concrete">Mostly rough concrete</option>
+            <option value="treadmill">Mostly treadmill</option>
+            <option value="track">Mostly track</option>
+            <option value="soft">Mostly grass / soft turf</option>
+            <option value="trail_smooth">Smooth trail / gravel</option>
+            <option value="trail_technical">Technical, rocky trail</option>
+            <option value="mixed">Mixed</option>
+          </select>
+        </label>
+        <label>Body load
+          <select name="body_weight_band">
+            <option value="light">Lighter build</option>
+            <option value="average" selected>Average</option>
+            <option value="heavy">Heavier build</option>
+            <option value="very_heavy">Much heavier build</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" name="heavy_heel_strike"> I land hard on my heels</label>
+      </fieldset>
+
+      <fieldset class="grid">
+        <legend>How do you feel?</legend>
+        <label class="check"><input type="checkbox" name="new_soreness"> New aches or soreness after runs lately (knee, shin, arch, Achilles, hip, blisters)</label>
+        <label class="check"><input type="checkbox" name="clinical_symptoms"> Sharp, worsening or lasting pain, swelling or limping</label>
+      </fieldset>
+
+      <details><summary>Race timing &amp; replacement preferences</summary><fieldset class="grid">
+        <legend>Upcoming race <span class="opt">(optional)</span></legend>
+        <label>Race name <input type="text" name="race_name" maxlength="80" placeholder="e.g. City Half"></label>
+        <label>Race date <input type="date" name="race_date"></label>
+      </fieldset>
+
+      <fieldset class="grid">
+        <legend>If you need a new pair</legend>
+        <label>Main use
+          <select name="use">
+            <option value="daily">Daily miles</option>
+            <option value="tempo">Speed / tempo</option>
+            <option value="race">Racing</option>
+            <option value="recovery">Easy / recovery runs</option>
+            <option value="trail">Trail</option>
+          </select>
+        </label>
+        <label>Support
+          <select name="stability">
+            <option value="">Not sure</option>
+            <option value="neutral">Neutral</option>
+            <option value="stability">Stability</option>
+          </select>
+        </label>
+        <label>Budget up to <span class="u-cur">USD</span>
+          <input type="number" name="budget_max" min="0" step="5" inputmode="numeric" placeholder="no limit">
+        </label>
+        <label class="check"><input type="checkbox" name="wide"> I need wide sizes</label>
+        <label class="check"><input type="checkbox" name="want_picks"> Show replacement picks even if my shoes are fine</label>
+      </fieldset></details>
+
+      <div class="actions">
+        <button type="submit" id="go">Check my shoes</button>
+        <span id="busy" class="busy" hidden>Calculating…</span>
+      </div>
+      <p id="form-error" class="error" role="alert" hidden></p>
+    </form>
+
+    <section id="out" aria-live="polite" hidden></section>
+  </main>
+
+  <footer>
+    <p>Lifespan ranges are typical industry estimates and vary with runner weight, gait, foam and terrain. This tool does not give medical advice. <a href="https://gearuptofit.com/shoe-finder/">Shoe Finder</a> · <a href="https://gearuptofit.com/fitness-plan/">8-Week Fitness Plan</a> · <a href="https://gearuptofit.com/">GearUpToFit</a></p>
+  </footer>
+
+  <template id="shoe-row">
+    <div class="shoe">
+      <div class="shoe-head">
+        <strong class="shoe-title">Shoe</strong>
+        <button type="button" class="remove ghost" aria-label="Remove this shoe">Remove</button>
+      </div>
+      <div class="grid">
+        <label class="wide-col">Model
+          <input type="text" class="f-model" list="catalog" maxlength="80" placeholder="Start typing, e.g. Pegasus 41" autocomplete="off" required>
+        </label>
+        <label>Shoe type
+          <select class="f-class">
+            <option value="eva_daily">Daily trainer (standard foam)</option>
+            <option value="supercritical">Daily / tempo (supercritical or TPU foam)</option>
+            <option value="race_plated">Carbon-plated / PEBA racer</option>
+            <option value="trail">Trail shoe</option>
+          </select>
+        </label>
+        <label>Distance so far <span class="u">km</span>
+          <input type="number" class="f-logged" min="0" max="10000" step="1" inputmode="decimal" placeholder="e.g. 480">
+        </label>
+        <label>…or purchase date
+          <input type="date" class="f-bought">
+        </label>
+        <label class="rot">Runs per week in this shoe
+          <input type="number" class="f-runs" min="0" max="21" step="1" inputmode="numeric" placeholder="optional">
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" class="linked"> New discomfort specifically linked to this pair</label>
+        <details class="signs">
+        <summary>Visible wear signs <span class="opt">(tick any you see)</span></summary>
+        <div class="grid">
+          <label class="check"><input type="checkbox" value="midsole_creasing"> Deep creases in the midsole foam</label>
+          <label class="check"><input type="checkbox" value="dead_bounce"> Feels flat or dead compared with new</label>
+          <label class="check"><input type="checkbox" value="outsole_bald_spots"> Bald spots on the outsole</label>
+          <label class="check"><input type="checkbox" value="outsole_worn_through"> Outsole worn through to the foam</label>
+          <label class="check"><input type="checkbox" value="midsole_collapsed"> Shoe tilts or foam is crushed on one side</label>
+          <label class="check"><input type="checkbox" value="heel_counter_collapse"> Heel cup has collapsed</label>
+        </div>
+      </details>
+    </div>
+  </template>
+  <datalist id="catalog"></datalist>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

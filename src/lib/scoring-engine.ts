@@ -261,6 +261,7 @@ export function scoreShoes(answers: QuizAnswers): ScoredShoe[] {
 
   return shoeDatabase
     .filter((shoe) => getShoeQualityState(shoe).isRecommendationReady)
+    .filter(shoe => !answers.budget?.length || budgetMatch(answers.budget, shoe.priceUSD) === 1)
     .map((shoe) => scoreOne(shoe, answers, current))
     .sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
