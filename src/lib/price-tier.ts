@@ -36,4 +36,5 @@ export const getPriceTier = (priceUSD: number): PriceTierMeta => {
  * UI and PDF. Bump this whenever shoeDatabase entries are updated.
  */
 export const SHOE_DATABASE_LAST_UPDATED = '2026-10-19';
-export const SHOE_DATABASE_LAST_UPDATED_LABEL = 'October 2026';
+export const LAST_REVIEWED_DATE = new Date(SHOE_DATABASE_LAST_UPDATED).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
+export const SHOE_DATABASE_LAST_UPDATED_LABEL = LAST_REVIEWED_DATE;

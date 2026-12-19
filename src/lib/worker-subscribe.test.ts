@@ -205,3 +205,11 @@ describe('subscribe() in the browser', () => {
     await expect(subscribe({ email: 'a@b.co', source: 'quiz_gate', consent: true }, f as unknown as typeof fetch)).rejects.toThrow('Email service not configured');
   });
 });
+
+it('sends a first-party shortlist and schedules the requested mileage reminder',async()=>{
+  const schedule=vi.fn();
+  const response=await worker.fetch(req({...good,report,reminderKm:500}),{...ENV,REMINDERS:{idFromName:()=>1,get:()=>({schedule})}},undefined);
+  expect((await response.json()).reminderScheduled).toBe(true);
+  expect(schedule).toHaveBeenCalledWith('runner@example.com',30);
+  expect(sentEmail().htmlContent).not.toContain('amazon.com/dp/');
+});

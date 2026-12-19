@@ -1,3 +1,5 @@
+import Shop from '@/components/results/Shop';
+import { getPriceTier } from '@/lib/price-tier';
 import { useEffect, useMemo } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -54,7 +56,7 @@ const ShoeDetail = () => {
     { icon: Ruler, label: 'Drop', value: `${shoe.dropMM}mm` },
     { icon: Gauge, label: 'Cushion', value: `${shoe.cushioning}/10` },
     { icon: MapPin, label: 'Terrain', value: shoe.terrain.join(' / ') },
-    { icon: Tag, label: 'MSRP', value: `$${shoe.priceUSD}` },
+    { icon: Tag, label: 'MSRP', value: getPriceTier(shoe.priceUSD).range },
     { icon: Footprints, label: 'Support listed', value: shoe.pronation.join(', ') },
   ];
 
@@ -98,19 +100,7 @@ const ShoeDetail = () => {
               ))}
             </div>
             <div className="flex flex-wrap gap-3 mb-4">
-              {amazonUrl && (
-                <a
-                  href={amazonUrl}
-                  target="_blank"
-                  rel="sponsored noopener noreferrer"
-                  onClick={() => track.affiliateClick({ shoeId: shoe.id, brand: shoe.brand, model: shoe.model, placement: 'shoe-detail-hero', position: 1 })}
-                >
-                  <Button size="lg" className="bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20">
-                    Check price on Amazon{getAmazonListingNote(shoe.id) ? ` (${getAmazonListingNote(shoe.id)})` : ''} <ExternalLink className="ml-2 w-4 h-4" />
-                  </Button>
-                </a>
-              )}
-              {!amazonUrl && <BrandBuyButton shoe={shoe} placement="shoe-detail-hero" className="sm:w-auto px-6 h-11" />}
+              <Shop shoe={shoe} placement="shoe-detail-hero"/>
               <Link to="/">
                 <Button size="lg" variant="outline">Find your perfect match <ArrowRight className="ml-2 w-4 h-4" /></Button>
               </Link>
@@ -236,7 +226,7 @@ const ShoeDetail = () => {
               >
                 <ShoeImage brand={s.brand} model={s.model} imageURL={s.imageURL} amazonASIN={s.amazonASIN} size="sm" interactive={false} />
                 <div className="mt-3 font-semibold group-hover:text-primary transition text-sm">{s.brand} {s.model}</div>
-                <div className="text-xs text-muted-foreground">{s.weightGrams}g · {s.dropMM}mm · MSRP ${s.priceUSD}</div>
+                <div className="text-xs text-muted-foreground">{s.weightGrams}g · {s.dropMM}mm · {getPriceTier(s.priceUSD).range}</div>
               </Link>
             ))}
           </div>
@@ -286,7 +276,7 @@ const ShoeDetail = () => {
       <section className="container mx-auto px-4 pb-20">
         <div className="max-w-3xl mx-auto text-center rounded-3xl p-10 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent border border-primary/20">
           <h2 className="text-3xl md:text-4xl font-display font-bold mb-3">Is the {shoe.model} right for you?</h2>
-          <p className="text-muted-foreground mb-6 text-lg">Take the free RunMatch AI quiz: about two minutes, with the reasons behind every pick and a 2–3 shoe rotation.</p>
+          <p className="text-muted-foreground mb-6 text-lg">Take the free RunMatch AI quiz: 9 questions · ~60 seconds, with the reasons behind every pick and a 2–3 shoe rotation.</p>
           <Link to="/">
             <Button size="lg" className="bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20">
               Find my perfect match <ArrowRight className="ml-2 w-4 h-4" />

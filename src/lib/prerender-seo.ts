@@ -116,12 +116,12 @@ const MEDICAL = `<h2>Not medical advice</h2>
 const faqsHtml = (faqs: { question: string; answer: string }[]) =>
   faqs.map((f) => `\n    <section>\n      <h3>${e(f.question)}</h3>\n      <p>${e(f.answer)}</p>\n    </section>`).join('');
 
-const quizCta = (text = 'Take the free 2-minute quiz for a personalised result') =>
+const quizCta = (text = 'Take the free quiz (9 questions · ~60 seconds) for a personalised result') =>
   `<p><a href="${appUrl()}"><strong>${e(text)}</strong></a></p>`;
 
 function amazonLink(shoe: Shoe): string {
   const url = getAmazonLinkForShoe(shoe.id, shoe.brand, shoe.model, shoe.amazonASIN);
-  return url ? ` <a href="${e(url)}" rel="sponsored nofollow noopener" target="_blank">Check price on Amazon</a> (affiliate link)` : '';
+  return url ? ` <a href="${e(url)}" rel="noopener noreferrer sponsored" target="_blank">Check Current Price on Amazon</a> (affiliate link)` : '';
 }
 
 const shoeLink = (s: Shoe) => `<a href="${appUrl(`shoes/${s.id}`)}">${e(s.brand)} ${e(s.model)}</a>`;
@@ -417,7 +417,7 @@ export function buildComparisonPage(c: ResolvedComparison): PrerenderedPage {
         ${row("Weight (men's US 9)", `${a.weightGrams} g`, `${b.weightGrams} g`, w.weight)}
         ${row('Cushioning (our 1–10 scale)', `${a.cushioning}/10`, `${b.cushioning}/10`, w.cushioning)}
         ${row('Heel-to-toe drop', `${a.dropMM} mm`, `${b.dropMM} mm`)}
-        ${row('MSRP', `$${a.priceUSD}`, `$${b.priceUSD}`, w.price)}
+        ${row('MSRP', getPriceTier(a.priceUSD).range, getPriceTier(b.priceUSD).range, w.price)}
         ${row('Category', a.category, b.category)}
         ${row('Terrain', a.terrain.join(', '), b.terrain.join(', '))}
         ${row('Support listed for', a.pronation.join(', '), b.pronation.join(', '))}
@@ -467,7 +467,7 @@ export function buildShoePage(shoe: Shoe): PrerenderedPage {
       <li>Terrain: ${e(shoe.terrain.join(', '))}</li>
       <li>Support listed for: ${e(shoe.pronation.join(', '))}</li>
       <li>Wide widths: ${shoe.widthOptions ? 'yes' : 'not listed'}</li>
-      <li>Launch price: $${shoe.priceUSD} MSRP (${e(getPriceTier(shoe.priceUSD).label)})</li>
+      <li>Launch price: ${getPriceTier(shoe.priceUSD).range} (${e(getPriceTier(shoe.priceUSD).label)})</li>
     </ul>
     <p>Spec source: ${source}. Shoe data last reviewed ${e(SHOE_DATABASE_LAST_UPDATED_LABEL)}.</p>
     <p>${amazonLink(shoe).trim()}</p>

@@ -178,7 +178,9 @@ async function main() {
   console.log('[prerender] ✓ route-manifest.json, robots.txt');
 }
 
-main().catch((err) => {
+await main().catch((err) => {
   console.error('[prerender] fatal:', err);
   process.exit(1);
 });
+
+for (const name of ['sitemap.xml','robots.txt']) await import('node:fs/promises').then(fs => fs.copyFile(resolve(DIST,name),resolve('public',name)));

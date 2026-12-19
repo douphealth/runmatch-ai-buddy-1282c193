@@ -1,3 +1,4 @@
+import Shop from './Shop';
 import { motion } from 'framer-motion';
 import { ScoredShoe } from '@/lib/scoring-engine';
 import { Badge } from '@/components/ui/badge';
@@ -120,29 +121,7 @@ const ShoeComparisonTable = ({ shoes, getAmazonLink, onAffiliateClick }: ShoeCom
               const amazonUrl = getAmazonLink(s.shoe.id, s.shoe.brand, s.shoe.model, s.shoe.amazonASIN);
               return (
                 <td key={s.shoe.id} className="text-center py-3 px-2">
-                  {amazonUrl ? (
-                    <a
-                      href={amazonUrl}
-                      target="_blank"
-                      rel="noopener noreferrer sponsored nofollow"
-                      onClick={() => onAffiliateClick?.(s, i + 1)}
-                      className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-primary text-primary-foreground px-2.5 h-7 rounded-md hover:bg-primary/90 transition"
-                    >
-                      <ShoppingCart className="w-3 h-3" /> Buy{getAmazonListingNote(s.shoe.id) ? ` (${getAmazonListingNote(s.shoe.id)})` : ''}
-                    </a>
-                  ) : getBrandBuyLink(s.shoe) ? (
-                    <a
-                      href={getBrandBuyLink(s.shoe)!.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => track.ctaClick(`brand_site_${s.shoe.id}`, 'comparison_table')}
-                      className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-primary text-primary-foreground px-2.5 h-7 rounded-md hover:bg-primary/90 transition"
-                    >
-                      <ShoppingCart className="w-3 h-3" /> {getBrandBuyLink(s.shoe)!.label}
-                    </a>
-                  ) : (
-                    <span className="text-[10px] text-muted-foreground">Review</span>
-                  )}
+                  <div className="min-w-[155px]"><Shop shoe={s.shoe} placement="comparison_table" position={i+1}/></div>
                 </td>
               );
             })}

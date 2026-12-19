@@ -260,3 +260,10 @@
   overflow: hidden;
   white-space: nowrap;
 }
+
+.garage-btn {font-weight:650;font-size:12px;line-height:1.35;padding:10px 12px;border:1px solid hsl(var(--border));border-radius:12px;min-height:42px}
+.garage-btn:hover{border-color:hsl(var(--primary))}
+.garage{margin:0 0 0 auto;max-height:100dvh;height:100dvh;width:min(430px,100%);max-width:100%;padding:20px;background:hsl(var(--background));color:hsl(var(--foreground));text-align:left;overflow:auto;overflow-wrap:anywhere}
+.garage::backdrop{background:#030e1caa}
+.garage input,.garage select,.shortlist-email{display:block;width:100%;min-width:0;background:hsl(var(--card));border:1px solid hsl(var(--border));padding:10px;border-radius:10px;margin-top:4px;font-size:16px}
+body:has(.garage[open]){overflow:hidden}

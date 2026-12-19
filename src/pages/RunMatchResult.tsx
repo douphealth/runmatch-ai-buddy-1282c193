@@ -1,3 +1,7 @@
+import Shop from '@/components/results/Shop';
+import Garage from '@/components/Garage';
+import Shortlist from '@/components/results/Shortlist';
+import {accessories} from '@/data/accessories';
 import { track } from '@/lib/analytics';
 import { assetPath } from '@/lib/asset-path';
 import { useEffect, useMemo, useState, useCallback } from 'react';
@@ -260,10 +264,7 @@ const RunMatchResult = () => {
   }, [answers, recommendation, rotation, radarData, topShoes, slug]);
 
   const handleDownloadPDF = useCallback(() => {
-    if (hasSubscribed()) { runDownload('returning'); return; }
-    setGateMode('download');
-    setPendingDownload(true);
-    setGateOpen(true);
+    runDownload(hasSubscribed()?'returning':'skipped');
   }, [runDownload]);
 
   // Closing the dialog never blocks the report: the visitor asked for it, the email is only an offer.
@@ -371,7 +372,7 @@ const RunMatchResult = () => {
               width={24}
               height={24}
             />
-            <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">RunMatch AI</span>
+            <Garage/>
             <Button variant="ghost" size="icon" onClick={handleShare} title="Copy link" className="hover:bg-primary/10">
               {copied ? <CheckCircle className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
             </Button>
@@ -459,23 +460,7 @@ const RunMatchResult = () => {
                 <MatchScoreBadge percent={primary.matchPercent} size="lg" />
               </div>
 
-              {/* Phones: the Buy button is on the first screen, above the photo */}
-              {(primaryAmazonUrl || primaryBrandLink) && (
-                <a
-                  href={primaryAmazonUrl ?? primaryBrandLink!.url}
-                  target="_blank"
-                  rel={primaryAmazonUrl ? 'noopener noreferrer sponsored nofollow' : 'noopener noreferrer'}
-                  onClick={() =>
-                    primaryAmazonUrl
-                      ? track.affiliateClick({ shoeId: primary.shoe.id, brand: primary.shoe.brand, model: primary.shoe.model, placement: 'result_primary_cta_top', position: 1, resultSlug: slug, matchPercent: primary.matchPercent, category: primary.shoe.category })
-                      : track.ctaClick(`brand_site_${primary.shoe.id}`, 'result_primary_cta_top')
-                  }
-                  className="md:hidden flex items-center justify-center gap-2 bg-gradient-primary glow-primary text-primary-foreground font-bold uppercase tracking-wider h-12 rounded-xl text-sm mb-5"
-                >
-                  <ShoppingCart className="w-4 h-4" />
-                  {primaryAmazonUrl ? 'Check price on Amazon' : primaryBrandLink!.label}
-                </a>
-              )}
+
 
               <div className="md:flex md:gap-6 md:items-start">
                 <div className="md:w-2/5 mb-5 md:mb-0">
@@ -508,31 +493,9 @@ const RunMatchResult = () => {
                     {primary.shoe.widthOptions && <Badge variant="secondary" className="text-xs">Wide Fit Available</Badge>}
                   </div>
 
+                  <Shop shoe={primary.shoe} placement="result_primary_cta"/>
                   <div className="flex flex-col sm:flex-row gap-3 mb-4">
-                    {primaryAmazonUrl && (
-                      <a
-                        href={primaryAmazonUrl}
-                        target="_blank"
-                        rel="noopener noreferrer sponsored nofollow"
-                        onClick={() => track.affiliateClick({ shoeId: primary.shoe.id, brand: primary.shoe.brand, model: primary.shoe.model, placement: 'result_primary_cta', position: 1, resultSlug: slug, matchPercent: primary.matchPercent, category: primary.shoe.category, priceBand: getPriceTier(primary.shoe.priceUSD).label, userTerrain: answers?.terrain, userDistance: answers?.distance, userPronation: answers?.pronation })}
-                        className="inline-flex items-center justify-center gap-2 bg-gradient-primary glow-primary text-primary-foreground font-bold uppercase tracking-wider px-6 h-12 rounded-xl hover:opacity-90 transition-all text-sm"
-                      >
-                        <ShoppingCart className="w-4 h-4" />
-                        Check Latest Price{getAmazonListingNote(primary.shoe.id) ? ` (${getAmazonListingNote(primary.shoe.id)})` : ''}
-                      </a>
-                    )}
-                    {!primaryAmazonUrl && primaryBrandLink && (
-                      <a
-                        href={primaryBrandLink.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => track.ctaClick(`brand_site_${primary.shoe.id}`, 'result_primary_cta')}
-                        className="inline-flex items-center justify-center gap-2 bg-gradient-primary glow-primary text-primary-foreground font-bold uppercase tracking-wider px-6 h-12 rounded-xl hover:opacity-90 transition-all text-sm"
-                      >
-                        <ShoppingCart className="w-4 h-4" />
-                        {primaryBrandLink.label}
-                      </a>
-                    )}
+
                     <a
                       href={primary.shoe.reviewURL}
                       target="_blank"
@@ -670,29 +633,8 @@ const RunMatchResult = () => {
                         <span className="text-[10px] bg-secondary/50 px-2 py-0.5 rounded-full">{s.shoe.shoe.weightGrams}g</span>
                       </div>
                       <p className="text-xs text-muted-foreground mb-3">{getPriceTier(s.shoe.shoe.priceUSD).label} · {getPriceTier(s.shoe.shoe.priceUSD).range}</p>
+                      <Shop shoe={s.shoe.shoe} placement="rotation_strategy_card" position={i+1}/>
                       <div className="flex gap-2">
-                        {rotationAmazonUrl && (
-                          <a
-                            href={rotationAmazonUrl}
-                            target="_blank"
-                            rel="noopener noreferrer sponsored nofollow"
-                            onClick={() => track.affiliateClick({ shoeId: s.shoe.shoe.id, brand: s.shoe.shoe.brand, model: s.shoe.shoe.model, placement: 'rotation_strategy_card', position: i + 1, slot: s.role.replace(/^[^A-Za-z]+/, ''), resultSlug: slug, matchPercent: s.shoe.matchPercent, category: s.shoe.shoe.category, priceBand: getPriceTier(s.shoe.shoe.priceUSD).label, userTerrain: answers?.terrain, userDistance: answers?.distance, userPronation: answers?.pronation })}
-                            className="flex-1 flex items-center justify-center gap-1.5 bg-primary text-primary-foreground font-semibold text-xs px-3 h-9 rounded-lg hover:bg-primary/90 transition-all"
-                          >
-                            <ShoppingCart className="w-3 h-3" /> Amazon{getAmazonListingNote(s.shoe.shoe.id) ? ` · ${getAmazonListingNote(s.shoe.shoe.id)}` : ''}
-                          </a>
-                        )}
-                        {!rotationAmazonUrl && getBrandBuyLink(s.shoe.shoe) && (
-                          <a
-                            href={getBrandBuyLink(s.shoe.shoe)!.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => track.ctaClick(`brand_site_${s.shoe.shoe.id}`, 'rotation_strategy_card')}
-                            className="flex-1 flex items-center justify-center gap-1.5 bg-primary text-primary-foreground font-semibold text-xs px-3 h-9 rounded-lg hover:bg-primary/90 transition-all"
-                          >
-                            <ShoppingCart className="w-3 h-3" /> {getBrandBuyLink(s.shoe.shoe)!.label}
-                          </a>
-                        )}
                         <a
                           href={s.shoe.shoe.reviewURL}
                           target="_blank"
@@ -720,6 +662,9 @@ const RunMatchResult = () => {
           </motion.div>
         )}
 
+        <KitPicks title="Complete Your Setup" subtitle="Optional extras for comfort and carrying essentials." items={accessories} placement="result_kit" resultSlug={slug}/>
+        <a className="block rounded-2xl border p-5 hover:border-primary" href="https://gearuptofit.com/fitness-plan/">Build your free 8-Week Fitness Plan →</a>
+        {rotation && slug && <Shortlist answers={answers} slug={slug} picks={topShoes} rotation={rotation}/>}
         {/* SECTION 4: Head-to-Head Comparison */}
         {topShoes.length >= 3 && (
           <motion.div {...fadeUp} transition={{ delay: 0.35 }}>
@@ -754,8 +699,7 @@ const RunMatchResult = () => {
           </motion.div>
         )}
 
-        {/* Gear that suits this runner (verified Amazon listings, photos from the same listings) */}
-        <KitPicks items={kitItems} placement="result_kit" resultSlug={slug} />
+
 
         {/* Runner profile: radar + stats */}
         <motion.section {...fadeUp} aria-label="Your runner profile">
@@ -849,15 +793,7 @@ const RunMatchResult = () => {
         </motion.section>
 
 
-        {/* Inline lead capture — non-modal, scroll-revealed, dismissable. */}
-        <InlineLeadCard
-          onSubscribed={() => runDownload('given')}
-          primaryShoe={primary?.shoe ? `${primary.shoe.brand} ${primary.shoe.model}` : undefined}
-          shoeCategory={primary?.shoe?.category}
-          weeklyMileage={answers?.weeklyMileage}
-          injuries={answers?.injuries}
-          report={emailReport}
-        />
+
 
         {/* SECTION 5: Why This Match Works */}
         <motion.div {...fadeUp} transition={{ delay: 0.4 }}>
@@ -1181,27 +1117,7 @@ const RunMatchResult = () => {
         report={emailReport}
       />
 
-      {/* Email capture: opens on exit intent, after ~20s on the page, or once the visitor has read most of it.
-          Once per session, never for subscribers, quiet for 7 days after a dismissal. */}
-      <ExitIntent disabled={gateOpen} minDwellMs={8000} dwellOpenMs={20000} scrollDepth={0.55} mobileIdleMs={20000}>
-        {({ open, close }) => (
-          <EmailGate
-            open={open}
-            onClose={close}
-            onUnlock={() => { close(); runDownload('given'); }}
-            primaryShoe={primary?.shoe ? `${primary.shoe.brand} ${primary.shoe.model}` : undefined}
-            shoeCategory={primary?.shoe?.category}
-            source="exit_popup"
-            report={emailReport}
-            weeklyMileage={answers?.weeklyMileage}
-            injuries={answers?.injuries}
-            title="Get your PDF report, by download and email"
-            subtitle="Sign up and your personalized PDF downloads right away, and we email you a copy. Free, unsubscribe in 1 click."
-            benefits={['Your top 3 picks with Amazon photos and links', 'Side-by-side comparison, rotation plan and try-on guide', 'A copy in your inbox, with running tips now and then']}
-            ctaLabel="Download + email my report"
-          />
-        )}
-      </ExitIntent>
+
 
       {/* Sticky bottom top-match banner — only when a verified Amazon link exists */}
       {primary?.shoe && primaryAmazonUrl && (

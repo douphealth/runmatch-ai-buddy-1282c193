@@ -1,3 +1,5 @@
+import Shop from '@/components/results/Shop';
+import { getPriceTier } from '@/lib/price-tier';
 import { useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -98,7 +100,7 @@ const BrandLanding = () => {
                 >
                   <div className="flex items-start justify-between mb-3">
                     <Badge variant="outline" className="text-xs">#{i + 1} {brand.name}</Badge>
-                    <span className="text-sm font-semibold text-primary" title="Launch MSRP, not a live price">MSRP ${s.priceUSD}</span>
+                    <span className="text-sm font-semibold text-primary" title="Launch MSRP, not a live price">{getPriceTier(s.priceUSD).range}</span>
                   </div>
                   <ShoeImage brand={s.brand} model={s.model} imageURL={s.imageURL} amazonASIN={s.amazonASIN} size="md" interactive={false} />
                   <Link to={`/shoes/${s.id}`} className="block mt-4 hover:text-primary transition">
@@ -113,27 +115,7 @@ const BrandLanding = () => {
                       </li>
                     ))}
                   </ul>
-                  {url ? (
-                    <a
-                      href={url}
-                      target="_blank"
-                      rel="sponsored noopener noreferrer"
-                      onClick={() => track.affiliateClick({ shoeId: s.id, brand: s.brand, model: s.model, placement: `brand-${brand.slug}`, position: i + 1 })}
-                      className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition"
-                    >
-                      Check price on Amazon{getAmazonListingNote(s.id) ? ` (${getAmazonListingNote(s.id)})` : ''} <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  ) : (
-                    <>
-                      <BrandBuyButton shoe={s} placement={`brand-${brand.slug}`} className="mt-4" />
-                      <Link
-                        to={`/shoes/${s.id}`}
-                        className="mt-2 flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-secondary text-foreground font-medium hover:bg-secondary/80 transition"
-                      >
-                        View review <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </>
-                  )}
+                  <Shop shoe={s} placement="brand"/>
                 </motion.article>
               );
             })}
@@ -166,7 +148,7 @@ const BrandLanding = () => {
         <div className="max-w-3xl mx-auto text-center rounded-3xl p-10 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent border border-primary/20">
           <Star className="w-10 h-10 text-primary mx-auto mb-4" />
           <h2 className="text-3xl md:text-4xl font-display font-bold mb-3">Not sure which {brand.name} is right for you?</h2>
-          <p className="text-muted-foreground mb-6 text-lg">Take the free RunMatch AI quiz and get a personalized 3-shoe rotation in 90 seconds.</p>
+          <p className="text-muted-foreground mb-6 text-lg">Take the free RunMatch AI quiz and get a personalized 3-shoe rotation. 9 questions · ~60 seconds.</p>
           <Link to="/">
             <Button size="lg" className="bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20">
               Start the quiz <ArrowRight className="ml-2 w-4 h-4" />

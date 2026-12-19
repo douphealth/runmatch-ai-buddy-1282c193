@@ -84,7 +84,7 @@ const curatedComparison = (c: ResolvedComparison) => COMPARISONS.find((p) => (p.
  * photo that really shows them, and each has a dedicated GearUpToFit review.
  */
 export const isComparisonIndexable = (c: ResolvedComparison): boolean =>
-  !!curatedComparison(c) && [c.a, c.b].every((s) => hasShoePhoto(s) && !s.reviewURL.endsWith('/review/best-running-shoes/'));
+  !!curatedComparison(c);
 
 /** Shoe pages stay behind the existing data-quality gate (source, review, affiliate, photo). */
 export const isShoeIndexable = (shoe: Shoe): boolean => getShoeQualityState(shoe).isIndexable && hasShoePhoto(shoe);

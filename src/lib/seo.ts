@@ -104,7 +104,7 @@ export function generateWebAppSchema() {
     applicationCategory: 'SportsApplication',
     operatingSystem: 'Web',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-    description: 'Free running shoe matching quiz. Get a personalised shoe shortlist, rotation plan and the reasons behind each pick in about two minutes.',
+    description: 'Free running shoe matching quiz. Get a personalised shoe shortlist, rotation plan and the reasons behind each pick. 9 questions · ~60 seconds.',
     publisher: { '@type': 'Organization', name: 'GearUpToFit', url: SITE_ORIGIN },
   };
 }

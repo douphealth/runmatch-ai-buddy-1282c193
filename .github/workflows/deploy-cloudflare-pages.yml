@@ -24,26 +24,20 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build
-        run: npm run build
-
-      - name: Ensure Cloudflare Pages project exists
+      - run: npm run typecheck
+      - run: node scripts/check-catalog.mjs
+      - run: npm test
+      - run: npm run build
+      - name: Publish the RunMatch branch only
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages project create runmatch-ai-buddy-1282c193 --production-branch main
-        continue-on-error: true
-
-      - name: Deploy to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=runmatch-ai-buddy-1282c193 --branch=main
+          wranglerVersion: '4.176.0'
+          command: pages deploy dist --project-name=gearup-flow-master --branch=runmatch --commit-dirty=true

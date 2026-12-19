@@ -1,3 +1,5 @@
+import Shop from '@/components/results/Shop';
+import { getPriceTier } from '@/lib/price-tier';
 import { useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -92,7 +94,7 @@ const ShoeComparison = () => {
               >
                 <div className="flex items-start justify-between mb-3">
                   <Badge variant="outline" className="text-xs uppercase">{s.category}</Badge>
-                  <span className="text-sm font-semibold text-primary" title="Launch MSRP, not a live price">MSRP ${s.priceUSD}</span>
+                  <span className="text-sm font-semibold text-primary" title="Launch MSRP, not a live price">{getPriceTier(s.priceUSD).range}</span>
                 </div>
                 <ShoeImage brand={s.brand} model={s.model} imageURL={s.imageURL} amazonASIN={s.amazonASIN} size="lg" interactive={false} />
                 <h2 className="mt-4 text-2xl font-display font-bold leading-tight">{s.brand} {s.model}</h2>
@@ -105,27 +107,7 @@ const ShoeComparison = () => {
                 <ul className="mt-4 space-y-1.5 text-sm text-muted-foreground">
                   {s.highlights.slice(0, 3).map(h => <li key={h}>• {h}</li>)}
                 </ul>
-                {url ? (
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="sponsored noopener noreferrer"
-                    onClick={() => track.affiliateClick({ shoeId: s.id, brand: s.brand, model: s.model, placement: `comparison-${data.slug}`, position: idx + 1 })}
-                    className="mt-5 flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition"
-                  >
-                    Check price on Amazon{getAmazonListingNote(s.id) ? ` (${getAmazonListingNote(s.id)})` : ''} <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                ) : (
-                  <>
-                    <BrandBuyButton shoe={s} placement={`comparison-${data.slug}`} className="mt-5" />
-                    <Link
-                      to={`/shoes/${s.id}`}
-                      className="mt-2 flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-secondary text-foreground font-medium hover:bg-secondary/80 transition"
-                    >
-                      View review <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </>
-                )}
+                <Shop shoe={s} placement="ShoeComparison"/>
               </motion.article>
             );
           })}
@@ -148,7 +130,7 @@ const ShoeComparison = () => {
               <SpecRow label="Weight (men's US 9)" aVal={`${a.weightGrams} g`} bVal={`${b.weightGrams} g`} winner={winners.weight} />
               <SpecRow label="Cushioning (1–10)" aVal={`${a.cushioning}/10`} bVal={`${b.cushioning}/10`} winner={winners.cushioning} />
               <SpecRow label="Heel-to-toe drop" aVal={`${a.dropMM} mm`} bVal={`${b.dropMM} mm`} winner={null} />
-              <SpecRow label="MSRP" aVal={`$${a.priceUSD}`} bVal={`$${b.priceUSD}`} winner={winners.price} />
+              <SpecRow label="MSRP" aVal={getPriceTier(a.priceUSD).range} bVal={getPriceTier(b.priceUSD).range} winner={winners.price} />
               <SpecRow label="Category" aVal={a.category} bVal={b.category} winner={null} />
               <SpecRow label="Terrain" aVal={a.terrain.join(', ')} bVal={b.terrain.join(', ')} winner={null} />
               <SpecRow label="Pronation support" aVal={a.pronation.join(', ')} bVal={b.pronation.join(', ')} winner={null} />
@@ -178,7 +160,7 @@ const ShoeComparison = () => {
         <div className="max-w-3xl mx-auto text-center rounded-3xl p-10 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent border border-primary/20">
           <Sparkles className="w-10 h-10 text-primary mx-auto mb-4" />
           <h2 className="text-3xl md:text-4xl font-display font-bold mb-3">Still not sure?</h2>
-          <p className="text-muted-foreground mb-6 text-lg">Take the free RunMatch AI quiz and get a personalized 3-shoe rotation calibrated to your stride in 90 seconds.</p>
+          <p className="text-muted-foreground mb-6 text-lg">Take the free RunMatch AI quiz and get a personalized 3-shoe rotation calibrated to your stride. 9 questions · ~60 seconds.</p>
           <Link to="/">
             <Button size="lg" className="bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20">
               Start the quiz <ArrowRight className="ml-2 w-4 h-4" />

@@ -68,7 +68,7 @@ const KitPicks = ({
             <a
               href={g.url}
               target="_blank"
-              rel="noopener noreferrer sponsored nofollow"
+              rel="noopener noreferrer sponsored"
               onClick={() =>
                 track.affiliateClick({
                   shoe: g.name,
@@ -82,7 +82,7 @@ const KitPicks = ({
               }
               className="inline-flex items-center justify-center gap-1.5 w-full h-10 rounded-lg bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-all"
             >
-              <ShoppingCart className="w-3.5 h-3.5" /> Check price on Amazon
+              <ShoppingCart className="w-3.5 h-3.5" /> Check Current Price on Amazon
             </a>
           </motion.article>
         ))}

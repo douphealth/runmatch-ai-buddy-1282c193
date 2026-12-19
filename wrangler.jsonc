@@ -1,6 +1,14 @@
 {
-  "name": "gearuptofit-runmatch",
-  "main": "cloudflare/worker.js",
+  "name": "gearuptofit-runmatch-repo",
+  "main": "cloudflare/release.js",
+  "workers_dev": false,
+  "keep_vars": true,
+  "routes": [
+    {"pattern":"gearuptofit.com/shoe-finder","zone_name":"gearuptofit.com"},
+    {"pattern":"gearuptofit.com/shoe-finder/*","zone_name":"gearuptofit.com"}
+  ],
+  "durable_objects":{"bindings":[{"name":"REMINDERS","class_name":"MileageReminder"}]},
+  "migrations":[{"tag":"runmatch-v1","new_sqlite_classes":["MileageReminder"]}],
   "compatibility_date": "2026-09-01",
   "assets": {
     "directory": "./dist",

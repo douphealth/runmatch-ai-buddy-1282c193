@@ -2,6 +2,13 @@ import asinCache from './amazon-asin-cache.json';
 import imageCache from './amazon-image-cache.json';
 
 export interface Shoe {
+  amazon_url?: string;
+  amazon_url_men?: string;
+  amazon_url_women?: string;
+  amazon_url_wide?: string;
+  fit?: 'True to size' | 'Runs narrow' | 'Runs roomy';
+  skip_if?: string;
+  last_reviewed?: string;
   id: string;
   brand: string;
   model: string;
@@ -4733,7 +4740,11 @@ export function isBuyable(shoe: Pick<Shoe, 'id' | 'brand' | 'model'>): boolean {
 export const allShoesIncludingHidden: Shoe[] = ALL_SHOES;
 
 /** The shoes the app shows: only the ones that pass `isBuyable`. */
-export const shoeDatabase: Shoe[] = ALL_SHOES.filter(isBuyable);
+export const shoeDatabase: Shoe[] = ALL_SHOES.filter(isBuyable).map(shoe => ({
+  ...shoe,
+  amazon_url: shoe.amazon_url ?? getAmazonLink((asinCache as Record<string,{asin:string}>)[shoe.id]?.asin) ?? undefined,
+  last_reviewed: shoe.last_reviewed ?? shoe.lastVerified,
+}));
 
 /**
  * Retired ids that still resolve (old links, saved matches, search results).

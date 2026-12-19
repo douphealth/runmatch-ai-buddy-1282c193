@@ -418,19 +418,19 @@ export function guideEmail(c) {
 <tr><td style="padding-top:12px;font-size:15px;line-height:1.55;color:#333333">${esc(hi)} here are the four things that matter most when you choose running shoes.</td></tr>
 <tr><td style="padding:16px;background:#eff8f6;color:#123b39;line-height:1.55"><strong>Start with your current shoes</strong><br>Put both heels on a flat surface. Check for a tilt, exposed foam or a collapsed heel. <a style="color:#115e59" href="${PUBLIC_BASE}/wear/">Estimate wear from your log</a>.</td></tr>
   ${tips.map(([h, b], i) => `<tr><td style="padding-top:16px;font-size:15px;line-height:1.55;color:#333333"><strong style="color:#111111">${i + 1}. ${esc(h)}</strong><br>${esc(b)}</td></tr>`).join("")}
-<tr><td style="padding-top:22px;font-size:15px;line-height:1.55;color:#333333">Want picks for your own feet, mileage and budget? The 2-minute RunMatch quiz scores 200+ shoes and gives you a free PDF report.</td></tr>
+<tr><td style="padding-top:22px;font-size:15px;line-height:1.55;color:#333333">Want picks for your own feet, mileage and budget? The RunMatch quiz (9 questions · ~60 seconds) scores 200+ shoes and gives you a free PDF report.</td></tr>
 <tr><td style="padding-top:16px"><a href="${quiz}" style="display:inline-block;background:#00645c;color:#ffffff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:8px;font-size:15px">Take the RunMatch quiz</a></td></tr>
 <tr><td style="padding-top:22px;font-size:12px;line-height:1.5;color:#888888">You got this email because you asked for the running-shoe guide at gearuptofit.com.</td></tr>
 </table></td></tr></table></body></html>`;
   const text = [hi, "", "Check your current pair: "+PUBLIC_BASE+"/wear/", "", "Here are the four things that matter most when you choose running shoes.", "",
     ...tips.flatMap(([h, b], i) => [`${i + 1}. ${h}`, b, ""]),
-    "Want picks for your own feet, mileage and budget? The 2-minute RunMatch quiz scores 200+ shoes and gives you a free PDF report:", quiz, "",
+    "Want picks for your own feet, mileage and budget? The RunMatch quiz (9 questions · ~60 seconds) scores 200+ shoes and gives you a free PDF report:", quiz, "",
     "You got this email because you asked for the running-shoe guide at gearuptofit.com."].join("\n");
   return { subject, html, text };
 }
 
 /** Sends a built email. Resolves to true when Brevo accepted it. */
-async function sendEmail(apiKey, c, { subject, html, text }, tag) {
+export async function sendEmail(apiKey, c, { subject, html, text }, tag) {
   try {
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
@@ -571,9 +571,24 @@ export async function handleSubscribe(request, env, ctx, now = Date.now()) {
 
   // Every sign-up asked for something: the report (from a results page) or the guide. It is sent
   // each time (the per-IP limit above caps repeats) and awaited so the page can say it went out.
+  if (body.reminderKm === 500 && c.report) {
+    // The one-field form links back to the saved shortlist only.
+    c.report.picks = c.report.picks.map(p=>({name:p.name,url:''}));
+  }
   const emailed = c.report
     ? await sendEmail(apiKey, c, reportEmail(c), "runmatch-report")
     : await sendEmail(apiKey, c, guideEmail(c), "runmatch-guide");
+  if (body.reminderKm === 500 && c.report && emailed) {
+    let reminderScheduled = false;
+    if (env.REMINDERS && c.attributes.WEEKLY_MILEAGE > 0) {
+      try {
+        const id = env.REMINDERS.idFromName(c.email);
+        await env.REMINDERS.get(id).schedule(c.email,c.attributes.WEEKLY_MILEAGE);
+        reminderScheduled = true;
+      } catch { console.error('Reminder scheduling failed'); }
+    }
+    return signupResponse(200,{success:true,emailed,reminderScheduled},allow);
+  }
   return signupResponse(200, { success: true, emailed }, allow);
 }
 

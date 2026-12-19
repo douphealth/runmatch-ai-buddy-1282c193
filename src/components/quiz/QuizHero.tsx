@@ -1,3 +1,4 @@
+import Garage from '../Garage';
 /**
  * Landing hero. Everything above the fold is plain markup and CSS, with no
  * animation library: the build pre-renders this exact markup into index.html
@@ -131,13 +132,7 @@ const QuizHero = ({ onStart, onResume, onRestart }: QuizHeroProps) => {
           />
           <span className="text-xs font-bold uppercase tracking-[0.2em]">RunMatch AI</span>
         </div>
-        <a
-          href="/"
-          className="group flex items-center gap-2 px-3 py-1.5 rounded-full glass hover:bg-primary/15 hover:border-primary/40 transition-all duration-300"
-        >
-          <Home className="w-3.5 h-3.5 text-primary group-hover:scale-110 transition-transform" />
-          <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-foreground/70 group-hover:text-primary transition-colors">Home</span>
-        </a>
+        <Garage/>
       </div>
 
       {/* Content */}
@@ -209,7 +204,7 @@ const QuizHero = ({ onStart, onResume, onRestart }: QuizHeroProps) => {
             <div className="flex items-center justify-center gap-4 text-[10px] md:text-xs text-muted-foreground">
               <span className="flex items-center gap-1">🔒 No signup</span>
               <span className="w-1 h-1 rounded-full bg-muted-foreground/30" />
-              <span>⏱ 2 min</span>
+              <span>9 questions · ~60 seconds</span>
               <span className="w-1 h-1 rounded-full bg-muted-foreground/30" />
               <span>🎯 100% free</span>
             </div>

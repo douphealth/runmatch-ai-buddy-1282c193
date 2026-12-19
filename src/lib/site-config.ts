@@ -6,7 +6,7 @@
 export const SITE_ORIGIN = 'https://gearuptofit.com';
 export const APP_BASE_PATH = '/shoe-finder';
 /** Public, canonical origin of the tool (no trailing slash). */
-export const APP_ORIGIN = `${SITE_ORIGIN}${APP_BASE_PATH}`;
+export const APP_ORIGIN = (import.meta.env?.VITE_SITE_URL || 'https://gearuptofit.com/shoe-finder/').replace(/\/+$/, '');
 
 export const BRAND_NAME = 'GearUpToFit';
 export const TOOL_NAME = 'RunMatch AI';
@@ -31,7 +31,7 @@ export const ANALYTICS_HOSTS = ['gearuptofit.com', 'www.gearuptofit.com'];
  * way a crawler should re-fetch; do NOT make it "today" on every build, because
  * search engines learn to ignore lastmod values that change without the content.
  */
-export const CONTENT_REVISION_DATE = '2026-09-30';
+export const CONTENT_REVISION_DATE = '2026-12-19';
 
 /** Build the absolute public URL for an app path, always with a trailing slash. */
 export function appUrl(path = ''): string {

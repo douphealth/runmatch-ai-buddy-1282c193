@@ -86,7 +86,7 @@ const Index = () => {
         usedCurrentShoe: !!answers.currentShoe,
       });
       clearProgress();
-      navigate(`/results/${slug}?d=${encoded}`);
+      navigate(`/results/${slug}?d=${encodeURIComponent(encoded)}`);
       return prev;
     });
   }, [answers, navigate]);

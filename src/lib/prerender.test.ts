@@ -136,10 +136,10 @@ describe('prerendered HTML', () => {
     for (const p of entityPages.filter((x) => !x.indexable)) expect(p.robots, p.path).toBe('noindex,follow');
   });
 
-  it('affiliate links in static HTML are marked sponsored and nofollow', () => {
+  it('affiliate links in static HTML are marked sponsored and isolated', () => {
     for (const p of all) {
       const anchors = p.bodyHtml.match(/<a [^>]*amazon\.com[^>]*>/g) ?? [];
-      for (const a of anchors) expect(a, p.path).toMatch(/rel="sponsored nofollow noopener"/);
+      for (const a of anchors) expect(a, p.path).toMatch(/rel="noopener noreferrer sponsored"/);
     }
   });
 

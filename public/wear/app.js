@@ -247,10 +247,9 @@ function renderPicks(picks, advice, disclosure) {
         s.image_url && h('img', {class:'product',src:s.image_url,alt:s.brand+' '+s.model,loading:'lazy',referrerpolicy:'no-referrer'}),
         h('h3', {}, `${s.brand} ${s.model}`),
         h('p', { class: 'specs' }, specs),
-        h('p', { class: 'price' }, `List price ${s.price} ${s.currency}`, h('span', { class: 'fine' }, s.last_verified_date ? ` · checked ${fmtDate(s.last_verified_date)}` : ''), h('br'), h('span', { class: 'fine' }, 'Live price and stock on Amazon may differ.')),
         h('p', {}, why.get(s.sku) ?? ''),
         h('p', { class: 'links' },
-          SAFE_BUY.test(s.affiliate_url) ? h('a', { class: 'buy', href: s.affiliate_url, target: '_blank', rel: 'sponsored noopener' }, 'Check price on Amazon') : null,
+          SAFE_BUY.test(s.affiliate_url) ? h('a', { class: 'buy', href: s.affiliate_url, target: '_blank', rel: 'noopener noreferrer sponsored' }, 'Check Current Price on Amazon') : null,
           s.review_url && SAFE_REVIEW.test(s.review_url) ? h('a', { href: s.review_url }, 'Our review') : null));
     })),
     disclosure ? h('p', { class: 'fine disclosure' }, disclosure) : null,

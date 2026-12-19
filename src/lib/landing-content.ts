@@ -8,7 +8,7 @@ import { PRONATION_STATEMENT, REPLACEMENT_STATEMENT, ROTATION_STATEMENT } from '
 export const LANDING_TITLE = 'Free Running Shoe Finder Quiz: Match Shoes to Your Feet | RunMatch AI';
 
 export const LANDING_DESCRIPTION =
-  'Free running shoe finder quiz. Get shoes matched to your feet, mileage, terrain and budget in 2 minutes, with the reasons behind every pick. By GearUpToFit.';
+  'Free running shoe finder quiz. Get shoes matched to your feet, mileage, terrain and budget. 9 questions · ~60 seconds, with the reasons behind every pick. By GearUpToFit.';
 
 export const LANDING_H1 =
   'Running Shoe Finder Quiz: Find the Right Running Shoes for Your Feet, Mileage, Terrain and Budget';
@@ -22,7 +22,7 @@ export const LANDING_FAQS: { question: string; answer: string }[] = [
   {
     question: 'How long does the running shoe quiz take?',
     answer:
-      'About two minutes. There are nine short questions (foot shape, gait, weekly mileage, distance, terrain, pace, injury history, brand preference and budget) plus one optional step where you can name a shoe you already know.',
+      '9 questions · ~60 seconds. There are nine short questions (foot shape, gait, weekly mileage, distance, terrain, pace, injury history, brand preference and budget) plus one optional step where you can name a shoe you already know.',
   },
   {
     question: 'How does RunMatch AI choose a shoe?',

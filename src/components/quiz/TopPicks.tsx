@@ -50,11 +50,11 @@ const TopPicks = () => {
                   <a
                     href={p.amazonUrl}
                     target="_blank"
-                    rel="noopener noreferrer sponsored nofollow"
+                    rel="noopener noreferrer sponsored"
                     onClick={() => track.affiliateClick({ shoeId: p.shoe.id, brand: p.shoe.brand, model: p.shoe.model, placement: 'landing_top_picks', position: i + 1, category: p.shoe.category })}
                     className="flex-1 inline-flex items-center justify-center gap-1.5 h-10 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition"
                   >
-                    <ShoppingCart className="w-4 h-4" /> Check price on Amazon
+                    <ShoppingCart className="w-4 h-4" /> Check Current Price on Amazon
                   </a>
                   <Link
                     to={`/shoes/${p.shoe.id}`}

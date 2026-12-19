@@ -151,7 +151,7 @@ const StickyTopMatchBanner = ({ scored, amazonUrl, label = '#1 Match' }: Props) 
                 <a
                   href={amazonUrl}
                   target="_blank"
-                  rel="noopener noreferrer nofollow sponsored"
+                  rel="noopener noreferrer sponsored"
                   onClick={onBuy}
                   className="group relative inline-flex items-center gap-2 bg-gradient-primary glow-primary text-primary-foreground font-bold uppercase tracking-[0.12em] text-xs md:text-sm px-4 md:px-6 h-11 md:h-12 rounded-xl whitespace-nowrap hover:scale-[1.03] active:scale-[0.98] transition-transform"
                 >

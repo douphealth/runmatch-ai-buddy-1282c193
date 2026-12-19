@@ -15,7 +15,7 @@ const LandingExitIntent = () => (
         onUnlock={close}
         source="exit_popup"
         title="Before you go: the free running-shoe guide"
-        subtitle="A short guide by email on choosing, fitting and rotating running shoes. Take the 2-minute quiz any time for a personalised report. No spam, unsubscribe in 1 click."
+        subtitle="A short guide by email on choosing, fitting and rotating running shoes. Take the quiz (9 questions · ~60 seconds) any time for a personalised report. No spam, unsubscribe in 1 click."
         ctaLabel="Send Me The Free Guide"
         benefits={[
           'Emails on shoe choice, fit and rotation',
