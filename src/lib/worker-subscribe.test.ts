@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker, { allowedOrigin, buildContact, buildReport, guideEmail, handleSubscribe, reportEmail } from '../../cloudflare/worker.js';
 import { subscribe, SUBSCRIBE_URL } from './subscribe';
+import catalog from '../../cloudflare/wear/catalog.json';
+import { listingPhoto } from '../../cloudflare/wear/images.js';
 
 const URL_ = 'https://gearuptofit.com/shoe-finder/api/subscribe';
 const ENV = { BREVO_API_KEY: 'test-key' };
@@ -212,4 +214,29 @@ it('sends a first-party shortlist and schedules the requested mileage reminder',
   expect((await response.json()).reminderScheduled).toBe(true);
   expect(schedule).toHaveBeenCalledWith('runner@example.com',30);
   expect(sentEmail().htmlContent).not.toContain('amazon.com/dp/');
+});
+
+it('renders all three name-only trail picks in the outgoing Brevo message', async () => {
+  const picks = ['Asics Metafuji Trail 2', 'Altra Superior 7', 'Brooks Catamount 4']
+    .map(name => ({name, image: 'https://evil.example/photo'}));
+  await worker.fetch(req({...good, report: {...report, picks}, reminderKm:500}), ENV, undefined);
+  const {htmlContent, textContent} = sentEmail();
+  expect(htmlContent.match(/<img /g)).toHaveLength(3);
+  for (const id of ['41-V7mPq4bL','31XcDqjLxNL','41Wb3ZuPinL'])
+    expect(htmlContent).toContain('https://m.media-amazon.com/images/I/'+id+'._SL500_.jpg');
+  expect(htmlContent).not.toContain('evil.example');
+  expect(htmlContent).not.toContain('amazon.com/dp/');
+  expect(textContent).toContain('0 mm drop');
+  expect(textContent).toContain('7.5 mm lower');
+  expect(textContent).toContain('120 km');
+});
+
+it('uses the catalog photo for each model without a retailer URL', () => {
+  for (const shoe of catalog) {
+    const name = shoe.brand+' '+shoe.model;
+    const c = buildContact({...good, report:{...report,picks:[{name}]}}, '');
+    const photo = listingPhoto(shoe);
+    expect(photo, name).toBeTruthy();
+    expect(reportEmail(c).html, name).toContain('src="'+photo+'"');
+  }
 });

@@ -1,6 +1,5 @@
-import { listingPhoto } from './wear/images.js';
-import inventory from "./wear/catalog.json" with { type: "json" };
-const findPair = name => inventory.find(row => (row.brand+" "+row.model).toLowerCase() === name.toLowerCase());
+import { reportEmail, guideEmail, PUBLIC_BASE, findPair } from './emails.js';
+export { reportEmail, guideEmail };
 import wear from "./wear/worker.js";
 /**
  * GearUpToFit RunMatch — Reverse Proxy Worker
@@ -272,7 +271,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_BODY_BYTES = 8192;
 // Public address of the quiz: links in the report email always point here, never at a host
 // taken from the request.
-const PUBLIC_BASE = "https://gearuptofit.com/shoe-finder";
+
 const SIGNUP_WINDOW_MS = 10 * 60 * 1000;
 const SIGNUP_MAX_PER_IP = 5;
 // Per-isolate and best effort: it slows a script hammering the form, it is not a hard quota.
@@ -338,95 +337,6 @@ export function buildReport(raw) {
     })
     .filter(Boolean);
   return { resultUrl, pdfUrl, picks };
-}
-
-const esc = (s) =>
-  String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
-
-/** Subject, HTML and plain text of the "your RunMatch report" email. */
-export function reportEmail(c) {
-  const r = c.report;
-  const top = r.picks[0] ? r.picks[0].name : c.primaryShoe;
-  const hi = c.firstName ? `Hi ${c.firstName},` : "Hi,";
-  const subject = top ? `Your RunMatch report: ${top} is your top match` : "Your RunMatch running shoe report";
-  const weekly = c.attributes?.WEEKLY_MILEAGE;
-  const plan = weekly > 0 ? "At "+weekly+" km per week, a pair used for every run will log about "+(4*weekly)+" km in four weeks. Log each pair separately if you rotate." : "Record your first run in each pair and check the tread every four weeks.";
-  const anyAmazon = r.picks.some((p) => p.url);
-  const btn = (href, label, bg) =>
-    `<a href="${esc(href)}" style="display:inline-block;background:${bg};color:#ffffff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:8px;font-size:15px">${esc(label)}</a>`;
-  const pickRows = r.picks.map((p,i) => {
-    const shoe = findPair(p.name);
-    const photo = p.url && listingPhoto(shoe);
-    const picture = photo ? '<img width="112" style="display:block;width:100%;max-width:112px;height:auto" alt="'+esc(p.name)+'" src="'+esc(photo)+'">' : '';
-    const details = shoe ? [shoe.drop_mm != null && shoe.drop_mm+' mm drop',shoe.weight_g && shoe.weight_g+' g',shoe.wide_available && 'Wide option'].filter(Boolean).join(' &middot; ') : '';
-    return '<tr><td width="30%" style="padding:14px 8px 14px 0;border-bottom:1px solid #d6e3e5">'+picture+'</td>'+
-      '<td style="padding:16px 0 16px 10px;border-bottom:1px solid #d6e3e5;color:#0c1f31;line-height:1.55">'+
-      '<strong style="font-size:11px;color:#00645c;letter-spacing:1px">'+(i===0?'01 / TOP MATCH':'0'+(i+1)+' / ALTERNATIVE')+'</strong><br>'+
-      '<strong style="font-size:17px">'+esc(p.name)+'</strong><br><span style="font-size:13px;color:#495367">'+details+'</span>'+
-      (p.url ? '<br><a style="color:#00645c;font-size:14px;font-weight:bold" href="'+esc(p.url)+'">Check sizes on Amazon &rarr;</a>' : '')+'</td></tr>';
-  }).join('');
-  const html = `<!DOCTYPE html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:28px">
-<tr><td style="background:#122039;color:#fff;border-left:6px solid #84f7d0;padding:18px;font-size:12px;font-weight:bold;letter-spacing:2px">GEARUPTOFIT · RUNMATCH AI</td></tr>
-<tr><td style="padding-top:14px;font-size:22px;font-weight:bold;color:#111111">Your personal shoe guide</td></tr>
-<tr><td style="padding-top:12px;font-size:15px;line-height:1.55;color:#333333">${esc(hi)} here are your RunMatch results${top ? `. Your top match is <strong>${esc(top)}</strong>` : ""}.</td></tr>
-<tr><td style="padding:18px 0"><div style="background:#eff8f6;padding:16px;border-radius:10px;font-size:15px;line-height:1.55;color:#123b39"><strong>YOUR NEXT FOUR WEEKS</strong><br>${esc(plan)}<br><a style="color:#115e59" href="${PUBLIC_BASE}/wear/">Check remaining mileage</a></div></td></tr>
-  ${anyAmazon ? '<tr><td style="font-size:13px;color:#495367">As an Amazon Associate, GearUpToFit earns a commission on qualifying purchases at no extra cost to you. Confirm your size, price and return terms before ordering.</td></tr>' : ""}
-  ${pickRows ? `<tr><td style="padding-top:16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${pickRows}</table></td></tr>` : ""}
-<tr><td style="padding-top:22px">${btn(r.pdfUrl, "Download my shoe guide", "#00645c")}</td></tr>
-<tr><td style="padding-top:10px;font-size:13px;line-height:1.5;color:#555555">Compare your shortlist, test the fit and track your first runs in the printable log. Or <a href="${esc(r.resultUrl)}" style="color:#00645c">open your full results</a>.</td></tr>
-<tr><td style="padding-top:22px;font-size:14px;line-height:1.55;color:#333333"><strong>Before you buy:</strong> try shoes on late in the day, leave a thumb's width at the toe, and give a new pair 2 to 3 easy runs before a long run or workout.</td></tr>
-<tr><td style="padding-top:22px;font-size:12px;line-height:1.5;color:#888888">You got this email because you asked for your RunMatch report at <a href="${PUBLIC_BASE}/" style="color:#888888">gearuptofit.com/shoe-finder</a>.${anyAmazon ? " GearUpToFit may earn a commission on qualifying purchases via the Amazon links, at no extra cost to you." : ""}</td></tr>
-</table></td></tr></table></body></html>`;
-  const text = [
-    hi,
-    "",
-    `Here are your RunMatch results${top ? `. Your top match is ${top}` : ""}.`,
-    "",
-    plan, PUBLIC_BASE+"/wear/",
-    anyAmazon ? "Amazon links may earn us a commission at no extra cost to you." : "",
-    ...r.picks.map((p, i) => `${i + 1}. ${p.name}${p.url ? ` - ${p.url}` : ""}`),
-    "",
-    `Download your PDF report: ${r.pdfUrl}`,
-    `Your full results: ${r.resultUrl}`,
-    "",
-    "Before you buy: try shoes on late in the day, leave a thumb's width at the toe, and give a new pair 2 to 3 easy runs before a long run or workout.",
-    "",
-    `You got this email because you asked for your RunMatch report at ${PUBLIC_BASE}/.`,
-    anyAmazon ? "GearUpToFit may earn a commission on qualifying purchases via the Amazon links, at no extra cost to you." : "",
-  ].join("\n");
-  return { subject, html, text };
-}
-
-/** The short running-shoe guide, for sign-ups that are not from a results page. */
-export function guideEmail(c) {
-  const hi = c.firstName ? `Hi ${c.firstName},` : "Hi,";
-  const quiz = `${PUBLIC_BASE}/`;
-  const tips = [
-    ["Pick by job, not by hype", "Daily trainers do most of the miles. Tempo and race shoes are lighter and wear out sooner. Trail shoes need lugs for grip. If you run 3 or more times a week, a second pair for a different job pays off."],
-    ["Fit beats features", "Try shoes on late in the day, with your running socks. Leave about a thumb's width at the toe, check that the heel does not slip, and make sure the widest part of your foot is not squeezed."],
-    ["Rotate two pairs", "Alternating pairs gives each midsole time to recover between runs and lets you match the shoe to the session."],
-    ["Know when to replace", "Most daily trainers last about 500 to 800 km (300 to 500 miles). A flat, dead feel, deep midsole creases, bald outsole patches or new aches after runs mean it is time."],
-  ];
-  const subject = "Your free running-shoe guide from GearUpToFit";
-  const html = `<!DOCTYPE html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:28px">
-<tr><td style="background:#122039;color:#fff;border-left:6px solid #84f7d0;padding:18px;font-size:12px;font-weight:bold;letter-spacing:2px">GEARUPTOFIT · RUNMATCH AI</td></tr>
-<tr><td style="padding-top:14px;font-size:22px;font-weight:bold;color:#111111">Your running-shoe guide</td></tr>
-<tr><td style="padding-top:12px;font-size:15px;line-height:1.55;color:#333333">${esc(hi)} here are the four things that matter most when you choose running shoes.</td></tr>
-<tr><td style="padding:16px;background:#eff8f6;color:#123b39;line-height:1.55"><strong>Start with your current shoes</strong><br>Put both heels on a flat surface. Check for a tilt, exposed foam or a collapsed heel. <a style="color:#115e59" href="${PUBLIC_BASE}/wear/">Estimate wear from your log</a>.</td></tr>
-  ${tips.map(([h, b], i) => `<tr><td style="padding-top:16px;font-size:15px;line-height:1.55;color:#333333"><strong style="color:#111111">${i + 1}. ${esc(h)}</strong><br>${esc(b)}</td></tr>`).join("")}
-<tr><td style="padding-top:22px;font-size:15px;line-height:1.55;color:#333333">Want picks for your own feet, mileage and budget? The RunMatch quiz (9 questions · ~60 seconds) scores 200+ shoes and gives you a free PDF report.</td></tr>
-<tr><td style="padding-top:16px"><a href="${quiz}" style="display:inline-block;background:#00645c;color:#ffffff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:8px;font-size:15px">Take the RunMatch quiz</a></td></tr>
-<tr><td style="padding-top:22px;font-size:12px;line-height:1.5;color:#888888">You got this email because you asked for the running-shoe guide at gearuptofit.com.</td></tr>
-</table></td></tr></table></body></html>`;
-  const text = [hi, "", "Check your current pair: "+PUBLIC_BASE+"/wear/", "", "Here are the four things that matter most when you choose running shoes.", "",
-    ...tips.flatMap(([h, b], i) => [`${i + 1}. ${h}`, b, ""]),
-    "Want picks for your own feet, mileage and budget? The RunMatch quiz (9 questions · ~60 seconds) scores 200+ shoes and gives you a free PDF report:", quiz, "",
-    "You got this email because you asked for the running-shoe guide at gearuptofit.com."].join("\n");
-  return { subject, html, text };
 }
 
 /** Sends a built email. Resolves to true when Brevo accepted it. */
