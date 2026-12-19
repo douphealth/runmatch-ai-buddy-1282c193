@@ -209,6 +209,7 @@ function render(data) {
     data.fallback && h('p', {class:'note'}, data.fallback),
     howCalculated(p, u),
   ].filter(Boolean));
+  for (const img of out.querySelectorAll('.product')) img.addEventListener('error', () => img.remove(), {once:true});
   out.hidden = false;
   out.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -243,6 +244,7 @@ function renderPicks(picks, advice, disclosure) {
       ].filter(Boolean).join(' · ');
       return h('article', { class: 'card' },
         h('span', { class: 'role' }, ROLE[k.role] ?? k.role),
+        s.image_url && h('img', {class:'product',src:s.image_url,alt:s.brand+' '+s.model,loading:'lazy',referrerpolicy:'no-referrer'}),
         h('h3', {}, `${s.brand} ${s.model}`),
         h('p', { class: 'specs' }, specs),
         h('p', { class: 'price' }, `List price ${s.price} ${s.currency}`, h('span', { class: 'fine' }, s.last_verified_date ? ` · checked ${fmtDate(s.last_verified_date)}` : ''), h('br'), h('span', { class: 'fine' }, 'Live price and stock on Amazon may differ.')),

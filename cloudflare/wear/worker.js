@@ -1,3 +1,4 @@
+import { listingPhoto } from './images.js';
 // Cloudflare Worker: serves the checker page (./public via the ASSETS binding) and the API.
 //   GET  /api/catalog  -> shoe list for the "current shoe" picker
 //   POST /api/check    -> engine result + picks + rule-based advice
@@ -22,6 +23,7 @@ const CATALOG_LITE = catalog.map((s) => ({
 
 /** Public fields of a picked shoe (what the page shows). */
 const publicShoe = (s) => ({
+  image_url: catalog.includes(s) ? listingPhoto(s) : null,
   sku: s.sku,
   brand: s.brand,
   model: s.model,

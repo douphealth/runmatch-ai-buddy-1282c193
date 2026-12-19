@@ -87,18 +87,18 @@ export interface BuildOptions {
 type RGB = readonly [number, number, number];
 
 const C = {
-  red: [201, 32, 38] as RGB,
-  redDark: [160, 22, 28] as RGB,
-  redSoft: [253, 237, 237] as RGB,
-  ink: [22, 25, 32] as RGB,
-  band: [17, 20, 26] as RGB,
+  red: [0, 100, 92] as RGB,
+  redDark: [0, 74, 70] as RGB,
+  redSoft: [222, 248, 239] as RGB,
+  ink: [12, 31, 49] as RGB,
+  band: [10, 30, 48] as RGB,
   text: [45, 50, 60] as RGB,
-  muted: [110, 116, 128] as RGB,
-  faint: [150, 156, 168] as RGB,
+  muted: [77, 95, 109] as RGB,
+  faint: [92, 111, 121] as RGB,
   line: [224, 227, 233] as RGB,
-  panel: [246, 247, 250] as RGB,
+  panel: [240, 246, 247] as RGB,
   white: [255, 255, 255] as RGB,
-  green: [22, 138, 84] as RGB,
+  green: [0, 106, 85] as RGB,
   greenSoft: [232, 247, 240] as RGB,
   amber: [176, 112, 8] as RGB,
   amberSoft: [255, 246, 226] as RGB,
@@ -236,7 +236,7 @@ function pill(d: Doc, x: number, y: number, label: string, bg: RGB, fg: RGB, siz
 function sectionHeading(d: Doc, y: number, title: string, sub?: string): number {
   fill(d, C.red);
   d.roundedRect(M, y, 2.2, sub ? 11 : 7, 1, 1, 'F');
-  text(d, title, M + 5, y - 0.4, { size: 13, bold: true, color: C.ink, maxW: CW - 5 });
+  text(d, title, M + 5, y - 0.4, { size: 15, bold: true, color: C.ink, maxW: CW - 5 });
   let h = 7.5;
   if (sub) {
     h += text(d, sub, M + 5, y + 6.4, { size: 8, color: C.muted, maxW: CW - 5 }) + 0.5;
@@ -276,7 +276,7 @@ function button(d: Doc, x: number, y: number, w: number, h: number, label: strin
   else if (kind === 'secondary') box(d, x, y, w, h, 1.6, C.white, C.red);
   else box(d, x, y, w, h, 1.6, C.panel, C.line);
   const fg = kind === 'primary' ? C.white : kind === 'secondary' ? C.red : C.text;
-  const size = h >= 8 ? 7.4 : 6.4;
+  const size = h >= 8 ? 8.2 : 7;
   setFont(d, { size, bold: true, color: fg });
   const label2 = fitLine(d, label, w - 4);
   d.text(label2, x + w / 2, y + h / 2 + size * PT * 0.34, { align: 'center' });
@@ -407,13 +407,13 @@ async function blobToImg(blob: Blob): Promise<Img | null> {
 }
 
 /** A photo that has not arrived in this time is left out, so one stalled request cannot hold up the report. */
-const PHOTO_TIMEOUT_MS = 4500;
+const PHOTO_TIMEOUT_MS = 8500;
 
 async function defaultFetch(url: string): Promise<Blob | null> {
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), PHOTO_TIMEOUT_MS) : undefined;
   try {
-    const r = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+    const r = await fetch(url, { signal: ctrl?.signal, referrerPolicy: "no-referrer" });
     return r.ok ? await r.blob() : null;
   } catch {
     return null;
@@ -534,7 +534,7 @@ function pageHeader(d: Doc, logo: Img | null, who: string) {
     }
   }
   text(d, 'RunMatch AI', M + 9.5, 4.9, { size: 9, bold: true, color: C.ink, maxW: 60 });
-  text(d, 'Your personal running shoe report', M + 9.5, 8.7, { size: 6.8, color: C.muted, maxW: 80 });
+  text(d, 'Back to your top picks', M + 9.5, 8.7, { size: 6.8, color: C.muted, maxW: 80 });
   text(d, who, M + CW - 90, 6.2, { size: 7.5, bold: true, color: C.red, align: 'right', maxW: 90 });
   stroke(d, C.line, 0.3);
   d.line(M, 14.5, M + CW, 14.5);
@@ -677,7 +677,7 @@ export async function buildResultsPDF(
   const top3 = ordered.slice(0, 3);
   const top5 = ordered.slice(0, 5);
   const more = ordered.slice(3, 10);
-  const primary = rotation.primary ?? ordered[0];
+  const primary = ordered[0];
   const profile = describeRunnerProfile(answers);
   const who = `${profile.who} | ${profile.distance} | ${profile.terrain}`;
   const safety = getSafetyNotice(answers);
@@ -708,6 +708,7 @@ export async function buildResultsPDF(
   const gearPhotos = gear.map((_, i) => loaded[shoeIds.length + i] ?? null);
   const photoOf = (s: Shoe) => photos.get(s.id) ?? null;
 
+  const sections = new Map<string, number>();
   let y = 0;
   const newPage = () => {
     d.addPage();
@@ -726,42 +727,69 @@ export async function buildResultsPDF(
   // =========================================================================
   // PAGE 1: cover band, result, top 3 at a glance
   // =========================================================================
+  // The cover doubles as a one-page shopping guide.
+  const winner = top3[0];
+  const first = winner.shoe;
+  const mint: RGB = [132, 247, 208];
+  const small = { size: 8, bold: true, color: C.red };
+  const display = { bold: true, color: C.ink, lh: 1.04 };
+  const actions = (shoe: Shoe, x: number, top: number, width: number) => {
+    const a = getShoeActions(shoe);
+    if (a.buy) button(d, x, top, width, 10, a.buy.label.includes('(') ? "CHECK WOMEN'S SIZES ON AMAZON" : 'CHECK SIZES ON AMAZON', a.buy.url, 'primary');
+    else oneButton(d,x,top,width,10,shoe);
+    countBuy(shoe);
+  };
   fill(d, C.band);
-  d.rect(0, 0, PW, 46, 'F');
-  fill(d, C.red);
-  d.rect(0, 0, 4, 46, 'F');
-  box(d, M, 12, 22, 22, 3, C.white);
-  if (logo) {
-    try {
-      d.addImage(logo.data, logo.format, M + 2, 14, 18, 18, undefined, 'FAST');
-    } catch {
-      /* no logo */
-    }
-  }
-  text(d, 'PERSONAL REPORT', M + 28, 12, { size: 7.5, bold: true, color: [240, 110, 115] as RGB, maxW: 90 });
-  text(d, 'Your Running Shoe Match', M + 28, 17, { size: 22, bold: true, color: C.white, maxW: CW - 28 });
-  text(d, `Made for: ${who}`, M + 28, 28.5, { size: 9, color: [205, 210, 220] as RGB, maxW: CW - 28 });
-  text(d, `${reportDate}  |  RunMatch AI by GearUpToFit  |  ${pool.length} shoes scored`, M + 28, 34.5, { size: 7.5, color: [150, 158, 172] as RGB, maxW: CW - 28 });
-  y = 53;
+  d.rect(0,0,PW,48,'F');
+  text(d,'RUNMATCH    /    GEARUPTOFIT',M,8,{...small,color:mint});
+  text(d,reportDate,M+54,8,{size:8,color:C.white,maxW:38});
+  text(d,'Your running shoe guide',M,16,{...display,size:28,color:C.white});
+  text(d,[profile.distance, profile.terrain, PACE_LABEL[answers.paceGoal], answers.weeklyMileage + ' km/week', FOOT_LABEL[answers.footType]].filter(Boolean).join('     /     '), M,34,{size:10,color:C.white,maxW:CW});
+  fill(d,mint);
+  d.rect(M,47,38,2,'F');
 
-  y = sectionHeading(d, y, 'Your result');
-  text(d, rec.shoeProfile.category, M, y, { size: 15, bold: true, color: C.red, maxW: CW });
-  y += 8;
-  y += text(d, rec.shoeProfile.summary, M, y, { size: 9.5, color: C.text, maxW: CW, lh: 1.45 }) + 3;
-  const statW = (CW - 9) / 4;
-  [
-    ['CUSHIONING', rec.shoeProfile.cushioning],
-    ['HEEL DROP', rec.shoeProfile.dropRange],
-    ['SUPPORT', rec.shoeProfile.supportType],
-    ['ROTATION', rotation.longRun ? '3 shoes' : rotation.speed ? '2 shoes' : '1 daily shoe'],
-  ].forEach(([label, value], i) => {
-    const sx = M + i * (statW + 3);
-    box(d, sx, y, statW, 13, 2, C.white, C.line);
-    text(d, label, sx + 3, y + 2.2, { size: 6.4, bold: true, color: C.muted, maxW: statW - 6 });
-    text(d, value, sx + 3, y + 6.6, { size: 9, bold: true, color: C.ink, maxW: statW - 6, maxLines: 1 });
+  text(d,'01    /    TOP MATCH     '+winner.matchPercent+'%',M,57,small);
+  text(d,first.brand.toUpperCase(),M,68,{...display,size:11,maxW:77});
+  text(d,first.model,M,74,{...display,size:21,maxW:78,maxLines:2});
+  const use = fitSummary(first,answers).suits[0];
+  text(d,use,M,94,{size:10,color:C.text,maxW:76,maxLines:3});
+  actions(first,M,112,72);
+  const large = photoOf(first);
+  if (large) {
+    const img = d.getImageProperties(large.data);
+    const scale = Math.min(101/img.width,70/img.height);
+    d.addImage(large.data,large.format,145.5-img.width*scale/2,89-img.height*scale/2,img.width*scale,img.height*scale,undefined,'FAST');
+    const buy = getShoeActions(first).buy;
+    if (buy) d.link(95,54,101,70,{url:buy.url});
+  } else photoFrame(d,95,55,101,68,null,first);
+
+  box(d,M,129,CW,22,3,C.panel);
+  [['WEIGHT',first.weightGrams+' g'],['HEEL DROP',first.dropMM+' mm'],['CUSHIONING',first.cushioning+' / 10'],['LAUNCH PRICE BAND',getPriceTier(first.priceUSD).range]].forEach(([label,v],i)=>{
+    const x=M+i*CW/4+5;
+    text(d,label,x,134,{...small,size:7,maxW:40});
+    text(d,v,x,140,{...display,size:12,maxW:41,maxLines:1});
   });
-  y += 18;
-
+  text(d,'Your top 3 at a glance',M,159,{...display,size:16});
+  text(d,'Differences from your top match',M+95,161,{size:9,color:C.muted,maxW:87,align:'right'});
+  top3.slice(1).forEach(({shoe:s,matchPercent},i)=>{
+    const x=M+i*94;
+    box(d,x,171,88,71,3,C.white,C.line);
+    text(d,'0'+(i+2)+'    /    '+s.brand.toUpperCase(),x+4,175,{...small,maxW:57});
+    text(d,matchPercent+'% MATCH',x+56,175,{...small,align:'right',maxW:28});
+    text(d,s.model,x+4,181,{...display,size:12,maxW:80,maxLines:1});
+    photoFrame(d,x+4,189,42,33,photoOf(s),s);
+    const weight = s.weightGrams - first.weightGrams;
+    const drop = s.dropMM - first.dropMM;
+    const differences = [weight ? Math.abs(weight)+' g '+(weight>0?'heavier':'lighter') : 'Same weight',
+      drop ? Math.abs(drop)+' mm '+(drop>0?'more':'less')+' drop' : 'Same drop', s.cushioning+'/10 cushion'];
+    differences.forEach((v,j)=>text(d,v,x+50,195+j*7,{...display,size:8.6,maxW:36}));
+    actions(s,x+4,227,80);
+  });
+  text(d,'GearUpToFit may earn a commission on Amazon purchases at no extra cost to you. Check the listing for current prices and colours.',M,246,{size:7.6,color:C.muted,maxW:CW});
+  box(d,M,254,CW,20,2,safety?C.amberSoft:C.greenSoft);
+  text(d,safety?'BEFORE YOU RUN':'YOUR FIT TEST',M+5,258,{...small,color:safety?C.amber:C.green});
+  text(d,safety?'If you have ongoing pain, get clinical advice before changing shoes or training. See the guidance on page 2.':'Try both shoes in your running socks. Check for a secure heel and a thumb of space at the longest toe. Walk indoors before deciding.',M+5,263,{size:8.8,color:C.ink,maxW:CW-10,maxLines:2});
+  newPage();
   if (safety) {
     const bodyW = CW - 14;
     const bullets = safety.bullets.map((b) => `${BUL}  ${b}`);
@@ -779,61 +807,6 @@ export async function buildResultsPDF(
     });
     y += bh + 5;
   }
-
-  // ---- top 3 at a glance ----
-  const cardH = 92;
-  ensure(14 + cardH + 4);
-  y = sectionHeading(d, y, 'Your top 3 at a glance', 'Ranked by match score. GearUpToFit may earn a commission on Amazon purchases at no extra cost to you.');
-  {
-    const gap = 4;
-    const cwid = (CW - gap * 2) / 3;
-    top3.forEach((sc, i) => {
-      const s = sc.shoe;
-      const x0 = M + i * (cwid + gap);
-      box(d, x0, y, cwid, cardH, 3, C.white, i === 0 ? C.red : C.line);
-      if (i === 0) {
-        fill(d, C.red);
-        d.roundedRect(x0, y, cwid, 2.4, 1.2, 1.2, 'F');
-      }
-      pill(d, x0 + 3, y + 4.6, i === 0 ? '#1 BEST MATCH' : `#${i + 1}`, i === 0 ? C.redSoft : C.panel, i === 0 ? C.redDark : C.muted, 6.2, 4.8);
-      photoFrame(d, x0 + 3, y + 12, cwid - 6, 44, photoOf(s), s);
-      matchBadge(d, x0 + cwid - 10, y + 18.5, 6.4, sc.matchPercent);
-      text(d, s.brand.toUpperCase(), x0 + 4, y + 58.6, { size: 6.4, bold: true, color: C.red, maxW: cwid - 8, maxLines: 1 });
-      text(d, s.model, x0 + 4, y + 62.2, { size: 9.6, bold: true, color: C.ink, maxW: cwid - 8, maxLines: 2, lh: 1.1 });
-      text(d, `${CATEGORY_LABEL[s.category]}  |  ${getPriceTier(s.priceUSD).label}`, x0 + 4, y + 71.6, { size: 6.8, color: C.muted, maxW: cwid - 8, maxLines: 1 });
-      text(d, `${s.cushioning}/10 cushion  |  ${s.dropMM} mm  |  ${s.weightGrams} g`, x0 + 4, y + 75.6, { size: 6.8, bold: true, color: C.text, maxW: cwid - 8, maxLines: 1 });
-      oneButton(d, x0 + 3, y + cardH - 10, cwid - 6, 7.4, s, true);
-      countBuy(s);
-    });
-    y += cardH + 6;
-  }
-  text(d, 'Photos are from the Amazon listing each button opens; the colour you order may differ. Launch price bands, not live prices: Amazon shows today\'s price.', M, y, { size: 6.8, italic: true, color: C.muted, maxW: CW, maxLines: 2 });
-
-  // =========================================================================
-  // Your answers, then the #1 match in depth
-  // =========================================================================
-  y += 11;
-  ensure(50);
-  y = sectionHeading(d, y, 'Based on your answers');
-  const chips: [string, string][] = [
-    ['FOOT TYPE', FOOT_LABEL[answers.footType] ?? answers.footType],
-    ['GAIT', GAIT_LABEL[answers.pronation] ?? answers.pronation],
-    ['WEEKLY VOLUME', `${answers.weeklyMileage} km (${Math.round(answers.weeklyMileage * 0.621)} mi)`],
-    ['RACE DISTANCE', DIST_LABEL[answers.distance] ?? answers.distance],
-    ['TERRAIN', TERRAIN_LABEL[answers.terrain] ?? answers.terrain],
-    ['PACE GOAL', PACE_LABEL[answers.paceGoal] ?? answers.paceGoal],
-    ['BUDGET', budgetText(answers.budget)],
-    ['PAIN / INJURY', safety ? safety.reported.map(cap).join(', ') : 'None reported'],
-  ];
-  const cw = (CW - 3 * 3) / 4;
-  chips.forEach(([label, value], i) => {
-    const cx = M + (i % 4) * (cw + 3);
-    const cy = y + Math.floor(i / 4) * 16;
-    box(d, cx, cy, cw, 14, 2, C.panel);
-    text(d, label, cx + 3, cy + 2.4, { size: 6.4, bold: true, color: C.muted, maxW: cw - 6 });
-    text(d, value, cx + 3, cy + 6.8, { size: 8.6, bold: true, color: C.ink, maxW: cw - 6, maxLines: 2, lh: 1.15 });
-  });
-  y += 36;
 
   // #1 MATCH hero card
   const heroH = 156;
@@ -955,9 +928,10 @@ export async function buildResultsPDF(
     const cols = top3;
     const labelW = 30;
     const colW = (CW - labelW) / cols.length;
-    const rowH = 8.2;
+    const rowH = 9.2;
     const rowsN = 10;
     ensure(14 + 44 + rowsN * rowH + 36);
+    sections.set('Compare',d.getNumberOfPages());
     y = sectionHeading(d, y, 'Your top 3, side by side', 'Winners are marked where one shoe clearly leads. The specs are the maker\'s own and how we scored fit.');
     // header: photo, name, match
     cols.forEach((sc, i) => {
@@ -1033,12 +1007,28 @@ export async function buildResultsPDF(
     y += adviceH + 7;
   }
   if (priorities.length && !picksDone) drawPriorities();
+  if (BOTTOM - y >= 61) {
+    y = sectionHeading(d,y,'Your try-on scorecard','Wear the same socks for each pair. Rate each detail from 1 to 5. Rule out any pair that pinches or slips.');
+    const labels = ['PAIR','HEEL HOLD','TOE ROOM','COMFORT','YOUR SIZE'];
+    const offsets = [4,69,99,129,159];
+    box(d,M,y,CW,9,1.5,C.band);
+    labels.forEach((v,i)=>text(d,v,M+offsets[i],y+3,{size:7,bold:true,color:C.white,maxW:26}));
+    y += 9;
+    for (const {shoe} of top3) {
+      text(d,nameOf(shoe),M+4,y+3.6,{size:8.6,bold:true,maxW:61,maxLines:1,color:C.ink});
+      stroke(d,C.line,.3);
+      for (const dx of offsets.slice(1)) d.line(M+dx,y+8,M+dx+17,y+8);
+      y += 11;
+    }
+    y += 5;
+  }
 
   // =========================================================================
   // ROTATION (one card per job; a runner on one shoe gets a short note instead of a repeat of the #1 card)
   // =========================================================================
   const multi = !!(rotation.speed || rotation.longRun);
   ensure(multi ? 90 : 52);
+  sections.set('Rotation',d.getNumberOfPages());
   y = sectionHeading(
     d,
     y,
@@ -1208,6 +1198,7 @@ export async function buildResultsPDF(
     const logRows = 6;
     const rowH = 9;
     ensure(14 + 8 + logRows * rowH + 12);
+    sections.set('Shoe log',d.getNumberOfPages());
     y = sectionHeading(d, y, 'Your shoe log', `Write down when you start each pair and how far it has gone. Many runners replace shoes ${replacementWindow(answers.weeklyMileage)}.`);
     const cols = [
       { h: 'PAIR', w: 66 },
@@ -1366,6 +1357,13 @@ export async function buildResultsPDF(
   for (let p = 1; p <= total; p++) {
     d.setPage(p);
     pageFooter(d, p, total, slug);
+    const nav = p === 1 ? Array.from(sections) : [['Top picks',1] as const];
+    nav.forEach(([label,target],i)=>{
+      const x = p === 1 ? M+CW-90+30*i : M;
+      const top = p === 1 ? 6 : 3;
+      if (p === 1) text(d,label+'  /  '+target,x,8,{size:7.6,bold:true,color:mint,maxW:30,align:'right'});
+      d.link(x,top,p===1?30:70,10,{pageNumber:target});
+    });
   }
 
   const shown = new Set<string>(wanted.keys());
@@ -1385,9 +1383,15 @@ export async function buildResultsPDF(
  * tab, for browsers that block or hide the download (in-app browsers, some iPhones): the page
  * offers it as an "Open PDF" button, and a tap is a user action they allow.
  */
+export function reportFileName(data: PDFData): string {
+  const best = data.topShoes?.[0] ?? data.rotation.primary;
+  const model = best ? nameOf(best.shoe).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') : 'Personal';
+  return 'RunMatch-' + model + '-Shoe-Guide.pdf';
+}
+
 export async function generateResultsPDF(data: PDFData): Promise<{ open: () => void; fileName: string }> {
   const { doc } = await buildResultsPDF(data);
-  const fileName = `GearUpToFit-RunMatch-Report-${data.slug ?? generateSlug(data.answers)}.pdf`;
+  const fileName = reportFileName(data);
   const blob = doc.output('blob') as Blob;
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

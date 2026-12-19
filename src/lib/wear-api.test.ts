@@ -1,3 +1,4 @@
+import { listingPhoto } from '../../cloudflare/wear/images.js';
 import { expect, test } from 'vitest';
 import worker from '../../cloudflare/worker.js';
 import catalog from '../../cloudflare/wear/catalog.json';
@@ -34,4 +35,11 @@ test('estimated distance and partial rotation',async()=>{
   const data=await run({current_date:'2026-12-19',weekly_distance:40,shoes:[{purchase_date:'2026-12-12'},{logged_distance:15,weekly_distance:10}]});
   expect(data.shoes[0].distance_estimated).toBe(true);
   expect(data.shoes[0].logged.value).toBe(30);
+});
+
+test('built-in images match the merchant identifier and fail closed on changed links',()=>{
+  for (const shoe of catalog) {
+    expect(listingPhoto(shoe)).toMatch(/^https:\/\/m\.media-amazon\.com\/images\/I\//);
+    expect(listingPhoto({...shoe,affiliate_url:'https://example.com/'})).toBeNull();
+  }
 });

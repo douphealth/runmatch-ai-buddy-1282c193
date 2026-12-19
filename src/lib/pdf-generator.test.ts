@@ -1,3 +1,6 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { reportFileName } from './pdf-generator';
 import { describe, expect, it } from 'vitest';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -178,20 +181,29 @@ describe('PDF report', () => {
     expect(doc.getNumberOfPages()).toBe(stats.pages);
   });
 
+  it('names downloads after the first recommended shoe without disclosing quiz answers', () => {
+    const file = reportFileName(dataFor(SCENARIOS['marathon-neutral']));
+    expect(file).toMatch(/^RunMatch-[A-Za-z0-9-]+-Shoe-Guide\.pdf$/);
+    expect(file).not.toContain('marathon-neutral');
+  });
+
   it('writes sample PDFs for visual review when PDF_DUMP_DIR is set', async () => {
     const dir = process.env.PDF_DUMP_DIR;
     if (!dir) return;
     mkdirSync(dir, { recursive: true });
     for (const [name, answers] of Object.entries(SCENARIOS)) {
-      const { doc } = await buildResultsPDF(dataFor(answers), { fetchImage: async url => {
+      const sample = dataFor(answers);
+      const { doc, stats } = await buildResultsPDF(sample, { fetchImage: async url => {
         if (!url.startsWith('https://')) return fetchFromDisk(url);
         try {
-          const response = await fetch(url, { signal: AbortSignal.timeout(4500) });
-          if (response.ok && response.headers.get('content-type')?.startsWith('image/')) return response.blob();
+          if (new URL(url).hostname !== 'm.media-amazon.com') return null;
+          const {stdout} = await promisify(execFile)('curl', ['-fsS','--max-time','12','--retry','1',url],{encoding:'buffer',maxBuffer:4000000});
+          return new Blob([new Uint8Array(stdout)],{type:'image/jpeg'});
         } catch { /* the report has a labelled fallback */ }
         return null;
       }});
-      writeFileSync(resolve(dir, `${name}.pdf`), Buffer.from(doc.output('arraybuffer')));
+      console.log(name, stats.photos, stats.shownShoeIds.length);
+      writeFileSync(resolve(dir, reportFileName(sample)), Buffer.from(doc.output('arraybuffer')));
     }
   });
 });
