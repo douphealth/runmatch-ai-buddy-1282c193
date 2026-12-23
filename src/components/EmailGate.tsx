@@ -75,6 +75,11 @@ export const hasSubscribed = () => {
   return Date.now() - rec.ts < SUBSCRIBED_TTL_MS;
 };
 
+/** Remember on this device that this visitor signed up, so we do not ask again. */
+export const markSubscribed = (email: string) => {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ email, ts: Date.now() })); } catch { /* storage unavailable */ }
+};
+
 export const getSubscribedEmail = () => readRecord()?.email;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -152,7 +157,7 @@ const EmailGate = ({
         report,
       });
       const emailed = result?.emailed === true;
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ email: email.trim().toLowerCase(), ts: Date.now() })); } catch { /* storage unavailable */ }
+      markSubscribed(email.trim().toLowerCase());
       // GA4 key event (mark email_capture as a key event in GA4 admin)
       track.emailCapture({ source, shoeCategory, marketingConsent: true });
       const sentTo = email.trim().toLowerCase();
