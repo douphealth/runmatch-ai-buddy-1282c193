@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowLeft, ArrowRight, Check, CheckCircle, Copy, Download, ExternalLink, Facebook, RotateCcw, Share2, Twitter } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle, Copy, Download, ExternalLink, Facebook, Mail, RotateCcw, Share2, Twitter } from 'lucide-react';
 import { toast } from 'sonner';
 import Garage from '@/components/Garage';
 import EmailGate, { hasSubscribed } from '@/components/EmailGate';
@@ -257,6 +257,12 @@ const RunMatchResult = () => {
 
   const handleDownloadPDF = () => runDownload(hasSubscribed() ? 'returning' : 'skipped');
 
+  // From the buttons in the answer to the email box right below it.
+  const goToEmail = () => {
+    document.getElementById('keep')?.scrollIntoView({ block: 'start' });
+    document.getElementById('keep-email')?.focus({ preventScroll: true });
+  };
+
   // Social shares point at the clean result page (no answers in the URL).
   const publicResultUrl = slug ? appUrl(`results/${isCanonicalSlug(slug) ? getResultRepresentative(slug) : slug}`) : appUrl();
   const shareOnTwitter = () =>
@@ -393,6 +399,12 @@ const RunMatchResult = () => {
                 <p className="mt-4 rounded-2xl bg-secondary/60 p-4 text-sm leading-relaxed">You like your {list.keep.current.brand} {list.keep.current.model}. It is an older model now, and this one replaced it. New versions can feel different, so try it on. If your pair still feels good, keep wearing it.</p>
               )}
 
+              {slug && (
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <Button variant="outline" onClick={goToEmail} className="h-12 flex-1 gap-2 rounded-xl border-primary/60 px-4 font-bold"><Mail className="h-4 w-4 text-primary" aria-hidden /> Email it to me</Button>
+                  <Button variant="outline" onClick={handleDownloadPDF} className="h-12 flex-1 gap-2 rounded-xl border-primary/60 px-4 font-bold"><Download className="h-4 w-4 text-primary" aria-hidden /> Get the PDF</Button>
+                </div>
+              )}
               <div className="mt-6"><Shop shoe={top.shoe} placement="result_primary_cta" large /></div>
             </div>
           </div>
@@ -416,6 +428,9 @@ const RunMatchResult = () => {
             <WhyBreakdown scored={top} />
           </div>
         </section>
+
+        {/* The result by email or as a PDF: right under the answer, where people look for it */}
+        {slug && <Shortlist answers={answers} slug={slug} picks={topShoes} rotation={rotation!} onDownload={handleDownloadPDF} />}
 
         {health !== null && (
           <p className="px-1 text-sm text-muted-foreground">
@@ -505,19 +520,19 @@ const RunMatchResult = () => {
         </Section>
 
         {/* 7. Take it along */}
-        <div className="grid gap-5 md:grid-cols-2 md:gap-8">
-          {slug && <Shortlist answers={answers} slug={slug} picks={topShoes} rotation={rotation!} />}
-          <section aria-labelledby="pdf-title" className={`flex flex-col ${card}`}>
+        <section aria-labelledby="pdf-title" className={card}>
             <h2 id="pdf-title" className="text-2xl font-bold">Take it to the shop</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">A PDF with your picks, how they differ, a try-on checklist and a shoe log you can print. No email needed.</p>
-            <Button onClick={handleDownloadPDF} className="mt-4 h-12 rounded-xl bg-primary px-6 font-bold md:self-start"><Download className="mr-2 h-4 w-4" aria-hidden /> Download the PDF</Button>
-            <div className="mt-auto flex flex-wrap gap-2 pt-5">
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">The PDF has your picks, how they differ, a try-on checklist and a shoe log you can print. Or have it all sent to your inbox.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button onClick={handleDownloadPDF} className="h-12 rounded-xl bg-primary px-6 font-bold"><Download className="mr-2 h-4 w-4" aria-hidden /> Download the PDF</Button>
+              <Button variant="outline" onClick={goToEmail} className="h-12 gap-2 rounded-xl px-6 font-bold"><Mail className="h-4 w-4" aria-hidden /> Email it to me</Button>
+            </div>
+            <div className="flex flex-wrap gap-2 pt-5">
               <Button variant="outline" onClick={handleShare} className="h-11 gap-2 rounded-xl"><Copy className="h-4 w-4" aria-hidden /> Share</Button>
               <Button variant="outline" onClick={shareOnTwitter} aria-label="Share on Twitter" className="h-11 w-11 rounded-xl p-0"><Twitter className="h-4 w-4" aria-hidden /></Button>
               <Button variant="outline" onClick={shareOnFacebook} aria-label="Share on Facebook" className="h-11 w-11 rounded-xl p-0"><Facebook className="h-4 w-4" aria-hidden /></Button>
             </div>
-          </section>
-        </div>
+        </section>
 
         {topShoes.length >= 3 && (
           <Section id="compare" title="All picks side by side" lead="Numbers are for a men's sample size. On a phone, swipe the table sideways.">
