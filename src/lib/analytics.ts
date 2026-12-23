@@ -1,5 +1,5 @@
 /**
- * Typed GA4 analytics layer for RunMatch AI.
+ * Typed GA4 analytics layer for the Shoe Finder.
  *
  * Why this exists: the app is served from gearuptofit.com/shoe-finder/ but its
  * HTML comes from a separate build, so the GA4/GTM tag on the WordPress site is
@@ -12,7 +12,7 @@
  *     -> email_capture | affiliate_click | pdf_download
  *
  * Privacy rules enforced here (not optional):
- *   - Injury / pain answers are never sent, only whether any were reported.
+ *   - Health answers are never sent, not even whether there were any.
  *   - The `?d=` answers payload is stripped from every page_location.
  *   - Nothing is sent when Global Privacy Control or Do Not Track is on.
  *   - Nothing is sent from previews, pages.dev, localhost or test runs.
@@ -60,7 +60,7 @@ export function serializeParams(params: AnalyticsParams = {}): CleanParams {
   return out;
 }
 
-/** The current URL without the `?d=` payload (it encodes injury history). */
+/** The current URL without the `?d=` payload (it holds the quiz answers). */
 export function safePageLocation(href?: string): string {
   try {
     const url = new URL(href ?? window.location.href);
@@ -176,13 +176,9 @@ export const track = {
   quizView: () => send('quiz_view'),
   quizStart: () => send('quiz_start'),
 
-  /** One event per answered step. Injury answers are reduced to reported / none. */
+  /** One event per answered step. The health step is counted, but its answer is never passed on. */
   quizStep: (stepIndex: number, stepId: string, value?: string | number | string[]) => {
-    let safeValue: Primitive | Primitive[] = value;
-    if (stepId === 'injuries') {
-      const list = Array.isArray(value) ? value : value ? [String(value)] : [];
-      safeValue = list.some((v) => v !== 'none') ? 'reported' : 'none';
-    }
+    const safeValue: Primitive | Primitive[] = stepId === 'injuries' ? undefined : value;
     send('quiz_step', { step_index: stepIndex, step_number: stepIndex + 1, step_id: stepId, value: safeValue });
   },
   /** @deprecated kept for older call sites; emits the same `quiz_step` event. */
@@ -200,7 +196,6 @@ export const track = {
     matchPercent?: number;
     category?: string;
     personalized?: boolean;
-    hasInjuryNotice?: boolean;
   }) => send('result_view', params),
 
   /** Lead capture. `source` is where the form lived (modal, inline card, exit popup). */
@@ -216,7 +211,8 @@ export const track = {
   ctaClick: (label: string, placement: string) => send('cta_click', { label, placement }),
   /** The email popup opened. 	rigger is mouseleave | dwell | scroll | idle. */
   exitIntent: (trigger?: string) => send('exit_intent_shown', trigger ? { trigger } : {}),
-  error: (params: { message: string; source?: string; fatal?: boolean }) => send('app_error', params),
+  error: (params: { message: string; source?: string; fatal?: boolean }) =>
+    send('app_error', { ...params, message: String(params.message ?? '').replace(/([?&]d=)[^&#\s'"]+/g, '$1removed') }),
 };
 
 export type Track = typeof track;

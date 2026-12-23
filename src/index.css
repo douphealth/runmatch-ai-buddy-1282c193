@@ -202,6 +202,14 @@
   outline-offset: 2px;
   border-radius: 4px;
 }
+/* Small red text on the dark cards: a lighter red, so it reads at 4.5:1 or better (the brand red is 4.2:1). */
+.text-kicker {
+  color: hsl(1 88% 69%);
+}
+/* Headings that receive focus from a script (for screen readers) are not controls: no ring. */
+:is(h1, h2, h3)[tabindex="-1"]:focus-visible {
+  outline: none;
+}
 
 /* === Skip-to-content link (visually hidden until focused) === */
 .skip-to-content {

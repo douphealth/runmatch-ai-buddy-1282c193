@@ -1,6 +1,6 @@
 import { checkWear } from './wear-check';
 /**
- * RunMatch personal report (PDF).
+ * Shoe Finder personal report (PDF).
  *
  * Built with jsPDF on a small layout engine so every page has the same grid,
  * type scale and margins, text can never run off a card, and content flows to a
@@ -8,14 +8,16 @@ import { checkWear } from './wear-check';
  *
  * What the report contains:
  *   1  Cover + result (+ a safety box when pain was reported) + the top 3 at a glance
- *   2  Your answers, then the #1 match in depth: photo, specs, why it scored, what to check,
+ *   2  The first pick in depth: photo, specs, how it fits each answer, what to check,
  *      who it suits and who should look elsewhere, buy button
  *   -  "If one thing matters most": softest / lightest / best-value / wide-size alternatives
  *   -  Top 3 side by side with the leader marked on each row, and how to choose between them
  *   -  Rotation: one card per shoe (daily / speed / long run) with photo and buttons
  *   -  Ranks 4 to 10 with thumbnails and a buy button on every row
  *   -  Try-on guide, a printable shoe log, and verified gear ("Complete your kit")
- *   -  Runner-profile radar, training emphasis, reading list, how the scoring works, disclosures
+ *   -  Training emphasis, reading list, how the scoring works, disclosures
+ *
+ * No match percentages: many shoes fit about equally well, so the report shows a role ("Softer") and a fit word.
  *
  * Accuracy rules (these are deliberate, do not "simplify" them away):
  *   - A "BUY ON AMAZON" button exists only when scripts/audit-asin-cache.mjs has a
@@ -37,9 +39,11 @@ import {
   PREVIOUS_GENERATION_PENALTY,
   SCORING_FAMILIARITY_WEIGHT,
   SCORING_WEIGHTS,
+  fitWord,
   scoreShoes,
   type ScoredShoe,
 } from './scoring-engine';
+import { buildShortlist, tieSentence } from './shortlist';
 import { getInjuryArticles, getKitLinks, getRecommendedArticles, getToolLinks } from './article-links';
 import { shoeImageSlug } from './shoe-images';
 import { resolveShoePhoto } from './amazon-images';
@@ -67,7 +71,6 @@ export interface PDFData {
     speed?: ScoredShoe | null;
     longRun?: ScoredShoe | null;
   };
-  radarData: { axis: string; value: number }[];
   /** Top matches, best first. Computed from the answers when omitted. */
   topShoes?: ScoredShoe[];
   slug?: string;
@@ -252,17 +255,6 @@ function bar(d: Doc, x: number, y: number, w: number, h: number, pct: number, co
 
 function scoreColor(pct: number): RGB {
   return pct >= 85 ? C.green : pct >= 70 ? C.amber : C.muted;
-}
-
-function matchBadge(d: Doc, cx: number, cy: number, r: number, pct: number) {
-  const col = scoreColor(pct);
-  fill(d, C.white);
-  stroke(d, col, 1.1);
-  d.circle(cx, cy, r, 'FD');
-  setFont(d, { size: r > 8 ? 12.5 : 10, bold: true, color: col });
-  d.text(`${pct}%`, cx, cy + (r > 8 ? 1.2 : 0.9), { align: 'center' });
-  setFont(d, { size: 5.8, bold: true, color: C.muted });
-  d.text('MATCH', cx, cy + (r > 8 ? 5.2 : 4.2), { align: 'center' });
 }
 
 // ---------------------------------------------------------------------------
@@ -533,7 +525,7 @@ function pageHeader(d: Doc, logo: Img | null, who: string) {
       /* no logo */
     }
   }
-  text(d, 'RunMatch AI', M + 9.5, 4.9, { size: 9, bold: true, color: C.ink, maxW: 60 });
+  text(d, 'Shoe Finder', M + 9.5, 4.9, { size: 9, bold: true, color: C.ink, maxW: 60 });
   text(d, 'Back to your top picks', M + 9.5, 8.7, { size: 6.8, color: C.muted, maxW: 80 });
   text(d, who, M + CW - 90, 6.2, { size: 7.5, bold: true, color: C.red, align: 'right', maxW: 90 });
   stroke(d, C.line, 0.3);
@@ -627,7 +619,7 @@ export interface PriorityPick {
 }
 
 /**
- * Alternatives to the #1 match for a runner who cares most about one thing, chosen from the best matches only
+ * Alternatives to the first pick for a runner who cares most about one thing, chosen from the best matches only
  * (within 20 points of the top score, current models only). Each shoe appears once.
  */
 export function pickByPriority(pool: ScoredShoe[], primary: ScoredShoe, wantsWide: boolean): PriorityPick[] {
@@ -666,13 +658,18 @@ export async function buildResultsPDF(
   options: BuildOptions = {},
 ): Promise<{ doc: jsPDF; stats: { pages: number; photos: number; buyButtons: number; shownShoeIds: string[] } }> {
   const get = options.fetchImage ?? defaultFetch;
-  const { answers, recommendation: rec, rotation, radarData } = data;
+  const { answers, recommendation: rec, rotation } = data;
+  const shortlist = buildShortlist(answers);
+  if (shortlist.stop) throw new Error('No shoe report: these answers call for a clinician first.');
+  const roles = new Map(shortlist.picks.map((p) => [p.scored.shoe.id, p.label]));
+  const roleOf = (sc: ScoredShoe) => roles.get(sc.shoe.id) ?? fitWord(sc);
+  const tie = tieSentence(shortlist);
   const slug = data.slug ?? generateSlug(answers);
   const current = shoeDatabase.find(shoe => shoe.id === answers.currentShoe);
   const wear = current && answers.currentShoeKm != null ? checkWear(current, answers.currentShoeKm, answers) : null;
   const pool = scoreShoes(answers);
-  const lead = data.topShoes && data.topShoes.length > 0 ? data.topShoes : pool;
-  // Best first: the matches the page showed, then the rest of the ranking in the same order.
+  const lead = data.topShoes && data.topShoes.length > 0 ? data.topShoes : shortlist.picks.map((p) => p.scored);
+  // The picks the page showed, then the rest of the ranking in the same order.
   const ordered = [...lead, ...pool.filter((p) => !lead.some((t) => t.shoe.id === p.shoe.id))];
   const top3 = ordered.slice(0, 3);
   const top5 = ordered.slice(0, 5);
@@ -688,11 +685,11 @@ export async function buildResultsPDF(
 
   const d = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: options.compress ?? true });
   d.setProperties({
-    title: `RunMatch report: ${nameOf(primary.shoe)}`,
+    title: `Shoe report: ${nameOf(primary.shoe)}`,
     subject: 'Personal running shoe report',
     author: 'GearUpToFit',
-    keywords: 'running shoes, RunMatch AI, GearUpToFit',
-    creator: 'RunMatch AI',
+    keywords: 'running shoes, Shoe Finder, GearUpToFit',
+    creator: 'GearUpToFit Shoe Finder',
   });
 
   // ---- load everything the report needs up front (in parallel) ----
@@ -741,14 +738,14 @@ export async function buildResultsPDF(
   };
   fill(d, C.band);
   d.rect(0,0,PW,48,'F');
-  text(d,'RUNMATCH    /    GEARUPTOFIT',M,8,{...small,color:mint});
-  text(d,reportDate,M+54,8,{size:8,color:C.white,maxW:38});
+  text(d,'SHOE FINDER    /    GEARUPTOFIT',M,8,{...small,color:mint});
+  text(d,reportDate,M+60,8,{size:8,color:C.white,maxW:38});
   text(d,'Your running shoe guide',M,16,{...display,size:28,color:C.white});
   text(d,[profile.distance, profile.terrain, PACE_LABEL[answers.paceGoal], answers.weeklyMileage + ' km/week', FOOT_LABEL[answers.footType]].filter(Boolean).join('     /     '), M,34,{size:10,color:C.white,maxW:CW});
   fill(d,mint);
   d.rect(M,47,38,2,'F');
 
-  text(d,'01    /    TOP MATCH     '+winner.matchPercent+'%',M,57,small);
+  text(d,'01    /    START WITH THIS ONE     /     '+fitWord(winner).toUpperCase(),M,57,small);
   text(d,first.brand.toUpperCase(),M,68,{...display,size:11,maxW:77});
   text(d,first.model,M,74,{...display,size:21,maxW:78,maxLines:2});
   const use = fitSummary(first,answers).suits[0];
@@ -770,12 +767,13 @@ export async function buildResultsPDF(
     text(d,v,x,140,{...display,size:12,maxW:41,maxLines:1});
   });
   text(d,'Your top 3 at a glance',M,159,{...display,size:16});
-  text(d,'Differences from your top match',M+95,161,{size:9,color:C.muted,maxW:87,align:'right'});
-  top3.slice(1).forEach(({shoe:s,matchPercent},i)=>{
+  text(d,'Differences from the first pick',M+95,161,{size:9,color:C.muted,maxW:87,align:'right'});
+  top3.slice(1).forEach((sc,i)=>{
+    const s=sc.shoe;
     const x=M+i*94;
     box(d,x,171,88,71,3,C.white,C.line);
-    text(d,'0'+(i+2)+'    /    '+s.brand.toUpperCase(),x+4,175,{...small,maxW:57});
-    text(d,matchPercent+'% MATCH',x+56,175,{...small,align:'right',maxW:28});
+    text(d,'0'+(i+2)+'    /    '+s.brand.toUpperCase(),x+4,175,{...small,maxW:36,maxLines:1});
+    text(d,roleOf(sc).toUpperCase(),x+40,175,{...small,align:'right',maxW:44,maxLines:1});
     text(d,s.model,x+4,181,{...display,size:12,maxW:80,maxLines:1});
     photoFrame(d,x+4,189,42,33,photoOf(s),s);
     const weight = s.weightGrams - first.weightGrams;
@@ -808,13 +806,13 @@ export async function buildResultsPDF(
     y += bh + 5;
   }
 
-  // #1 MATCH hero card
+  // First pick, in depth
   const heroH = 156;
   ensure(heroH + 4);
   {
     const s = primary.shoe;
     const x0 = M;
-    const label = safety ? safety.topPickLabel.toUpperCase() : '#1 MATCH FOR YOUR ANSWERS';
+    const label = safety ? safety.topPickLabel.toUpperCase() : 'START WITH THIS ONE';
     box(d, x0, y, CW, heroH, 3.5, C.white, C.line);
     fill(d, C.red);
     d.roundedRect(x0, y, 3, heroH, 1.5, 1.5, 'F');
@@ -822,7 +820,6 @@ export async function buildResultsPDF(
     text(d, nameOf(s), x0 + 8, y + 10.2, { size: 16, bold: true, color: C.ink, maxW: CW - 16, maxLines: 1 });
 
     photoFrame(d, x0 + 8, y + 22, 70, 52, photoOf(s), s);
-    matchBadge(d, x0 + 8 + 70 - 2, y + 22 + 6, 8.2, primary.matchPercent);
 
     const rx = x0 + 84;
     const rw = CW - 84 - 6;
@@ -853,15 +850,15 @@ export async function buildResultsPDF(
     // why it scored (left) + check before you buy (right)
     const colY = y + 82;
     const colW = (CW - 16 - 8) / 2;
-    text(d, `WHY IT SCORED ${primary.matchPercent}%`, x0 + 8, colY, { size: 7, bold: true, color: C.muted, maxW: colW });
+    text(d, 'HOW IT FITS YOUR ANSWERS', x0 + 8, colY, { size: 7, bold: true, color: C.muted, maxW: colW });
     // The three strongest contributions plus the weakest factor, so the breakdown is honest, not just flattering.
     const strongest = primary.factors.slice(0, 3);
     const weakest = primary.factors.filter((f) => !strongest.includes(f)).sort((a, b) => a.value - b.value)[0];
     [...strongest, ...(weakest && weakest.value < 0.85 ? [weakest] : primary.factors.slice(3, 4))].forEach((f, i) => {
       const fy = colY + 5 + i * 5.2;
       text(d, f.label, x0 + 8, fy, { size: 7.4, color: C.text, maxW: 40, maxLines: 1 });
-      bar(d, x0 + 8 + 41, fy + 1.6, colW - 41 - 10, 1.9, Math.round(f.value * 100), scoreColor(Math.round(f.value * 100)));
-      text(d, `${Math.round(f.value * 100)}%`, x0 + 8 + colW - 9, fy, { size: 7.4, bold: true, color: C.ink, align: 'right', maxW: 9 });
+      bar(d, x0 + 8 + 41, fy + 1.6, colW - 41 - 13, 1.9, Math.round(f.value * 100), scoreColor(Math.round(f.value * 100)));
+      text(d, f.value >= 0.95 ? 'Yes' : f.value >= 0.65 ? 'Mostly' : f.value >= 0.35 ? 'Partly' : 'No', x0 + 8 + colW - 11, fy, { size: 7.4, bold: true, color: C.ink, align: 'right', maxW: 11 });
     });
     const wx = x0 + 8 + colW + 8;
     text(d, 'CHECK BEFORE YOU BUY', wx, colY, { size: 7, bold: true, color: C.muted, maxW: colW });
@@ -897,13 +894,13 @@ export async function buildResultsPDF(
   const drawPriorities = () => {
     picksDone = true;
     ensure(14 + 62);
-    y = sectionHeading(d, y, 'If one thing matters most', 'Strong matches that beat your #1 on a single point. Each is within 20 points of the top score.');
+    y = sectionHeading(d, y, 'If one thing matters most', 'Shoes that beat the first pick on a single point and still suit your answers.');
     const gap = 3;
     const n = priorities.length;
     const pw = Math.min((CW - gap * (n - 1)) / n, 58);
     if (n < 3) {
       const nx = M + n * (pw + gap) + 3;
-      text(d, 'Your #1 stays the best overall fit. These are for runners who would trade a little match score for one thing: a softer ride, a lighter shoe, a lower price band or wide sizes.', nx, y + 4, { size: 7.4, italic: true, color: C.muted, maxW: CW - (nx - M), maxLines: 6, lh: 1.35 });
+      text(d, 'The first pick is still where we would start. These are for runners who care most about one thing: a softer ride, a lighter shoe, a lower price band or wide sizes.', nx, y + 4, { size: 7.4, italic: true, color: C.muted, maxW: CW - (nx - M), maxLines: 6, lh: 1.35 });
     }
     priorities.forEach((p, i) => {
       const s = p.sc.shoe;
@@ -912,7 +909,7 @@ export async function buildResultsPDF(
       pill(d, x0 + 2.5, y + 3, p.label, C.greenSoft, C.green, 5.6, 4.4);
       photoFrame(d, x0 + 2.5, y + 9.5, pw - 5, 24, photoOf(s), s);
       text(d, `${s.brand} ${s.model}`, x0 + 3, y + 35.6, { size: 7.6, bold: true, color: C.ink, maxW: pw - 6, maxLines: 2, lh: 1.1 });
-      text(d, `${p.sc.matchPercent}% match`, x0 + 3, y + 43.2, { size: 6.8, bold: true, color: scoreColor(p.sc.matchPercent), maxW: pw - 6, maxLines: 1 });
+      text(d, fitWord(p.sc), x0 + 3, y + 43.2, { size: 6.8, bold: true, color: scoreColor(p.sc.matchPercent), maxW: pw - 6, maxLines: 1 });
       text(d, p.why, x0 + 3, y + 46.6, { size: 6.4, color: C.muted, maxW: pw - 6, maxLines: 1 });
       oneButton(d, x0 + 2.5, y + 51, pw - 5, 5.6, s, true);
       countBuy(s);
@@ -932,12 +929,11 @@ export async function buildResultsPDF(
     const rowsN = 10;
     ensure(14 + 44 + rowsN * rowH + 36);
     sections.set('Compare',d.getNumberOfPages());
-    y = sectionHeading(d, y, 'Your top 3, side by side', 'Winners are marked where one shoe clearly leads. The specs are the maker\'s own and how we scored fit.');
+    y = sectionHeading(d, y, 'Your top 3, side by side', `${tie ? `${tie} ` : ''}Weight and drop are published figures; cushioning is our own scale.`);
     // header: photo, name, match
     cols.forEach((sc, i) => {
       const x0 = M + labelW + i * colW;
       photoFrame(d, x0 + 2, y, colW - 4, 30, photoOf(sc.shoe), sc.shoe);
-      matchBadge(d, x0 + colW - 9, y + 6, 6, sc.matchPercent);
       text(d, sc.shoe.brand.toUpperCase(), x0 + 3, y + 31.6, { size: 6.2, bold: true, color: C.red, maxW: colW - 6, maxLines: 1 });
       text(d, sc.shoe.model, x0 + 3, y + 35, { size: 8.8, bold: true, color: C.ink, maxW: colW - 6, maxLines: 1 });
     });
@@ -953,13 +949,8 @@ export async function buildResultsPDF(
       win?: boolean[];
       winLabel?: string;
     }
-    const matchWin = (() => {
-      const v = cols.map((c) => c.matchPercent);
-      const t = Math.max(...v);
-      return v.every((x) => x === t) ? v.map(() => false) : v.map((x) => x === t);
-    })();
     const rows: Row[] = [
-      { label: 'MATCH', value: (sc) => `${sc.matchPercent}%`, win: matchWin, winLabel: 'TOP' },
+      { label: 'ROLE', value: (sc) => roleOf(sc) },
       { label: 'TYPE', value: (sc) => CATEGORY_LABEL[sc.shoe.category] },
       { label: 'CUSHIONING', value: (sc) => `${sc.shoe.cushioning} / 10`, win: edge((s) => s.cushioning, 'max'), winLabel: 'SOFTEST' },
       { label: 'HEEL DROP', value: (sc) => `${sc.shoe.dropMM} mm` },
@@ -996,7 +987,7 @@ export async function buildResultsPDF(
     if (cheapW.length === 1) advice.push(`Choose the ${cheapW[0]} to keep the cost down.`);
     const wideSome = cols.filter((x) => x.shoe.widthOptions);
     if (wideSome.length > 0 && wideSome.length < cols.length) advice.push(`Wide sizes are listed only for the ${wideSome.map((x) => nameOf(x.shoe)).join(' and ')}.`);
-    if (advice.length === 0) advice.push(`These three are very close on the specs we track. Try them on and keep the one that feels best; the ${nameOf(a.shoe)} is the safest starting point.`);
+    if (advice.length === 0) advice.push(`These three are very close on the specs we track. Try them on and keep the one that feels best; the ${nameOf(a.shoe)} is where we would start.`);
     const adviceOpts = { size: 8, color: C.text, maxW: CW - 10, lh: 1.35 } as const;
     const adviceH = 10 + advice.reduce((s, t) => s + textHeight(d, `${BUL}  ${t}`, adviceOpts) + 1.4, 0);
     ensure(adviceH + 4);
@@ -1024,7 +1015,7 @@ export async function buildResultsPDF(
   }
 
   // =========================================================================
-  // ROTATION (one card per job; a runner on one shoe gets a short note instead of a repeat of the #1 card)
+  // ROTATION (one card per job; a runner on one shoe gets a short note instead of a repeat of the first card)
   // =========================================================================
   const multi = !!(rotation.speed || rotation.longRun);
   ensure(multi ? 90 : 52);
@@ -1034,7 +1025,7 @@ export async function buildResultsPDF(
     y,
     'Your shoe rotation',
     multi
-      ? 'Alternating shoes varies how your legs are loaded and helps each pair last. Here is one pair for each job.'
+      ? 'Optional. One comfortable pair is enough for most runners. If you want more, here is one pair for each job.'
       : 'At your current training, one comfortable daily shoe is enough. Add a second pair when your mileage or goals grow.',
   );
   const slots: { role: string; blurb: string; s: ScoredShoe | null | undefined; color: RGB; soft: RGB }[] = [
@@ -1051,7 +1042,6 @@ export async function buildResultsPDF(
     fill(d, slot.color);
     d.roundedRect(M, y, 3, ch, 1.5, 1.5, 'F');
     photoFrame(d, M + 8, y + 6, 56, 42, photoOf(s.shoe), s.shoe);
-    matchBadge(d, M + 8 + 56 - 1, y + 6 + 5, 7, s.matchPercent);
     const rx = M + 70;
     const rw = CW - 70 - 6;
     pill(d, rx, y + 5, slot.role, slot.soft, slot.color);
@@ -1077,12 +1067,12 @@ export async function buildResultsPDF(
   y += 27;
 
   // =========================================================================
-  // MORE STRONG MATCHES (ranks 4 to 10)
+  // MORE SHOES THAT FIT
   // =========================================================================
   if (more.length) {
     const rowH = 22;
     ensure(14 + 9 + rowH * Math.min(3, more.length) + 4);
-    y = sectionHeading(d, y, `More strong matches (ranks 4 to ${3 + more.length})`, 'The same scoring, further down the list. Each row has the key specs and where to buy or read more.');
+    y = sectionHeading(d, y, 'More shoes that fit your answers', 'Our other picks first, then the rest of the list. Each row has the key specs and where to buy or read more.');
     const col = { n: 8, photo: 22, name: 56, match: 20, cush: 14, drop: 13, wt: 13, buy: 36 };
     const headH = 7;
     ensure(headH + rowH + 2);
@@ -1092,7 +1082,7 @@ export async function buildResultsPDF(
       ['#', col.n, 'center'],
       ['', col.photo, 'left'],
       ['SHOE', col.name, 'left'],
-      ['MATCH', col.match, 'center'],
+      ['FIT', col.match, 'center'],
       ['CUSH.', col.cush, 'center'],
       ['DROP', col.drop, 'center'],
       ['G', col.wt, 'center'],
@@ -1117,8 +1107,7 @@ export async function buildResultsPDF(
       const watch = sc.newerVersion ? `A newer version exists: ${nameOf(sc.newerVersion)}.` : `${CATEGORY_LABEL[s.category]}  |  ${getPriceTier(s.priceUSD).label}`;
       text(d, watch, x, y + 14.8, { size: 6.6, italic: !!sc.newerVersion, color: sc.newerVersion ? C.amber : C.muted, maxW: col.name - 3, maxLines: 2, lh: 1.15 });
       x += col.name;
-      text(d, `${sc.matchPercent}%`, x, y + 4.4, { size: 10.5, bold: true, color: scoreColor(sc.matchPercent), align: 'center', maxW: col.match });
-      bar(d, x + 3, y + 11.4, col.match - 6, 1.8, sc.matchPercent, scoreColor(sc.matchPercent));
+      text(d, fitWord(sc), x, y + rowH / 2 - 2.2, { size: 8.2, bold: true, color: C.ink, align: 'center', maxW: col.match });
       x += col.match;
       [`${s.cushioning}/10`, `${s.dropMM}`, `${s.weightGrams}`].forEach((v, k) => {
         const w = [col.cush, col.drop, col.wt][k];
@@ -1142,7 +1131,7 @@ export async function buildResultsPDF(
     });
     y += 3;
     const notes = [
-      'Match: how well the shoe fits your answers across nine weighted factors. It is not a quality score for the shoe.',
+      'Fit: how well the shoe suits your answers. It is not a quality score. Shoes with the same word are close; comfort decides.',
       "Cush.: our own 1-10 cushioning scale, not a lab measurement. Drop: heel height minus forefoot height, in mm. G: weight in grams (men's sample size).",
       'A Buy on Amazon button appears only when we have checked that the listing is this exact model. Where we have not, you get a link to our review and to the maker instead of a guess.',
     ].map((n) => `${BUL}  ${n}`);
@@ -1271,23 +1260,6 @@ export async function buildResultsPDF(
   }
 
   // =========================================================================
-  // PROFILE RADAR, TRAINING
-  // =========================================================================
-  ensure(78);
-  y = sectionHeading(d, y, 'What your running demands', 'How much each part of your running asks of a shoe, from 0 to 10.');
-  drawRadar(d, M + 52, y + 33, 24, radarData);
-  const lx = M + 108;
-  let ly = y + 4;
-  radarData.forEach((r) => {
-    text(d, r.axis, lx, ly, { size: 8.2, bold: true, color: C.ink, maxW: 34 });
-    bar(d, lx + 34, ly + 1.7, 30, 2.2, r.value * 10);
-    text(d, `${r.value}/10`, lx + 66, ly, { size: 8, bold: true, color: C.red, maxW: 12 });
-    ly += 8.4;
-  });
-  y += 72;
-
-
-  // =========================================================================
   // READING + HOW IT WAS SCORED + DISCLOSURES
   // =========================================================================
   ensure(34);
@@ -1325,18 +1297,18 @@ export async function buildResultsPDF(
   y += half * 7.6 + 3;
   y += text(
     d,
-    `If you name a shoe you already run in, a tenth factor (the feel of that shoe) is added at about ${Math.round((SCORING_FAMILIARITY_WEIGHT / (1 + SCORING_FAMILIARITY_WEIGHT)) * 100)}% and the others scale down. A shoe with a newer version in our database loses ${Math.round(PREVIOUS_GENERATION_PENALTY * 100)} points. If pain or injury is reported, race shoes lose ${Math.round(INJURY_RACE_PENALTY * 100)} and speed shoes ${Math.round(INJURY_SPEED_PENALTY * 100)} points. Commission never changes a ranking.`,
+    `Arch and rolling in count little, because trials that matched shoes to arch type did not lower injury risk. If you name a shoe you already run in, a tenth factor (the feel of that shoe) is added at about ${Math.round((SCORING_FAMILIARITY_WEIGHT / (1 + SCORING_FAMILIARITY_WEIGHT)) * 100)}% and the others scale down. A shoe with a newer version in our database loses ${Math.round(PREVIOUS_GENERATION_PENALTY * 100)} points. If pain or injury is reported, race shoes lose ${Math.round(INJURY_RACE_PENALTY * 100)} and speed shoes ${Math.round(INJURY_SPEED_PENALTY * 100)} points. Commission never changes a ranking.`,
     M,
     y,
     { size: 7.8, color: C.text, maxW: CW, lh: 1.35 },
-  ) + 2;
+  ) + 3;
   y += text(d, `Shoe data last reviewed ${SHOE_DATABASE_LAST_UPDATED_LABEL}. ${pool.length} shoes scored.  Full methodology: ${SITE_ORIGIN}/shoe-finder/methodology/`, M, y, { size: 7.4, color: C.muted, maxW: CW, url: `${APP_ORIGIN}/methodology/` }) + 5;
 
   ensure(34);
   const liveUrl = `${APP_ORIGIN}/results/${slug}/?d=${encodeAnswers(answers)}`;
   box(d, M, y, CW, 20, 3, C.band);
   text(d, 'Come back to your live results any time', M + 6, y + 4, { size: 10, bold: true, color: C.white, maxW: CW - 80 });
-  text(d, 'Opens the interactive version with the score breakdown for every shoe.', M + 6, y + 10.5, { size: 7.8, color: [190, 196, 208] as RGB, maxW: CW - 80, maxLines: 2 });
+  text(d, 'Opens the interactive version. The link never holds your health answers.', M + 6, y + 10.5, { size: 7.8, color: [190, 196, 208] as RGB, maxW: CW - 80, maxLines: 2 });
   button(d, M + CW - 66, y + 5.5, 60, 9, 'OPEN MY LIVE RESULTS', liveUrl, 'primary');
   y += 26;
 
@@ -1386,7 +1358,7 @@ export async function buildResultsPDF(
 export function reportFileName(data: PDFData): string {
   const best = data.topShoes?.[0] ?? data.rotation.primary;
   const model = best ? nameOf(best.shoe).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') : 'Personal';
-  return 'RunMatch-' + model + '-Shoe-Guide.pdf';
+  return 'Shoe-Finder-' + model + '-Shoe-Guide.pdf';
 }
 
 export async function generateResultsPDF(data: PDFData): Promise<{ open: () => void; fileName: string }> {
@@ -1413,54 +1385,3 @@ export async function generateResultsPDF(data: PDFData): Promise<{ open: () => v
   };
 }
 
-// ---------------------------------------------------------------------------
-// Radar chart (runner profile)
-// ---------------------------------------------------------------------------
-
-function drawRadar(d: Doc, cx: number, cy: number, radius: number, data: { axis: string; value: number }[]) {
-  const n = data.length;
-  if (n < 3) return;
-  const step = (2 * Math.PI) / n;
-  const start = -Math.PI / 2;
-  const at = (i: number, r: number): [number, number] => [cx + r * Math.cos(start + i * step), cy + r * Math.sin(start + i * step)];
-
-  for (let ring = 1; ring <= 5; ring++) {
-    const r = (radius * ring) / 5;
-    stroke(d, C.line, 0.2);
-    for (let i = 0; i < n; i++) {
-      const a = at(i, r);
-      const b = at((i + 1) % n, r);
-      d.line(a[0], a[1], b[0], b[1]);
-    }
-  }
-  for (let i = 0; i < n; i++) {
-    const p = at(i, radius);
-    stroke(d, C.line, 0.2);
-    d.line(cx, cy, p[0], p[1]);
-  }
-  const pts = data.map((v, i) => at(i, (radius * v.value) / 10));
-  // soft fill: triangles from the centre
-  fill(d, [248, 214, 215] as RGB);
-  for (let i = 0; i < n; i++) {
-    const a = pts[i];
-    const b = pts[(i + 1) % n];
-    d.triangle(cx, cy, a[0], a[1], b[0], b[1], 'F');
-  }
-  stroke(d, C.red, 0.8);
-  for (let i = 0; i < n; i++) {
-    const a = pts[i];
-    const b = pts[(i + 1) % n];
-    d.line(a[0], a[1], b[0], b[1]);
-  }
-  pts.forEach((p) => {
-    fill(d, C.red);
-    d.circle(p[0], p[1], 1.1, 'F');
-  });
-  data.forEach((v, i) => {
-    const [lx, ly] = at(i, radius + 6);
-    const cos = Math.cos(start + i * step);
-    const align = Math.abs(cos) < 0.3 ? 'center' : cos > 0 ? 'left' : 'right';
-    setFont(d, { size: 7.4, bold: true, color: C.ink });
-    d.text(pdfSafe(v.axis), lx, ly + 1, { align });
-  });
-}

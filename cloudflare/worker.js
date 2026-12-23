@@ -319,10 +319,28 @@ export function safeShoeName(v) {
   return SHOE_NAME_RE.test(s) ? s : "";
 }
 
+/**
+ * Older pages put health answers in the `?d=` part of the link. Remove them before the link goes into an email.
+ * If the payload cannot be read, drop it: the page then shows the general result for that address.
+ */
+export function stripHealth(path) {
+  const m = path.match(/^([^?]*)\?d=([^&]+)$/);
+  if (!m) return path;
+  try {
+    const answers = JSON.parse(atob(decodeURIComponent(m[2])));
+    if (!answers || typeof answers !== "object") return m[1];
+    if (!("injuries" in answers)) return path;
+    delete answers.injuries;
+    return m[1] + "?d=" + encodeURIComponent(btoa(JSON.stringify(answers)));
+  } catch {
+    return m[1];
+  }
+}
+
 /** Checks the optional `report` part of a sign-up. Returns null when absent or unusable. */
 export function buildReport(raw) {
   if (!raw || typeof raw !== "object") return null;
-  const path = typeof raw.path === "string" ? raw.path.trim() : "";
+  const path = stripHealth(typeof raw.path === "string" ? raw.path.trim() : "");
   if (!RESULT_PATH_RE.test(path)) return null;
   const resultUrl = PUBLIC_BASE + path;
   const pdfUrl = resultUrl + (path.includes("?") ? "&" : "?") + "pdf=1";
@@ -346,7 +364,7 @@ export async function sendEmail(apiKey, c, { subject, html, text }, tag) {
       method: "POST",
       headers: { "api-key": apiKey, "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({
-        sender: { name: "GearUpToFit · RunMatch AI", email: "info@gearuptofit.com" },
+        sender: { name: "GearUpToFit · Shoe Finder", email: "info@gearuptofit.com" },
         to: [{ email: c.email, name: c.firstName || undefined }],
         subject,
         htmlContent: html,
@@ -374,7 +392,6 @@ export function buildContact(body, nowIso) {
   const shoeCategory = SHOE_CATEGORIES.has(body.shoeCategory) ? body.shoeCategory : "";
   const mileage = Number(body.weeklyMileage);
   const weeklyMileage = body.weeklyMileage != null && Number.isFinite(mileage) && mileage >= 0 && mileage <= 1000 ? Math.round(mileage) : null;
-  const injuries = Array.isArray(body.injuries) ? body.injuries.slice(0, 20).map((s) => clip(s, 60)).filter(Boolean) : [];
   const utm = body.utm && typeof body.utm === "object" ? body.utm : {};
   return {
     email,
@@ -391,7 +408,6 @@ export function buildContact(body, nowIso) {
       SHOE_CATEGORY: shoeCategory,
       PRIMARY_SHOE: clip(body.primaryShoe, 200),
       WEEKLY_MILEAGE: weeklyMileage,
-      INJURY_HISTORY: injuries.join(", ").slice(0, 500),
       UTM_SOURCE: clip(utm.source, 100),
       UTM_MEDIUM: clip(utm.medium, 100),
       UTM_CAMPAIGN: clip(utm.campaign, 100),

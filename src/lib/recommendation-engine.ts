@@ -1,9 +1,18 @@
-import { QuizAnswers } from './quiz-data';
+/**
+ * The words around the answer. Everything here is derived from the shoe that is actually recommended, so the text can
+ * never describe one kind of shoe (for example "10–12 mm drop") while the page shows another.
+ */
+import { DROP_STATEMENT } from './evidence';
+import type { QuizAnswers } from './quiz-data';
+import { hasReportedInjury, needsWideShoe } from './safety';
+import type { Shoe } from './shoe-database';
+import { buildShortlist, tieSentence } from './shortlist';
 
 export interface ShoeRecommendation {
   shoeProfile: {
     category: string;
     cushioning: string;
+    /** The real drop of the first shoe, with the span of the shortlist. */
     dropRange: string;
     supportType: string;
     summary: string;
@@ -15,115 +24,100 @@ export interface ShoeRecommendation {
   slug: string;
 }
 
+const KIND: Record<Shoe['category'], string> = {
+  daily: 'everyday trainer',
+  'max-cushion': 'very cushioned trainer',
+  stability: 'everyday trainer with side support',
+  speed: 'light, quick shoe',
+  race: 'race shoe',
+  trail: 'trail shoe',
+  hybrid: 'road-to-trail shoe',
+};
+export const kindOf = (shoe: Shoe): string => KIND[shoe.category];
+
+/** Our 1–10 cushioning scale in words. */
+export const cushionWord = (c: number): string => (c >= 9 ? 'Very soft' : c === 8 ? 'Soft' : c >= 6 ? 'Medium' : 'Firm');
+
+const USE: Record<string, string> = {
+  walk: 'walking', easy: 'easy running', moderate: 'everyday training', tempo: 'fast sessions', race: 'racing',
+};
+const SURFACE: Record<string, string> = { road: 'on roads', trail: 'on trails', track: 'on the track', mixed: 'on roads and easy trails' };
+
+export const useSentence = (a: QuizAnswers): string => `${USE[a.paceGoal] ?? 'running'} ${SURFACE[a.terrain] ?? ''}`.trim();
+
+function trainingTips(a: QuizAnswers): string[] {
+  const tips: string[] = [];
+  if (a.paceGoal === 'walk') {
+    tips.push('Add time before speed: a few minutes more per walk each week is plenty.');
+    tips.push('If you want to start running later, begin with one-minute jogs inside a walk.');
+    return tips;
+  }
+  if (hasReportedInjury(a)) {
+    tips.push('Ask the person who treats you when and how much you can run. Start with short, easy runs on flat ground and a rest day between them.');
+    tips.push('Change one thing at a time: new shoes, more distance or more speed, never all three in the same week.');
+    tips.push('Stop and get advice if pain returns, changes how you run or is still there the next morning.');
+    return tips;
+  }
+  if (a.weeklyMileage < 20) {
+    tips.push('Keep most runs easy enough to talk in full sentences, and leave a day between runs at first.');
+    tips.push('Walk breaks are fine. Add a little distance only when the last week felt comfortable.');
+  } else {
+    tips.push('Keep most of your running easy. One faster session a week is enough for many runners; add a second only if you recover well.');
+  }
+  if (a.distance === 'marathon' || a.distance === 'ultra') tips.push('Build the long run slowly, take an easier week every few weeks, and test race food and race shoes in training first.');
+  else if (a.distance === 'half-marathon') tips.push('Build the long run slowly over two to three months, with an easier week every few weeks.');
+  if (a.terrain === 'trail') tips.push('On trails, run by effort and time, not pace. Practice on ground like your event.');
+  return tips;
+}
+
+/** "an 8 mm", "a 10 mm" */
+const mm = (n: number) => `${/^(8|11|18)/.test(String(n)) ? 'an' : 'a'} ${n} mm`;
+
 export function generateRecommendation(answers: QuizAnswers): ShoeRecommendation {
-  const { footType, pronation, weeklyMileage, distance, terrain, paceGoal, injuries, brand, budget } = answers;
+  const list = buildShortlist(answers);
+  const first = list.picks[0]?.scored.shoe;
+  const drops = list.picks.map((p) => p.scored.shoe.dropMM);
+  const lo = Math.min(...drops);
+  const hi = Math.max(...drops);
+  const dropRange = !first ? '' : lo === hi ? `${first.dropMM} mm` : `${first.dropMM} mm (all picks: ${lo}–${hi} mm)`;
+  const supportType = first?.category === 'stability' || (first && !first.pronation.includes('neutral')) ? 'Side support' : 'Neutral';
+  const wide = needsWideShoe(answers);
 
-  let supportType = 'Neutral';
-  if (pronation === 'overpronation' || footType === 'flat') {
-    supportType = injuries.includes('knee-pain') || injuries.includes('shin-splints') ? 'Motion Control' : 'Stability';
-  } else if (pronation === 'underpronation' || footType === 'high-arch') {
-    supportType = 'Neutral with Cushion';
+  const summary = first
+    ? `The ${first.brand} ${first.model} is ${/^[aeiou]/i.test(kindOf(first)) ? 'an' : 'a'} ${kindOf(first)} with ${cushionWord(first.cushioning).toLowerCase()} cushioning (${first.cushioning}/10 on our scale) and ${mm(first.dropMM)} heel drop.${wide && first.widthOptions ? ' It also comes in wide sizes.' : ''} A sensible place to start for ${useSentence(answers)}.`
+    : '';
+
+  const why: string[] = [];
+  if (first) {
+    why.push(`You told us you want shoes for ${useSentence(answers)}, so we looked at shoes made for that first.`);
+    if (answers.feel && answers.feel !== 'unsure') why.push(`You like a ${answers.feel === 'balanced' ? 'middle-of-the-road' : answers.feel} feel, and this pair is ${first.cushioning}/10 on our cushioning scale.`);
+    else why.push(`You were not sure how soft you like them, so that did not decide anything.${list.picks.some((p) => p.role === 'softer' || p.role === 'firmer') ? ' The other picks let you compare.' : ''}`);
+    if (wide) why.push(first.widthOptions ? 'You need room for your toes, and this model is listed in wide sizes.' : 'You need room for your toes, but we list no wide size for this model. Check it before you buy.');
+    if (list.keep) why.push(list.keep.successor ? `You like your ${list.keep.current.brand} ${list.keep.current.model}, and this is the version that replaced it. New versions can feel different, so try it on first.` : 'You already like this shoe. That is the strongest hint we have.');
+    const tie = tieSentence(list);
+    if (tie) why.push(tie);
   }
-
-  let cushioning = 'Moderate';
-  if (distance === 'marathon' || distance === 'ultra' || weeklyMileage > 60) {
-    cushioning = 'Maximum';
-  } else if (distance === '5k' || paceGoal === 'race') {
-    cushioning = 'Light to Moderate';
-  }
-  if (injuries.includes('plantar-fasciitis') || injuries.includes('knee-pain')) {
-    cushioning = 'Maximum';
-  }
-
-  let dropRange = '8–10mm';
-  if (terrain === 'trail') dropRange = '4–6mm';
-  if (paceGoal === 'race' && (distance === '5k' || distance === '10k')) dropRange = '6–8mm';
-  if (injuries.includes('achilles')) dropRange = '10–12mm';
-  if (injuries.includes('plantar-fasciitis')) dropRange = '8–12mm';
-
-  let category = 'Daily Trainer';
-  if (terrain === 'trail') category = 'Trail Runner';
-  else if (paceGoal === 'race' || paceGoal === 'tempo') category = distance === '5k' || distance === '10k' ? 'Racing Flat / Speed Trainer' : 'Performance Trainer';
-  else if (distance === 'marathon' || distance === 'ultra') category = 'Long-Distance Cushioned Trainer';
-  else if (weeklyMileage < 20) category = 'Versatile Daily Trainer';
-
-  // A reported injury means a comfort-first profile, never a racing flat (kept in step with the
-  // scoring engine, which down-ranks race and speed shoes in that case).
-  if (injuries.length > 0 && !injuries.includes('none')) {
-    if (category === 'Racing Flat / Speed Trainer' || category === 'Performance Trainer') category = 'Cushioned Daily Trainer';
-    if (cushioning === 'Light to Moderate') cushioning = 'Moderate';
-  }
-
-  if (footType === 'wide') category += ' (Wide Fit)';
-
-  const summary = `A ${cushioning.toLowerCase()}-cushioned ${supportType.toLowerCase()} ${category.toLowerCase()} with a ${dropRange} heel-to-toe drop, optimized for ${terrain === 'trail' ? 'technical terrain' : terrain === 'track' ? 'track sessions' : 'road running'}.`;
-
-  const categoryReasons: string[] = [];
-  if (supportType !== 'Neutral') categoryReasons.push(`Runners with ${pronation === 'overpronation' ? 'overpronation' : 'this foot type'} often prefer ${supportType.toLowerCase()} shoes for a steadier, more comfortable feel (research on whether support lowers injury risk is mixed).`);
-  if (cushioning === 'Maximum') categoryReasons.push(`Higher weekly mileage and ${distance.replace('-', ' ')} distance favor generous cushioning for comfort over long runs.`);
-  if (terrain === 'trail') categoryReasons.push('Trail-specific outsoles provide the grip and protection you need on uneven surfaces.');
-  if (paceGoal === 'race') categoryReasons.push('A lighter, more responsive build helps you hit goal pace on race day.');
-  categoryReasons.push(`This category balances durability and performance for runners logging ${weeklyMileage} km/week.`);
 
   const rotation: ShoeRecommendation['rotation'] = [
-    { purpose: 'Daily Training', shoeType: `${supportType} ${category}`, description: `Your go-to shoe for ${Math.round(weeklyMileage * 0.6)} km/week of easy and moderate runs.` },
+    { purpose: answers.paceGoal === 'walk' ? 'Walking' : 'Most days', shoeType: first ? kindOf(first) : 'everyday trainer', description: 'The pair you reach for most.' },
   ];
-  if (weeklyMileage > 30 || paceGoal === 'tempo' || paceGoal === 'race') {
-    rotation.push({ purpose: 'Speed Work', shoeType: terrain === 'trail' ? 'Lightweight Trail Racer' : 'Lightweight Tempo Trainer', description: 'A lighter, more responsive shoe for intervals, tempo runs, and race-day efforts.' });
-  }
-  if (weeklyMileage > 40 || distance === 'marathon' || distance === 'ultra' || distance === 'half-marathon') {
-    rotation.push({ purpose: 'Long Run', shoeType: 'Max-Cushioned Long-Run Shoe', description: 'Extra cushioning and support for your weekly long run to keep legs fresh.' });
-  }
-  if (terrain === 'mixed') {
-    rotation.push({ purpose: 'Trail Days', shoeType: 'Trail Runner', description: 'Aggressive tread and rock plates for off-road sessions.' });
-  }
-
-  const training: string[] = [];
-  if (distance === '5k') {
-    training.push('Focus on speed intervals (400m–1km repeats) twice per week.');
-    training.push('Build a base of 3–4 easy runs per week before adding intensity.');
-  } else if (distance === '10k') {
-    training.push('Include one tempo run (20–30 min at threshold pace) per week.');
-    training.push('Add strides after easy runs to build leg turnover.');
-  } else if (distance === 'half-marathon') {
-    training.push('Build your long run gradually to 18–20 km over 8–10 weeks.');
-    training.push('Practice race-pace segments during long runs.');
-  } else if (distance === 'marathon') {
-    training.push('Follow a 16–20 week progressive plan with peak long run of 32–35 km.');
-    training.push('Prioritize fueling strategy during long runs over 90 minutes.');
-  } else if (distance === 'ultra') {
-    training.push('Back-to-back long runs on weekends simulate race-day fatigue.');
-    training.push('Train on similar terrain and elevation to your target event.');
-  } else {
-    training.push('Vary your distances throughout the week to build all-around fitness.');
-  }
-  if (injuries.length > 0 && !injuries.includes('none')) {
-    training.push('Consider hip and core strength work once a professional has cleared you to train, and ask them what suits your history.');
-    training.push('Add dynamic warm-ups and post-run stretching to your routine.');
-  }
-  if (paceGoal === 'easy') {
-    training.push('Keep 80% of your runs at conversational pace to build aerobic base.');
-  }
-
-  const whyParts = [
-    `Based on your ${footType === 'wide' ? 'wide' : footType} foot type and ${pronation} pronation pattern, ${supportType.toLowerCase()} shoes are a sensible starting point for balancing guidance and natural movement.`,
-    `At ${weeklyMileage} km/week targeting ${distance.replace('-', ' ')} on ${terrain} surfaces, ${cushioning.toLowerCase()} cushioning keeps long weeks comfortable while staying responsive.`,
-  ];
-  if (injuries.length > 0 && !injuries.includes('none')) {
-    const injuryNames = injuries.filter(i => i !== 'none').map(i => i.replace(/-/g, ' ')).join(', ');
-    whyParts.push(`Because you mentioned ${injuryNames}, we leaned toward conservative, well-cushioned shoes (a ${dropRange} drop is a common starting point) and away from race-day plated shoes. Shoes cannot treat an injury, so if you have current pain please see a qualified professional first.`);
-  }
-  if (brand.length > 0) {
-    const brandNames = brand.map(b => b.charAt(0).toUpperCase() + b.slice(1)).join(', ');
-    whyParts.push(`${brandNames} offer${brand.length === 1 ? 's' : ''} excellent options in this category, so you can stay with brand${brand.length > 1 ? 's' : ''} you trust.`);
-  }
+  if (answers.paceGoal !== 'walk' && !hasReportedInjury(answers) && (answers.weeklyMileage > 30 || answers.paceGoal === 'tempo' || answers.paceGoal === 'race'))
+    rotation.push({ purpose: 'Fast days', shoeType: answers.terrain === 'trail' ? 'lighter trail shoe' : 'light, quick shoe', description: 'For intervals, tempo runs and races.' });
+  if (answers.paceGoal !== 'walk' && (answers.weeklyMileage > 40 || ['half-marathon', 'marathon', 'ultra'].includes(answers.distance)))
+    rotation.push({ purpose: 'Long run', shoeType: 'softer trainer', description: 'More foam for your longest, easiest run.' });
 
   return {
-    shoeProfile: { category, cushioning, dropRange, supportType, summary },
-    categoryExplanation: categoryReasons.join(' '),
+    shoeProfile: {
+      category: first ? kindOf(first).replace(/^./, (c) => c.toUpperCase()) + (wide && first.widthOptions ? ', wide sizes' : '') : '',
+      cushioning: first ? `${cushionWord(first.cushioning)} (${first.cushioning}/10)` : '',
+      dropRange,
+      supportType,
+      summary,
+    },
+    categoryExplanation: `${first ? `The first pick has ${mm(first.dropMM)} heel drop. ` : ''}${DROP_STATEMENT}`,
     rotation,
-    trainingEmphasis: training,
-    whyItWorks: whyParts.join(' '),
+    trainingEmphasis: trainingTips(answers),
+    whyItWorks: why.join(' '),
     slug: '',
   };
 }

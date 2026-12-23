@@ -57,12 +57,6 @@ export function getRecommendedArticles(answers: QuizAnswers): ArticleLink[] {
   }
 
   // Injury-based
-  if (answers.injuries.includes('plantar-fasciitis')) {
-    articles.push({ url: 'https://gearuptofit.com/review/best-running-shoes-for-plantar-fasciitis/', title: 'Best Running Shoes for Plantar Fasciitis', category: 'Injury', icon: '🦶' });
-  }
-  if (answers.injuries.includes('achilles')) {
-    articles.push({ url: 'https://gearuptofit.com/running/the-best-running-sneakers-for-achilles-tendonitis/', title: 'Best Shoes for Achilles Tendinitis', category: 'Injury', icon: '⚡' });
-  }
   if (answers.injuries.length > 0 && !answers.injuries.includes('none')) {
     articles.push(
       { url: 'https://gearuptofit.com/running/running-biomechanics-and-injury-prevention/', title: 'Running Biomechanics & Injury Prevention', category: 'Injury', icon: '🛡️' },
@@ -107,12 +101,8 @@ export function getInjuryArticles(injuries: string[]): ArticleLink[] {
   if (injuries.includes('none') || injuries.length === 0) return [];
   const articles: ArticleLink[] = [];
 
-  if (injuries.includes('plantar-fasciitis')) {
-    articles.push({ url: 'https://gearuptofit.com/review/best-running-shoes-for-plantar-fasciitis/', title: 'Best Running Shoes for Plantar Fasciitis', category: 'Injury', icon: '🦶' });
-  }
-  if (injuries.includes('achilles')) {
-    articles.push({ url: 'https://gearuptofit.com/running/the-best-running-sneakers-for-achilles-tendonitis/', title: 'Best Shoes for Achilles Tendinitis', category: 'Injury', icon: '⚡' });
-  }
+  // The same links for everyone who reports something: a link to one condition would be a health answer in a URL, and
+  // "best shoes for <injury>" promises what no shoe is shown to do.
   articles.push(
     { url: 'https://gearuptofit.com/running/running-biomechanics-and-injury-prevention/', title: 'Biomechanics & Injury Prevention', category: 'Science', icon: '🔬' },
     { url: 'https://gearuptofit.com/running/common-foot-problems-for-runners/', title: 'Common Foot Problems for Runners', category: 'Health', icon: '🏥' },

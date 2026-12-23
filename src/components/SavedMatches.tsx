@@ -33,7 +33,7 @@ const SavedMatches = () => {
         <div className="flex items-center gap-2 mb-4">
           <Clock className="w-4 h-4 text-primary" />
           <h2 className="text-lg md:text-xl font-display font-bold uppercase tracking-wider">
-            Pick up where you left off
+            Your last results
           </h2>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -49,7 +49,7 @@ const SavedMatches = () => {
                   removeMatch(m.slug);
                 }}
                 aria-label={`Remove ${m.label}`}
-                className="absolute top-2 right-2 w-6 h-6 rounded-full bg-background/60 border border-border/60 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-primary/40 opacity-0 group-hover:opacity-100 transition"
+                className="absolute top-1.5 right-1.5 w-9 h-9 rounded-full bg-background/60 border border-border/60 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-primary/40 transition"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -62,9 +62,6 @@ const SavedMatches = () => {
                   <span className="text-xs uppercase tracking-wider text-muted-foreground">
                     {new Date(m.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                   </span>
-                  {typeof m.matchPercent === 'number' && (
-                    <span className="text-xs font-bold text-primary">{m.matchPercent}% match</span>
-                  )}
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">

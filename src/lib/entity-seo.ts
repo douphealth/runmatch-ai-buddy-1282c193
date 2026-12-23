@@ -198,14 +198,14 @@ export function shoeSeo(shoe: Shoe, useCase: string): PageSeo {
   const canonical = appUrl(`shoes/${shoe.id}`);
   const indexable = isShoeIndexable(shoe);
   const brandDef = BRANDS.find((b) => b.name.toLowerCase() === shoe.brand.toLowerCase());
-  const title = `${shoe.brand} ${shoe.model} Specs & Who It Suits (${shoe.year}) | RunMatch AI`;
+  const title = `${shoe.brand} ${shoe.model} Specs & Who It Suits (${shoe.year}) | Shoe Finder`;
   const description = `${shoe.brand} ${shoe.model} (${shoe.year}): ${useCase}. ${shoe.weightGrams} g, ${shoe.dropMM} mm drop, ${shoe.cushioning}/10 cushioning, plus who should skip it.`;
   const crumbs = [{ name: TOOL_NAME, url: appUrl() }];
   if (brandDef) crumbs.push({ name: `${brandDef.name} running shoes`, url: appUrl(`best-running-shoes/brand/${brandDef.slug}`) });
   crumbs.push({ name: `${shoe.brand} ${shoe.model}`, url: canonical });
   const ogImage = shoeOgImage(shoe);
   return {
-    title: title.length <= 65 ? title : `${shoe.brand} ${shoe.model} Specs (${shoe.year}) | RunMatch AI`,
+    title: title.length <= 65 ? title : `${shoe.brand} ${shoe.model} Specs (${shoe.year}) | Shoe Finder`,
     description: description.length <= 160 ? description : `${description.slice(0, 157).replace(/\s+\S*$/, '')}…`,
     canonical,
     robots: robotsFor(indexable),

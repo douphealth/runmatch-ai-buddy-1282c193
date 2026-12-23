@@ -21,7 +21,6 @@ export interface SubscribeBody {
   shoeCategory?: string;
   primaryShoe?: string;
   weeklyMileage?: number;
-  injuries?: string[];
   utm?: UTM;
   report?: ReportPayload;
 }

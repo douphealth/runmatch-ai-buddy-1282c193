@@ -13,7 +13,8 @@
 
 import { QuizAnswers } from './quiz-data';
 import { generateRecommendation } from './recommendation-engine';
-import { scoreShoes, buildRotation, type ScoredShoe } from './scoring-engine';
+import { fitWord } from './scoring-engine';
+import { buildRotation, buildShortlist, tieSentence, whatIfs, type ShortlistPick } from './shortlist';
 import { getDynamicFAQs } from './dynamic-faqs';
 import { generateResultH1 } from './seo';
 import { getFitPriorities } from './fit-priorities';
@@ -105,7 +106,7 @@ const main = (inner: string) => `<main id="main-content" style="${MAIN_STYLE}">$
 const crumbs = (items: { name: string; href?: string }[]) =>
   `<nav aria-label="Breadcrumb">${items.map((i) => (i.href ? `<a href="${e(i.href)}">${e(i.name)}</a>` : e(i.name))).join(' › ')}</nav>`;
 
-const homeCrumbs = [{ name: BRAND_NAME, href: `${SITE_ORIGIN}/` }, { name: `${TOOL_NAME} Shoe Finder`, href: appUrl() }];
+const homeCrumbs = [{ name: BRAND_NAME, href: `${SITE_ORIGIN}/` }, { name: TOOL_NAME, href: appUrl() }];
 
 const DISCLOSURE = `<h2>Affiliate disclosure</h2>
     <p>As an Amazon Associate, ${e(BRAND_NAME)} earns from qualifying purchases. Some links on this page are affiliate links and are marked as sponsored. They cost you nothing extra. Rankings come from the scoring engine and are not influenced by commission. See the <a href="${e(EDITORIAL.links.affiliateDisclosure)}">affiliate disclosure</a> and the <a href="${appUrl('methodology')}">methodology</a>.</p>`;
@@ -116,7 +117,7 @@ const MEDICAL = `<h2>Not medical advice</h2>
 const faqsHtml = (faqs: { question: string; answer: string }[]) =>
   faqs.map((f) => `\n    <section>\n      <h3>${e(f.question)}</h3>\n      <p>${e(f.answer)}</p>\n    </section>`).join('');
 
-const quizCta = (text = 'Take the free quiz (9 questions · ~60 seconds) for a personalised result') =>
+const quizCta = (text = 'Take the free quiz (10 questions · about a minute) for your own result') =>
   `<p><a href="${appUrl()}"><strong>${e(text)}</strong></a></p>`;
 
 function amazonLink(shoe: Shoe): string {
@@ -150,22 +151,22 @@ function renderBlock(b: Block): string {
 // Result pages  (/results/{slug}/)
 // ---------------------------------------------------------------------------
 
-function renderTopShoes(shoes: ScoredShoe[]): string {
-  if (shoes.length === 0) return '<p>No shoes matched.</p>';
-  const rows = shoes
+function renderTopShoes(picks: ShortlistPick[]): string {
+  if (picks.length === 0) return '<p>No shoes matched.</p>';
+  const rows = picks
     .map(
-      (s, i) => `
+      ({ scored: s, label, difference, chooseIf }, i) => `
       <tr>
         <td>${i + 1}. ${shoeLink(s.shoe)}${amazonLink(s.shoe) && i < 3 ? amazonLink(s.shoe) : ''}</td>
-        <td>${e(s.matchPercent)}%</td>
+        <td>${e(label)}${i ? '' : ` (${e(fitWord(s).toLowerCase())})`}</td>
         <td>${e(specLine(s.shoe))}</td>
-        <td>${e(s.reasons.slice(0, 3).join('; ') || s.shoe.highlights.join('; '))}</td>
+        <td>${e(i ? `${difference}. Choose it if ${chooseIf}.` : s.reasons.slice(0, 3).join('; '))}</td>
         <td>${e(s.watchOuts.slice(0, 2).join(' ') || 'Nothing notable in the specs we track.')}</td>
       </tr>`,
     )
     .join('');
   return `<table>
-      <thead><tr><th>Shoe</th><th>Match</th><th>Specs</th><th>Why it fits</th><th>Watch out for</th></tr></thead>
+      <thead><tr><th>Shoe</th><th>Role</th><th>Specs</th><th>Why, and when to choose it</th><th>Watch out for</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
 }
@@ -173,10 +174,10 @@ function renderTopShoes(shoes: ScoredShoe[]): string {
 function renderRotation(rotation: ReturnType<typeof buildRotation>): string {
   const items: string[] = [];
   if (rotation.primary) {
-    items.push(`<li><strong>Daily trainer: ${shoeLink(rotation.primary.shoe)}.</strong> Your go-to for easy and moderate runs.</li>`);
+    items.push(`<li><strong>Daily trainer: ${shoeLink(rotation.primary.shoe)}.</strong> For most days.</li>`);
   }
   if (rotation.speed) {
-    items.push(`<li><strong>Speed work: ${shoeLink(rotation.speed.shoe)}.</strong> Lighter and more responsive for intervals and tempo runs.</li>`);
+    items.push(`<li><strong>Speed work: ${shoeLink(rotation.speed.shoe)}.</strong> A lighter pair for intervals and tempo runs.</li>`);
   }
   if (rotation.longRun) {
     items.push(`<li><strong>Long run: ${shoeLink(rotation.longRun.shoe)}.</strong> Extra cushioning for your longest efforts.</li>`);
@@ -188,33 +189,39 @@ export function buildPrerenderedPage(slug: string, answers: QuizAnswers): Preren
   const seo = resultSeo(slug, answers);
   const recommendation = generateRecommendation(answers);
   const rotation = buildRotation(answers);
-  const topShoes = scoreShoes(answers).slice(0, 5);
+  const list = buildShortlist(answers);
+  const topShoes = list.picks;
+  const changes = whatIfs(answers);
   const faqs = getDynamicFAQs(answers);
   const safety = getSafetyNotice(answers);
   const articles = getRecommendedArticles(answers);
-  const primary = topShoes[0];
+  const primary = topShoes[0]?.scored;
   const h1 = generateResultH1(answers);
 
   const body = main(`
     ${crumbs([...homeCrumbs, { name: 'Result' }])}
     <h1>${e(h1)}</h1>
     <p>${e(recommendation.shoeProfile.summary)}</p>
-    <p>${e(ROTATION_STATEMENT.split('.')[0])}.</p>
+    <p>${e(tieSentence(list))}</p>
     ${quizCta()}
     ${safety ? `<h2>${e(safety.title)}</h2><p>${e(safety.summary)}</p>` : ''}
 
-    <h2>Top 5 matches for this profile</h2>
+    <h2>Where to start, and four different options</h2>
     ${renderTopShoes(topShoes)}
-    <p>Match percentages show how well each shoe fits these answers, not how good the shoe is. Specs are for a men's sample size; prices shown are launch MSRP tiers, not live prices. Shoe data last reviewed ${e(SHOE_DATABASE_LAST_UPDATED_LABEL)}.</p>
+    <p>Specs are for a men's sample size and compiled by us, so confirm them on the brand site. Prices are launch prices (MSRP), not live prices. Shoe data last reviewed ${e(SHOE_DATABASE_LAST_UPDATED_LABEL)}.</p>
 
-    <h2>Suggested rotation</h2>
+    <h2>What would change this answer</h2>
+    <ul>${changes.map((c) => `<li>${e(c.text)}: ${c.shoe ? `we would start with the ${shoeLink(c.shoe)}` : 'the first pick stays the same'}.</li>`).join('')}</ul>
+
+    <h2>If you want more than one pair</h2>
     ${renderRotation(rotation)}
 
-    <h2>Why this profile fits</h2>
+    <h2>Why we start there</h2>
     <p>${e(recommendation.whyItWorks)}</p>
     <p>${e(recommendation.categoryExplanation)}</p>
 
-    <h2>What to check when you try them on</h2>
+    <h2>Try them on, jog in them, trust comfort</h2>
+    <p>Take the socks you run in. Try the first pick and one that is different. Jog a few minutes in each. Keep the pair you stop noticing, even if it is not our first pick.</p>
     <dl>${getFitPriorities(answers)
       .map((f) => `<dt>${e(f.label)}</dt><dd>${e(f.detail)}</dd>`)
       .join('')}</dl>
@@ -227,7 +234,7 @@ export function buildPrerenderedPage(slug: string, answers: QuizAnswers): Preren
     }
 
     <h2>How the scoring works</h2>
-    <p>Every shoe is scored on nine weighted factors. The same answers always give the same ranking. Read the full <a href="${appUrl('methodology')}">methodology, weights and sources</a>.</p>
+    <p>Every shoe is scored on nine weighted factors. Terrain, use, feel and width count most; arch type hardly counts. The same answers always give the same result. Read the full <a href="${appUrl('methodology')}">methodology, weights and sources</a>.</p>
 
     <h2>Read next</h2>
     <ul>${articles.map((a) => `<li><a href="${e(a.url)}">${e(a.title)}</a></li>`).join('')}</ul>
@@ -260,26 +267,26 @@ export function buildLandingPage(): PrerenderedPage {
   const comparisons = getAllComparisons();
 
   const body = main(`
-    ${crumbs([{ name: BRAND_NAME, href: `${SITE_ORIGIN}/` }, { name: `${TOOL_NAME} Shoe Finder` }])}
+    ${crumbs([{ name: BRAND_NAME, href: `${SITE_ORIGIN}/` }, { name: TOOL_NAME }])}
     <h1>${e(LANDING_H1)}</h1>
-    <p>Answer a few questions about your running goal, weekly mileage, terrain, foot shape, cushioning preference, support needs, injury history and budget. RunMatch AI scores every shoe in its database against your answers and shows the reasons behind each pick, so you can compare neutral, stability, cushioned, trail and race-day shoes with less guesswork.</p>
+    <p>Answer a few questions about your running goal, weekly mileage, terrain, foot shape, the feel you like and your budget. The Shoe Finder gives you one clear place to start, says why, shows what would change the answer and offers a second option of a different kind.</p>
     ${quizCta('Start the free shoe finder quiz')}
 
     <h2>How the running shoe finder works</h2>
     <ol>
-      <li><strong>Answer nine short questions</strong> about foot shape, gait, weekly mileage, distance, terrain, pace, injury history, brand preference and budget. Optionally name a shoe you already know.</li>
-      <li><strong>Get a ranked shortlist</strong> with a match percentage and the factors behind each score.</li>
-      <li><strong>See what to watch out for</strong> with each shoe, plus a suggested 2–3 shoe rotation for daily, speed and long-run days.</li>
+      <li><strong>Answer ten short questions</strong> about terrain, use, weekly distance, race distance, feel, width, support, health, brands and budget. Optionally name a shoe you already know.</li>
+      <li><strong>Get one clear place to start</strong>, with plain reasons and an honest note when many shoes tie.</li>
+      <li><strong>See what to watch out for</strong> with each shoe, what would change the answer, and when a second pair makes sense.</li>
       <li><strong>Save, share or download</strong> your result as a link or PDF report.</li>
     </ol>
 
     <h2>What the tool considers</h2>
     <ul>
       <li><strong>Terrain:</strong> road, trail, track or mixed surfaces.</li>
-      <li><strong>Race distance and weekly mileage:</strong> cushioning and durability needs.</li>
-      <li><strong>Gait and foot shape:</strong> neutral or supportive shoes, flat feet, high arches, wide forefoot.</li>
-      <li><strong>Pain or injury history:</strong> switches to a cautious, comfort-first shortlist and points you to a professional.</li>
-      <li><strong>Budget and brand:</strong> used as tie-breakers, never guarantees.</li>
+      <li><strong>Use and feel:</strong> walking, easy runs, fast days or racing, and soft, firm or in between.</li>
+      <li><strong>Width:</strong> wide sizes when shoes pinch. Arch type hardly counts, because trials found little benefit from it.</li>
+      <li><strong>Pain and health:</strong> warning signs lead to a clinician, not to a shoe. These answers stay in your browser tab.</li>
+      <li><strong>Budget and brand:</strong> budget by launch price; brand only separates equal shoes.</li>
     </ul>
     <p>See the exact weights on the <a href="${appUrl('methodology')}">methodology page</a>.</p>
 
@@ -351,7 +358,7 @@ function renderShoeCards(shoes: Shoe[]): string {
         <h3>${shoeLink(s)}</h3>
         <p>${e(describeUseCase(s))}. ${e(specLine(s))}.</p>
         <p>${e(s.highlights.join(' · '))}</p>
-        ${getNewerVersion(s) ? `<p><em>Previous generation: a newer version is in our database.</em></p>` : ''}
+        ${getNewerVersion(s) ? `<p><em>Older model: a newer version is in our list.</em></p>` : ''}
         <p>${amazonLink(s).trim() || `<a href="${appUrl(`shoes/${s.id}`)}">View specs and who it suits</a>`}</p>
       </li>`,
     )
@@ -458,7 +465,7 @@ export function buildShoePage(shoe: Shoe): PrerenderedPage {
     ${crumbs([{ name: TOOL_NAME, href: appUrl() }, ...(brandDef ? [{ name: brandDef.name, href: appUrl(`best-running-shoes/brand/${brandDef.slug}`) }] : []), { name: shoe.model }])}
     <h1>${e(shoe.brand)} ${e(shoe.model)} (${shoe.year})</h1>
     <p>${e(useCase)}. ${e(shoe.highlights.join(' · '))}.</p>
-    ${newer ? `<p><strong>Previous generation:</strong> a newer version, the <a href="${appUrl(`shoes/${newer.id}`)}">${e(newer.brand)} ${e(newer.model)}</a>, is in our database.</p>` : ''}
+    ${newer ? `<p><strong>Older model:</strong> it has been replaced by the <a href="${appUrl(`shoes/${newer.id}`)}">${e(newer.brand)} ${e(newer.model)}</a>, so sizes may be hard to find.</p>` : ''}
     <h2>Specs</h2>
     <ul>
       <li>Weight: ${shoe.weightGrams} g (men's sample)</li>

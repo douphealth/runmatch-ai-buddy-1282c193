@@ -1,6 +1,6 @@
-import { lazy, Suspense, useState, useMemo } from 'react';
+import { lazy, Suspense, useState, useMemo, type RefObject } from 'react';
 import { motion } from 'framer-motion';
-import { QuizStep, QuizAnswers, popularBrands, quizSteps } from '@/lib/quiz-data';
+import { QuizStep, QuizAnswers, popularBrands } from '@/lib/quiz-data';
 import { Slider } from '@/components/ui/slider';
 import { Input } from '@/components/ui/input';
 import { Check, Search, X } from 'lucide-react';
@@ -16,7 +16,7 @@ const renderIcon = (name: string | undefined, isSelected: boolean) => {
   if (!Icon) return null;
   return (
     <span
-      className={`relative mb-2.5 inline-flex items-center justify-center w-11 h-11 md:w-12 md:h-12 rounded-xl transition-all duration-300 ${
+      className={`relative flex-shrink-0 inline-flex items-center justify-center w-11 h-11 md:w-12 md:h-12 rounded-xl transition-all duration-300 ${
         isSelected
           ? 'bg-gradient-to-br from-primary/25 to-primary/5 ring-1 ring-primary/40 shadow-[0_4px_16px_-4px_hsl(var(--primary)/0.4)]'
           : 'bg-gradient-to-br from-muted/40 to-muted/10 ring-1 ring-border/40 group-hover:ring-primary/30 group-hover:from-primary/10'
@@ -34,13 +34,15 @@ const renderIcon = (name: string | undefined, isSelected: boolean) => {
 
 interface QuizStepContentProps {
   step: QuizStep;
+  /** Focused when the question changes. */
+  headingRef?: RefObject<HTMLHeadingElement>;
   answers: QuizAnswers;
   setAnswer: (key: string, value: string | number | string[]) => void;
   handleMultiSelect: (stepId: string, value: string) => void;
   onAutoAdvance?: () => void;
 }
 
-const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAdvance }: QuizStepContentProps) => {
+const QuizStepContent = ({ step, headingRef, answers, setAnswer, handleMultiSelect, onAutoAdvance }: QuizStepContentProps) => {
   const [brandSearch, setBrandSearch] = useState('');
 
   const filteredBrands = useMemo(() => {
@@ -63,91 +65,28 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
     hidden: { opacity: 0 },
     show: {
       opacity: 1,
-      transition: { staggerChildren: 0.05, delayChildren: 0.1 },
+      transition: { staggerChildren: 0.02 },
     },
   };
 
   const itemVariants = {
-    hidden: { opacity: 0, y: 20, scale: 0.95 },
-    show: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring' as const, stiffness: 300, damping: 25 } },
+    hidden: { opacity: 0, y: 8 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.2 } },
   };
 
   return (
     <div>
-      {/* Step Image — premium editorial hero, mobile-first */}
       {step.image && (
-        <motion.div
-          initial={{ opacity: 0, y: -8, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mb-5 md:mb-7 -mx-4 sm:mx-0"
-        >
-          <div
-          className="
-              relative overflow-hidden
-              rounded-2xl sm:rounded-3xl
-              bg-gradient-to-br from-card/80 via-card/50 to-background/80
-              ring-1 ring-border/40
-              shadow-[0_20px_60px_-20px_hsl(var(--primary)/0.25)]
-              aspect-[3/2] sm:aspect-[16/9] md:aspect-[2/1]
-              max-h-[260px] sm:max-h-[320px] md:max-h-[360px] lg:max-h-[400px]
-              mx-2 sm:mx-0
-            "
-          >
-            {/* Ambient glow behind image */}
-            <div className="absolute -inset-8 bg-primary/10 blur-3xl opacity-40 pointer-events-none" />
-
-            {/* Image — object-contain preserves built-in labels & triptych composition */}
-            <motion.img
-              src={assetPath(step.image)}
-              alt={step.title}
-              initial={{ scale: 1.02 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-              className="relative w-full h-full object-cover object-center will-change-transform"
-              loading="eager"
-              decoding="async"
-            />
-
-            {/* Step badge — floats top-right, no gradient overlay so image labels stay legible */}
-            <div className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 z-10">
-              <motion.span
-                initial={{ opacity: 0, x: 8 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.3, duration: 0.4 }}
-                className="inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] md:text-xs font-bold uppercase tracking-[0.18em] sm:tracking-[0.2em] text-primary bg-background/85 backdrop-blur-md border border-primary/30 px-2.5 py-1 rounded-full shadow-lg shadow-background/30"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                Step {quizSteps.findIndex(s => s.id === step.id) + 1} / {quizSteps.length}
-              </motion.span>
-            </div>
-          </div>
-        </motion.div>
+        <div className="mb-4 md:mb-6 overflow-hidden rounded-2xl ring-1 ring-border/40" aria-hidden="true">
+          <img src={assetPath(step.image)} alt="" width={1200} height={400} decoding="async" className="h-24 w-full object-cover object-center sm:h-40 md:h-52" />
+        </div>
       )}
 
-      {/* Title */}
-      <div className="mb-6 md:mb-8">
-        <h2 className="text-2xl md:text-4xl font-bold uppercase tracking-tight mb-2 leading-tight">
+      <div className="mb-5 md:mb-7">
+        <h2 id="quiz-question" ref={headingRef} tabIndex={-1} className="text-2xl md:text-4xl font-bold uppercase tracking-tight mb-2 leading-tight outline-none">
           {step.title}
         </h2>
-        <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
-          {step.subtitle}
-        </p>
-        {step.optional && (
-          <span className="inline-flex items-center gap-1.5 mt-3 text-xs text-muted-foreground font-semibold uppercase tracking-wider bg-secondary/40 px-3 py-1.5 rounded-full">
-            Optional · skip anytime
-          </span>
-        )}
-        {(step.type === 'multi' || step.type === 'brand-multi') && (
-          <motion.span
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="inline-flex items-center gap-1.5 mt-3 text-xs text-primary font-semibold uppercase tracking-wider bg-primary/10 px-3 py-1.5 rounded-full"
-          >
-            <Check className="w-3 h-3" />
-            Select all that apply
-          </motion.span>
-        )}
+        <p className="text-sm md:text-base text-muted-foreground leading-relaxed">{step.subtitle}</p>
       </div>
 
       {/* Slider */}
@@ -155,18 +94,14 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
         <div className="space-y-6">
           <div className="text-center py-4">
             <div className="glass rounded-2xl inline-flex items-baseline gap-1 px-8 py-5">
-              <motion.span
-                key={answers.weeklyMileage}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="text-5xl md:text-7xl font-bold text-gradient tabular-nums"
-              >
-                {answers.weeklyMileage}
-              </motion.span>
+              <span className="text-5xl md:text-7xl font-bold text-gradient tabular-nums">
+                {answers.weeklyMileage}{answers.weeklyMileage === step.sliderConfig.max ? '+' : ''}
+              </span>
               <span className="text-lg md:text-2xl text-muted-foreground ml-2 font-light">
                 {step.sliderConfig.unit}/week
               </span>
             </div>
+            <p className="mt-2 text-sm text-muted-foreground">about {Math.round(answers.weeklyMileage / 1.609)} miles</p>
           </div>
           <div className="px-2">
             <Slider
@@ -176,6 +111,7 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
               step={step.sliderConfig.step}
               onValueChange={([v]) => setAnswer('weeklyMileage', v)}
               className="py-4"
+              aria-label="Distance per week in kilometers"
             />
           </div>
           {step.sliderConfig.labels && (
@@ -183,17 +119,19 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
               {step.sliderConfig.labels.map(l => <span key={l}>{l}</span>)}
             </div>
           )}
-          <div className="flex justify-center gap-2 mt-2">
+          <div className="flex flex-wrap justify-center gap-2 mt-2">
             {[
-              { label: 'Beginner', val: 15 },
-              { label: 'Intermediate', val: 40 },
-              { label: 'Advanced', val: 70 },
-              { label: 'Elite', val: 100 },
+              { label: 'Just starting', val: 0 },
+              { label: '15 km', val: 15 },
+              { label: '40 km', val: 40 },
+              { label: '70 km', val: 70 },
             ].map(preset => (
               <button
                 key={preset.label}
+                type="button"
+                aria-pressed={answers.weeklyMileage === preset.val}
                 onClick={() => setAnswer('weeklyMileage', preset.val)}
-                className={`text-[10px] md:text-xs px-3 py-1.5 rounded-full border transition-all ${
+                className={`text-xs md:text-sm px-4 min-h-11 rounded-full border transition-all ${
                   answers.weeklyMileage === preset.val
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-border/50 text-muted-foreground hover:border-muted-foreground/50'
@@ -223,10 +161,13 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
               value={brandSearch}
               onChange={(e) => setBrandSearch(e.target.value)}
               placeholder="Search brands..."
+              aria-label="Search brands"
               className="pl-11 h-12 md:h-14 text-base bg-card/50 border-border/50 rounded-xl focus:border-primary"
             />
             {brandSearch && (
               <button
+                type="button"
+                aria-label="Clear search"
                 onClick={() => setBrandSearch('')}
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
@@ -244,10 +185,12 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   exit={{ scale: 0 }}
+                  type="button"
+                  aria-label={`Remove ${popularBrands.find((p) => p.toLowerCase() === b) ?? b}`}
                   onClick={() => toggleBrand(b)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/20 text-primary text-xs font-semibold border border-primary/30"
                 >
-                  {b.charAt(0).toUpperCase() + b.slice(1)}
+                  {popularBrands.find((p) => p.toLowerCase() === b) ?? b}
                   <X className="w-3 h-3" />
                 </motion.button>
               ))}
@@ -258,6 +201,8 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
           <motion.button
             whileHover={{ scale: 1.01 }}
             whileTap={{ scale: 0.99 }}
+            type="button"
+            aria-pressed={selectedBrands.length === 0}
             onClick={() => setAnswer('brand', [])}
             className={`w-full p-4 rounded-xl border-2 text-left transition-all ${
               selectedBrands.length === 0
@@ -266,10 +211,9 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
             }`}
           >
             <div className="flex items-center gap-3">
-              <span className="text-xl">🌐</span>
-              <div>
-                <span className="font-semibold text-sm">No Preference</span>
-                <span className="block text-xs text-muted-foreground">We'll recommend based on fit, not brand</span>
+                            <div>
+                <span className="font-semibold text-sm">No preference</span>
+                <span className="block text-xs text-muted-foreground">We choose by fit, not by brand</span>
               </div>
               {selectedBrands.length === 0 && (
                 <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="ml-auto w-5 h-5 rounded-full bg-primary flex items-center justify-center">
@@ -282,7 +226,7 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
           {/* Popular brands grid */}
           <div>
             <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3 font-medium">
-              {brandSearch ? `Results for "${brandSearch}"` : 'Popular brands — select one or more'}
+              {brandSearch ? `Results for "${brandSearch}"` : 'Choose one or more'}
             </p>
             <motion.div
               variants={containerVariants}
@@ -290,7 +234,7 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
               animate="show"
               className="grid grid-cols-3 sm:grid-cols-4 gap-2"
             >
-              {filteredBrands.slice(0, 16).map(brand => {
+              {filteredBrands.map(brand => {
                 const isSelected = selectedBrands.includes(brand.toLowerCase());
                 return (
                   <motion.button
@@ -298,8 +242,10 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
                     variants={itemVariants}
                     whileHover={{ scale: 1.03 }}
                     whileTap={{ scale: 0.97 }}
+                    type="button"
+                    aria-pressed={isSelected}
                     onClick={() => toggleBrand(brand)}
-                    className={`relative p-3 rounded-xl border transition-all text-center ${
+                    className={`relative min-h-12 p-2 sm:p-3 rounded-xl border transition-all text-center ${
                       isSelected
                         ? 'border-primary bg-primary/10 glow-primary-sm'
                         : 'border-border/50 bg-card/30 hover:border-muted-foreground/30 hover:bg-card/60'
@@ -332,13 +278,9 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
           variants={containerVariants}
           initial="hidden"
           animate="show"
-          className={`grid gap-2.5 md:gap-3 ${
-            step.options.length <= 4
-              ? 'grid-cols-2'
-              : step.options.length <= 6
-                ? 'grid-cols-2 sm:grid-cols-3'
-                : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-3'
-          }`}
+          role="group"
+          aria-labelledby="quiz-question"
+          className={`grid gap-2.5 md:gap-3 ${step.options.length === 6 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}
         >
           {step.options.map(option => {
             const isSelected = step.type === 'multi'
@@ -349,45 +291,39 @@ const QuizStepContent = ({ step, answers, setAnswer, handleMultiSelect, onAutoAd
               <motion.button
                 key={option.value}
                 variants={itemVariants}
+                type="button"
+                aria-pressed={isSelected}
                 onClick={() => {
                   if (step.type === 'multi') {
                     handleMultiSelect(step.id, option.value);
                   } else {
                     setAnswer(step.id, option.value);
-                    // Auto-advance after a beat so the user sees the selection animation
-                    if (onAutoAdvance) {
-                      setTimeout(() => onAutoAdvance(), 280);
-                    }
+                    onAutoAdvance?.();
                   }
                 }}
-                whileHover={{ scale: 1.03, y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                className={`relative flex flex-col items-center justify-center text-center p-3 md:p-5 rounded-2xl border-2 transition-all group overflow-hidden min-h-[110px] md:min-h-[140px] ${
+                whileTap={{ scale: 0.98 }}
+                className={`relative flex items-center gap-3.5 text-left p-3 pr-10 md:p-4 md:pr-10 rounded-2xl border-2 transition-colors group min-h-[68px] ${
                   isSelected
                     ? 'border-primary bg-primary/10 glow-primary-sm shadow-lg shadow-primary/20'
                     : 'border-border/50 bg-card/40 hover:border-primary/40 hover:bg-card/70'
                 }`}
               >
-                {isSelected && <div className="absolute inset-0 shimmer pointer-events-none" />}
-
                 {isSelected && (
                   <motion.div
                     initial={{ scale: 0, rotate: -180 }}
                     animate={{ scale: 1, rotate: 0 }}
                     transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-                    className="absolute top-2 right-2 w-5 h-5 md:w-6 md:h-6 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/40 z-10"
+                    className="absolute top-1/2 -mt-2.5 right-3 w-5 h-5 rounded-full bg-primary flex items-center justify-center"
                   >
-                    <Check className="w-3 h-3 md:w-3.5 md:h-3.5 text-primary-foreground" strokeWidth={3} />
+                    <Check className="w-3 h-3 text-primary-foreground" strokeWidth={3} aria-hidden />
                   </motion.div>
                 )}
 
                 {option.icon && renderIcon(option.icon, isSelected)}
-                <span className="font-bold text-xs md:text-sm leading-tight">{option.label}</span>
-                {option.description && (
-                  <span className="text-[10px] md:text-xs text-muted-foreground mt-1 leading-snug line-clamp-2">
-                    {option.description}
-                  </span>
-                )}
+                <span className="min-w-0">
+                  <span className="block font-bold text-[15px] leading-tight">{option.label}</span>
+                  {option.description && <span className="block text-[13px] text-muted-foreground mt-0.5 leading-snug">{option.description}</span>}
+                </span>
               </motion.button>
             );
           })}

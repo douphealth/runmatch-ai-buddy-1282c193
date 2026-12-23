@@ -57,7 +57,7 @@ const Methodology = () => {
 
       <nav aria-label="Breadcrumb" className="container mx-auto px-4 pt-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
-          <li><Link to="/" className="hover:text-foreground transition">RunMatch AI</Link></li>
+          <li><Link to="/" className="hover:text-foreground transition">Shoe Finder</Link></li>
           <ChevronRight className="w-3.5 h-3.5" />
           <li className="text-foreground font-medium" aria-current="page">Methodology</li>
         </ol>

@@ -18,7 +18,6 @@ import { selectGearForShoe } from '@/lib/gear-catalog';
 import { shoeSeo, shoeFaqs } from '@/lib/entity-seo';
 import { getNewerVersion, getWatchOuts } from '@/lib/shoe-insights';
 import { getManufacturerSourceURL } from '@/lib/shoe-sources';
-import { INJURY_LABELS } from '@/lib/safety';
 import SeoHead from '@/components/SeoHead';
 import NotFound from '@/pages/NotFound';
 import ShoeImage from '@/components/results/ShoeImage';
@@ -67,7 +66,7 @@ const ShoeDetail = () => {
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="container mx-auto px-4 pt-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
-          <li><Link to="/" className="hover:text-foreground transition">RunMatch AI</Link></li>
+          <li><Link to="/" className="hover:text-foreground transition">Shoe Finder</Link></li>
           <ChevronRight className="w-3.5 h-3.5" />
           <li><Link to={`/best-running-shoes/brand/${shoe.brand.toLowerCase().replace(/\s+/g, '-')}`} className="hover:text-foreground transition">{shoe.brand}</Link></li>
           <ChevronRight className="w-3.5 h-3.5" />
@@ -77,11 +76,11 @@ const ShoeDetail = () => {
 
       {/* Hero */}
       <section className="container mx-auto px-4 pt-6 pb-12">
-        <div className="grid lg:grid-cols-2 gap-10 items-start">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+          <motion.div className="min-w-0" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
             <Badge className="mb-3 bg-primary/10 text-primary border-primary/20">
               <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-              {shoe.year} model{newer ? ' · previous generation' : ''}
+              {shoe.year} model{newer ? ' · older model' : ''}
             </Badge>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold tracking-tight mb-3">
               {shoe.brand} {shoe.model}
@@ -89,9 +88,9 @@ const ShoeDetail = () => {
             <p className="text-lg md:text-xl text-muted-foreground leading-relaxed mb-5">
               {useCase}. {shoe.highlights.join(' · ')}.
             </p>
-            <div className="grid grid-cols-3 gap-3 mb-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
               {specs.map(s => (
-                <div key={s.label} className="rounded-xl border border-border/60 bg-card/40 p-3">
+                <div key={s.label} className="rounded-xl border border-border/60 bg-card/40 p-3 min-w-0">
                   <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
                     <s.icon className="w-3 h-3" /> {s.label}
                   </div>
@@ -121,16 +120,16 @@ const ShoeDetail = () => {
             >
               {shoe.sourceURL
                 ? `Manufacturer spec page · checked ${shoe.lastVerified ?? 'recently'}`
-                : `Specs compiled from manufacturer listings. Confirm on the ${shoe.brand} site`}
+                : `Specs compiled by us. Confirm on the ${shoe.brand} site`}
               <ExternalLink className="w-3 h-3" />
             </a>
             {newer && (
               <p className="mt-3 flex items-start gap-2 text-sm text-warning">
                 <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                 <span>
-                  Previous generation. The newer{' '}
+                  Older model. The newer{' '}
                   <Link to={`/shoes/${newer.id}`} className="underline font-medium">{newer.brand} {newer.model}</Link>{' '}
-                  is in our database.
+                  has replaced it, so sizes of this one may be hard to find.
                 </span>
               </p>
             )}
@@ -156,9 +155,6 @@ const ShoeDetail = () => {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li><strong className="text-foreground">Best distances:</strong> {shoe.bestDistances.join(', ')}</li>
               <li><strong className="text-foreground">Use cases:</strong> {shoe.bestFor.join(', ')}</li>
-              {shoe.injuryFriendly.length > 0 && (
-                <li><strong className="text-foreground">Listed as a comfort pick for:</strong> {shoe.injuryFriendly.map(i => INJURY_LABELS[i] ?? i).join(', ')} (not medical advice)</li>
-              )}
               <li><strong className="text-foreground">Width options:</strong> {shoe.widthOptions ? 'Standard + Wide' : 'Standard only'}</li>
             </ul>
           </div>
@@ -276,7 +272,7 @@ const ShoeDetail = () => {
       <section className="container mx-auto px-4 pb-20">
         <div className="max-w-3xl mx-auto text-center rounded-3xl p-10 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent border border-primary/20">
           <h2 className="text-3xl md:text-4xl font-display font-bold mb-3">Is the {shoe.model} right for you?</h2>
-          <p className="text-muted-foreground mb-6 text-lg">Take the free RunMatch AI quiz: 9 questions · ~60 seconds, with the reasons behind every pick and a 2–3 shoe rotation.</p>
+          <p className="text-muted-foreground mb-6 text-lg">Take the free quiz: one clear pair to try first, and why. 10 questions · about a minute.</p>
           <Link to="/">
             <Button size="lg" className="bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20">
               Find my perfect match <ArrowRight className="ml-2 w-4 h-4" />

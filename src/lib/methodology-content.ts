@@ -11,6 +11,7 @@ import {
   PREVIOUS_GENERATION_PENALTY,
   SCORING_FAMILIARITY_WEIGHT,
   SCORING_WEIGHTS,
+  TIE_MARGIN,
 } from './scoring-engine';
 import { shoeDatabase } from './shoe-database';
 import { EVIDENCE } from './evidence';
@@ -30,21 +31,21 @@ export interface Section {
   blocks: Block[];
 }
 
-export const METHODOLOGY_TITLE = 'How RunMatch Scores Running Shoes: Methodology, Weights and Sources';
+export const METHODOLOGY_TITLE = 'How the Shoe Finder Scores Running Shoes: Methodology, Weights and Sources';
 export const METHODOLOGY_DESCRIPTION =
-  'How RunMatch AI ranks running shoes: the nine scoring factors and weights, how injuries and older models are handled, where the data comes from, and the research used.';
+  'How the Shoe Finder ranks running shoes: the nine factors and their weights, how ties, pain and older models are handled, where the data comes from, and the research behind it.';
 export const METHODOLOGY_LAST_REVIEWED = SHOE_DATABASE_LAST_UPDATED;
 
 const FACTOR_DESCRIPTIONS: Record<keyof typeof SCORING_WEIGHTS, string> = {
-  terrain: 'Does the shoe list the surface you run on (road, trail or track)? Shoes built for a different surface get partial or no credit.',
-  distance: 'Is the shoe listed as a good fit for your usual race distance?',
-  pronation: 'Does the shoe list support for your gait (neutral, overpronation or underpronation)? "Not sure" favours versatile neutral shoes. We treat this as comfort and fit, not injury prevention.',
-  footType: 'Flat feet, high arches or a wide forefoot: checks width options, support and cushioning against what you told us.',
-  injury: 'Whether the shoe is listed as a comfort-friendly choice for the issues you selected. See "Pain and injuries" below.',
-  budget: 'How close the shoe’s launch price (MSRP) is to the ranges you selected.',
-  brand: 'A light tie-breaker for brands you prefer. No preference means no penalty.',
-  pace: 'Matches the shoe’s role (daily trainer, speed shoe, race shoe) to your usual training intensity.',
-  mileage: 'Higher weekly mileage favours more cushioning; lower mileage favours beginner-friendly shoes.',
+  terrain: 'Is the shoe made for the surface you use most (road, trail or track)? A shoe made for another surface gets little or no credit.',
+  pace: 'Does the kind of shoe suit the use: walking, easy running, everyday training, fast sessions or racing?',
+  feel: 'Does the cushioning match the feel you like (soft, in between, firm)? If you are not sure, we start in the middle.',
+  footType: 'If shoes pinch you, or you have a bunion: is the model listed in wide sizes? Arch height is not scored.',
+  distance: 'Is the shoe listed for the distance you train for?',
+  budget: 'Is the launch price inside the range you chose? Today’s shop price may be lower.',
+  mileage: 'Race and speed shoes lose a little for big weekly distances. Beginner-friendly models gain a little for small ones.',
+  pronation: 'Does the shoe have side support, if you like it? Kept small on purpose: see the research below.',
+  brand: 'Separates shoes that are otherwise equal. No preference means no penalty.',
 };
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -59,16 +60,16 @@ export function getMethodologySections(): Section[] {
   return [
     {
       id: 'what-it-does',
-      heading: 'What RunMatch does',
+      heading: 'What the Shoe Finder does',
       blocks: [
-        { type: 'p', text: 'RunMatch AI is a scoring tool, not a black box and not a chatbot. You answer a short quiz; every shoe in our database is scored against your answers with the fixed rules below; the highest scores become your shortlist. The same answers always produce the same ranking, and every result shows which factors drove each score so you can disagree with it.' },
+        { type: 'p', text: 'It is a set of fixed rules, not a chatbot and not a test lab. You answer a short quiz, every shoe in our list is scored against your answers, and you get one clear starting point, a second option of a different kind and up to three more that differ in a way you can feel. The same answers always give the same result. We have not lab-tested these shoes, and we say so.' },
       ],
     },
     {
       id: 'scoring',
-      heading: 'How a score is calculated',
+      heading: 'What counts, and how much',
       blocks: [
-        { type: 'p', text: 'Each shoe gets a 0 to 100% fit on nine factors. Each fit is multiplied by the factor’s weight and the results are added up. That total is the match percentage you see.' },
+        { type: 'p', text: 'Terrain, use, feel and width carry most of the score, because a shoe that is comfortable, fits and suits the job is the best-supported advice there is. Arch type and gait carry little, because trials found little or no benefit from choosing shoes that way.' },
         {
           type: 'table',
           head: ['Factor', 'Weight', 'What it checks'],
@@ -76,37 +77,49 @@ export function getMethodologySections(): Section[] {
             .sort((a, b) => SCORING_WEIGHTS[b] - SCORING_WEIGHTS[a])
             .map((k) => [FACTOR_LABELS[k], pct(SCORING_WEIGHTS[k]), FACTOR_DESCRIPTIONS[k]]),
         },
-        { type: 'p', text: `Optional tenth factor: if you name a shoe you already run in, "Feel of your current shoe" is added with about ${pct(familiarityShare)} of the total weight (the other nine are scaled down proportionally). It rewards shoes with similar cushioning, drop and weight, prefers a direct newer version of the same shoe, and uses what you dislike about your current shoe (too firm, too soft, too heavy, too narrow) to steer away from the same problem.` },
+        { type: 'p', text: `Optional tenth factor: if you name a shoe you already know, "Feel of your current shoe" is added with about ${pct(familiarityShare)} of the total weight (the other nine are scaled down). It rewards similar cushioning, drop and weight, and uses what you dislike about the pair to avoid the same problem. If you like the pair, we tell you to keep it, or show the version that replaced it first.` },
+        { type: 'p', text: 'The weights are our judgment, guided by the research below. No study has tested this exact formula.' },
       ],
     },
     {
       id: 'adjustments',
-      heading: 'Adjustments and tie-breaks',
+      heading: 'Ties, and how the first shoe is chosen',
       blocks: [
         {
           type: 'ul',
           items: [
-            `Previous generation: a shoe that has a newer version of the same model in our database loses ${Math.round(PREVIOUS_GENERATION_PENALTY * 100)} points, so the current version ranks first. ${previousGen} of ${total} shoes are currently flagged this way.`,
-            `Pain or injury reported: race-day shoes lose ${Math.round(INJURY_RACE_PENALTY * 100)} points and speed shoes lose ${Math.round(INJURY_SPEED_PENALTY * 100)} points, and race shoes are left out of the rotation.`,
-            'Ties: the newer model year wins, then the lighter shoe.',
-            'No paid placement: commission, sponsorship and affiliate status are not inputs to the score.',
+            `Ties: shoes within ${Math.round(TIE_MARGIN * 100)} points of the best score are treated as equal, and we tell you how many there are. We do not show percentages, because they suggest a precision nobody has.`,
+            'First pick from a tie: a favorite brand if you named one, then the shoe whose cushioning, drop and weight are closest to the middle of the group, then the newer model. It is the easiest pair to judge the others against.',
+            'The other picks are chosen to differ from the first: softer, firmer, lighter, flatter or cheaper.',
+            `Older models: a shoe with a newer version in our list loses ${Math.round(PREVIOUS_GENERATION_PENALTY * 100)} points and is not used as a pick. ${previousGen} of ${total} shoes are marked as older models.`,
+            'No paid placement: commission, sponsorship and affiliate status are not inputs.',
           ],
         },
       ],
     },
     {
       id: 'injuries',
-      heading: 'Pain and injuries',
+      heading: 'Pain, injuries and health answers',
       blocks: [
-        { type: 'p', text: 'If you report pain or an injury, RunMatch stops presenting a confident "perfect match". It shows a notice that shoes cannot diagnose or treat an injury, recommends seeing a physiotherapist, sports-medicine doctor or podiatrist for current pain, and gives a cautious, comfort-first shortlist. It is educational information, never medical advice.' },
+        {
+          type: 'ul',
+          items: [
+            'Warning signs (strong, new or worsening pain, swelling, pain at night, pain for more than two weeks, or you cannot put weight on it): we show no shoes and tell you to see a clinician.',
+            'Numbness or loss of feeling, with or without diabetes: we show no shoes, because "it feels comfortable" is not a safe test for feet that cannot feel.',
+            `Milder or past problems: a notice first, then a comfort-first list. Race shoes lose ${Math.round(INJURY_RACE_PENALTY * 100)} points, speed shoes lose ${Math.round(INJURY_SPEED_PENALTY * 100)}, and neither is used as a pick.`,
+            'We do not score shoes per injury. We found no good evidence that a given shoe suits a given injury.',
+            'Health answers stay in your browser tab. They are never put in a link, a page title, an email, our statistics or your saved results.',
+          ],
+        },
+        { type: 'p', text: 'This is educational information, never medical advice.' },
       ],
     },
     {
       id: 'data',
       heading: 'Where the shoe data comes from',
       blocks: [
-        { type: 'p', text: `The database holds ${total} shoes from ${brands} brands. Each record lists weight, heel-to-toe drop, terrain, intended distances, widths, launch price (MSRP) and a cushioning rating from 1 to 10. The cushioning rating is our own editorial scale, not a lab measurement. Launch prices are shown as MSRP tiers only; we never display live retail prices.` },
-        { type: 'p', text: `Last reviewed: ${SHOE_DATABASE_LAST_UPDATED_LABEL}. ${withSource} of ${total} records currently link to a manufacturer page so you can check the specs yourself; we label the rest as compiled from manufacturer listings and ask you to confirm on the brand site. New models are added as we review them, so the newest releases can lag.` },
+        { type: 'p', text: `The database holds ${total} shoes from ${brands} brands. Each record lists weight, heel-to-toe drop, terrain, intended distances, widths, launch price (MSRP) and a cushioning rating from 1 to 10. The cushioning rating is our own editorial scale, not a lab measurement. Prices are launch prices (MSRP). We never show live shop prices or stock.` },
+        { type: 'p', text: `Last reviewed: ${SHOE_DATABASE_LAST_UPDATED_LABEL}. ${withSource} of ${total} records currently link to a manufacturer page so you can check the specs yourself; the rest we compiled ourselves, so please confirm them on the brand site. New models are added as we review them, so the newest releases can lag.` },
       ],
     },
     {
@@ -135,9 +148,9 @@ export function getMethodologySections(): Section[] {
         {
           type: 'ul',
           items: [
-            'Fit is personal. Try shoes on, walk and jog in them, and trust comfort over a percentage.',
+            'Fit is personal. Try shoes on, walk and jog in them, and trust comfort over any score.',
             'Specs describe a men’s sample size and can change between versions.',
-            'A match percentage is a measure of how well a shoe fits your answers, not of how good the shoe is.',
+            '"Strong fit" says how well a shoe fits your answers, not how good the shoe is.',
           ],
         },
       ],

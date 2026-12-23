@@ -1,5 +1,4 @@
-import { motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Zap, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface QuizNavigationProps {
@@ -7,52 +6,32 @@ interface QuizNavigationProps {
   onNext: () => void;
   canProceed: boolean;
   isLast: boolean;
-  hideNext?: boolean;
+  /** A warning sign was chosen: the button leads to advice, not to shoes. */
+  stop?: boolean;
+  /** Shown in place of the button until there is an answer. */
+  hint?: string;
 }
 
-const QuizNavigation = ({ onBack, onNext, canProceed, isLast, hideNext = false }: QuizNavigationProps) => {
-  return (
-    <div className="sticky bottom-0 glass-strong px-4 py-4 md:py-5 z-20">
-      <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
+const QuizNavigation = ({ onBack, onNext, canProceed, isLast, stop = false, hint }: QuizNavigationProps) => (
+  <div className="sticky bottom-0 glass-strong px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:py-4 z-20">
+    <div className="max-w-2xl mx-auto flex items-center justify-between gap-4 min-h-12">
+      <Button variant="ghost" onClick={onBack} className="gap-2 h-11 text-muted-foreground hover:text-foreground rounded-xl">
+        <ArrowLeft className="w-4 h-4" aria-hidden /> Back
+      </Button>
+      {hint ? (
+        <span className="text-sm text-muted-foreground">{hint}</span>
+      ) : (
         <Button
-          variant="ghost"
-          onClick={onBack}
-          className="gap-2 text-muted-foreground hover:text-foreground rounded-xl"
+          onClick={onNext}
+          disabled={!canProceed}
+          className={`gap-2 h-12 font-bold rounded-xl ${isLast && !stop ? 'bg-gradient-primary glow-primary px-7 text-base' : 'bg-primary hover:bg-primary/90 px-7'}`}
         >
-          <ArrowLeft className="w-4 h-4" /> Back
+          {stop ? 'See what to do' : isLast ? 'Show my shoe' : 'Next'}
+          <ArrowRight className="w-4 h-4" aria-hidden />
         </Button>
-
-        {hideNext && !isLast ? (
-          <span className="text-xs text-muted-foreground italic">Tap an option to continue →</span>
-        ) : (
-          <motion.div whileHover={{ scale: canProceed ? 1.03 : 1 }} whileTap={{ scale: canProceed ? 0.97 : 1 }}>
-            <Button
-              onClick={onNext}
-              disabled={!canProceed}
-              className={`gap-2 font-bold uppercase tracking-[0.1em] rounded-xl transition-all ${
-                isLast
-                  ? 'bg-gradient-primary glow-primary h-13 md:h-14 px-8 md:px-12 text-base animate-pulse-glow'
-                  : 'bg-primary hover:bg-primary/90 h-11 md:h-12 px-6 md:px-10'
-              }`}
-            >
-              {isLast ? (
-                <>
-                  <Sparkles className="w-4 h-4" />
-                  Get My Match
-                  <Zap className="w-4 h-4" />
-                </>
-              ) : (
-                <>
-                  Next
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </Button>
-          </motion.div>
-        )}
-      </div>
+      )}
     </div>
-  );
-};
+  </div>
+);
 
 export default QuizNavigation;

@@ -19,7 +19,7 @@ interface TrustBarProps {
 
 const facts = [
   { icon: Database, text: `${SHOE_COUNT} shoes · ${BRAND_COUNT} brands` },
-  { icon: Scale, text: '9 weighted factors, fully explained' },
+  { icon: Scale, text: 'Rules and weights published' },
   { icon: ShieldCheck, text: `Data reviewed ${SHOE_DATABASE_LAST_UPDATED_LABEL}` },
   { icon: Lock, text: 'Free · no signup' },
 ];

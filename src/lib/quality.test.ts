@@ -77,11 +77,10 @@ describe('injury handling (safe by default)', () => {
     let speedChecked = 0;
     for (const s of sore) {
       const before = byId.get(s.shoe.id)!;
-      // The injury factor itself moves: 0.7 (none reported) -> 1 if listed comfort-friendly else 0.
-      const factorDelta = SCORING_WEIGHTS.injury * ((s.shoe.injuryFriendly.includes('knee-pain') ? 1 : 0) - 0.7);
+      // Pain is not scored as a "match": no shoe is shown to suit an injury. Only race and speed shoes move down.
       const penalty = s.shoe.category === 'race' ? INJURY_RACE_PENALTY : s.shoe.category === 'speed' ? INJURY_SPEED_PENALTY : 0;
-      const clamped = before.score + factorDelta - penalty;
-      if (clamped > 0 && clamped < 1) expect(s.score - before.score, s.shoe.id).toBeCloseTo(factorDelta - penalty, 9);
+      const clamped = before.score - penalty;
+      if (clamped > 0 && clamped < 1) expect(s.score - before.score, s.shoe.id).toBeCloseTo(-penalty, 9);
       if (s.shoe.category === 'race') raceChecked++;
       if (s.shoe.category === 'speed') speedChecked++;
     }
@@ -100,7 +99,7 @@ describe('injury handling (safe by default)', () => {
     const n = getSafetyNotice(hurt)!;
     expect(n).not.toBeNull();
     expect(n.bullets.join(' ')).toMatch(/physiotherapist|podiatrist|sports-medicine/);
-    expect(n.reported).toContain('plantar fasciitis');
+    expect(n.reported).toContain('heel or arch pain');
     expect(getSafetyNotice(answers())).toBeNull();
     expect(getSafetyNotice(answers({ injuries: ['none'] }))).toBeNull();
     expect(hasReportedInjury(hurt)).toBe(true);
@@ -132,7 +131,7 @@ describe('previous-generation models', () => {
     const scored = scoreShoes(answers());
     const idx = (id: string) => scored.findIndex((s) => s.shoe.id === id);
     expect(idx('asics-novablast-6')).toBeLessThan(idx('asics-novablast-4'));
-    expect(scored[idx('asics-novablast-4')].watchOuts[0]).toMatch(/Previous generation/);
+    expect(scored[idx('asics-novablast-4')].watchOuts[0]).toMatch(/^Older model/);
   });
 });
 
@@ -188,7 +187,7 @@ describe('watch-outs are data-derived and honest', () => {
 describe('shareable answers (?d=) are validated', () => {
   it('round-trips a full answer set including the optional fields', () => {
     const a = answers({ currentShoe: 'nike-pegasus-41', currentShoeIssues: ['too-firm'], brand: ['nike'], budget: ['100-150'], injuries: ['knee-pain'] });
-    expect(decodeAnswers(encodeAnswers(a))).toEqual(a);
+    expect(decodeAnswers(encodeAnswers(a))).toEqual({ ...a, injuries: [] }); // health answers never travel in a link
   });
 
   it('keeps links identical to before when optional fields are empty', () => {
@@ -215,9 +214,11 @@ describe('shareable answers (?d=) are validated', () => {
 });
 
 describe('quiz definition', () => {
-  it('keeps the nine required steps in their original positions; the optional step is last', () => {
-    expect(quizSteps.map((s) => s.id).slice(0, 9)).toEqual(['footType', 'pronation', 'weeklyMileage', 'distance', 'terrain', 'paceGoal', 'injuries', 'brand', 'budget']);
-    expect(quizSteps[9]).toMatchObject({ id: 'currentShoe', optional: true, type: 'shoe-select' });
+  it('asks what matters most first; the optional step is last', () => {
+    const ids = quizSteps.map((s) => s.id);
+    expect(ids.slice(0, 5)).toEqual(['terrain', 'paceGoal', 'weeklyMileage', 'distance', 'feel']);
+    expect(ids.indexOf('pronation')).toBeGreaterThan(ids.indexOf('feel'));
+    expect(quizSteps[quizSteps.length - 1]).toMatchObject({ id: 'currentShoe', optional: true, type: 'shoe-select' });
   });
 
   it('has an icon registered for every icon name used in the quiz (tree-shaken icon map)', () => {

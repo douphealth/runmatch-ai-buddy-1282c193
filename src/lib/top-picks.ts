@@ -15,7 +15,7 @@ export const TOP_PICK_CATEGORIES: { slug: string; label: string }[] = [
   { slug: 'stability', label: 'Stability' },
   { slug: 'marathon', label: 'Race day' },
   { slug: 'trail', label: 'Trail' },
-  { slug: 'budget', label: 'Best value' },
+  { slug: 'budget', label: 'Lower price' },
 ];
 
 export interface TopPick {

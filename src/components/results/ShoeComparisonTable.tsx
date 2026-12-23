@@ -1,21 +1,14 @@
 import Shop from './Shop';
-import { motion } from 'framer-motion';
-import { ScoredShoe } from '@/lib/scoring-engine';
-import { Badge } from '@/components/ui/badge';
+import { fitWord, type ScoredShoe } from '@/lib/scoring-engine';
 import ShoeImage from './ShoeImage';
-import { ShoppingCart, Star, CheckCircle } from 'lucide-react';
-import { getAmazonListingNote } from '@/lib/amazon-link';
-import { getBrandBuyLink } from '@/lib/shoe-sources';
-import { track } from '@/lib/analytics';
 
 interface ShoeComparisonTableProps {
   shoes: ScoredShoe[];
-  getAmazonLink: (id: string, brand: string, model: string, asin?: string | null) => string | null;
-  /** Called when an affiliate link in the table is clicked; `position` is the 1-based column. */
-  onAffiliateClick?: (scored: ScoredShoe, position: number) => void;
+  /** What each column is for, e.g. "Softer". */
+  labels?: string[];
 }
 
-const ShoeComparisonTable = ({ shoes, getAmazonLink, onAffiliateClick }: ShoeComparisonTableProps) => {
+const ShoeComparisonTable = ({ shoes, labels }: ShoeComparisonTableProps) => {
   // Compliance: never display hard-coded prices (Amazon Operating Agreement § 5.h).
   // Show MSRP tier instead — the live price is on Amazon.
   const tierLabel = (p: number) => {
@@ -34,17 +27,14 @@ const ShoeComparisonTable = ({ shoes, getAmazonLink, onAffiliateClick }: ShoeCom
   ];
 
   return (
-    <div className="overflow-x-auto -mx-4 px-4">
-      <table className="w-full text-xs md:text-sm min-w-[720px]">
+    <div className="overflow-x-auto -mx-4 px-4" tabIndex={0} role="region" aria-label="Comparison table, scrolls sideways">
+      <table className="w-full text-xs md:text-sm min-w-[820px]"><caption className="sr-only">Your picks side by side</caption>
         <thead>
           <tr className="border-b border-border/30">
             <th className="text-left py-3 px-2 text-muted-foreground font-medium uppercase tracking-wider text-[10px]">Spec</th>
-            {shoes.slice(0, 5).map((s, i) => (
-              <th key={s.shoe.id} className="text-center py-3 px-2">
+            {shoes.slice(0, 5).map((s) => (
+              <th scope="col" key={s.shoe.id} className="text-center py-3 px-2">
                 <div className="flex flex-col items-center gap-1">
-                  {i === 0 && (
-                    <Badge className="bg-primary/20 text-primary border-primary/30 text-[8px] px-1.5">#1</Badge>
-                  )}
                   <span className="font-bold text-[11px] leading-tight">{s.shoe.brand}</span>
                   <span className="text-muted-foreground text-[10px]">{s.shoe.model}</span>
                 </div>
@@ -72,38 +62,19 @@ const ShoeComparisonTable = ({ shoes, getAmazonLink, onAffiliateClick }: ShoeCom
             ))}
           </tr>
           <tr className="border-b border-border/20">
-            <td className="py-3 px-2 font-medium text-muted-foreground">Match</td>
+            <td className="py-3 px-2 font-medium text-muted-foreground">Role</td>
             {shoes.slice(0, 5).map((s, i) => (
               <td key={s.shoe.id} className="text-center py-3 px-2">
-                <motion.span
-                  initial={{ scale: 0 }}
-                  whileInView={{ scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1, type: 'spring' }}
-                  className={`inline-flex items-center justify-center w-10 h-10 rounded-full font-bold text-xs ${
-                    i === 0 ? 'bg-primary/20 text-primary' : 'bg-secondary/50 text-foreground'
-                  }`}
-                >
-                  {s.matchPercent}%
-                </motion.span>
+                <span className={`font-semibold ${i === 0 ? 'text-primary' : ''}`}>{labels?.[i] ?? fitWord(s)}</span>
               </td>
             ))}
           </tr>
           {specs.map(spec => (
             <tr key={spec.key} className="border-b border-border/10 hover:bg-card/30 transition-colors">
               <td className="py-2.5 px-2 font-medium text-muted-foreground">{spec.label}</td>
-              {shoes.slice(0, 5).map((s, i) => {
+              {shoes.slice(0, 5).map((s) => {
                 const val = spec.format(s);
-                const isHighlight = 
-                  (spec.key === 'cushioning' && s.shoe.cushioning >= 8) ||
-                  (spec.key === 'width' && s.shoe.widthOptions) ||
-                  (spec.key === 'weight' && s.shoe.weightGrams < 240);
-                return (
-                  <td key={s.shoe.id} className={`text-center py-2.5 px-2 ${isHighlight ? 'text-primary font-semibold' : ''}`}>
-                    {isHighlight && <CheckCircle className="w-3 h-3 inline mr-0.5 mb-0.5" />}
-                    {val}
-                  </td>
-                );
+                return <td key={s.shoe.id} className="text-center py-2.5 px-2">{val}</td>;
               })}
             </tr>
           ))}
@@ -118,7 +89,6 @@ const ShoeComparisonTable = ({ shoes, getAmazonLink, onAffiliateClick }: ShoeCom
           <tr>
             <td className="py-3 px-2"></td>
             {shoes.slice(0, 5).map((s, i) => {
-              const amazonUrl = getAmazonLink(s.shoe.id, s.shoe.brand, s.shoe.model, s.shoe.amazonASIN);
               return (
                 <td key={s.shoe.id} className="text-center py-3 px-2">
                   <div className="min-w-[155px]"><Shop shoe={s.shoe} placement="comparison_table" position={i+1}/></div>

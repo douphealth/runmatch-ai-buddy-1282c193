@@ -5,7 +5,7 @@
  * /compare/:slug (slug format: "{shoe-a-id}-vs-{shoe-b-id}").
  *
  * These target high-intent commercial keywords ("nike pegasus vs brooks
- * ghost", etc.) and convert browsers via the RunMatch AI quiz CTA.
+ * ghost", etc.) and convert browsers via the Shoe Finder quiz CTA.
  */
 import { shoeDatabase, Shoe } from './shoe-database';
 
@@ -74,7 +74,7 @@ export function getComparison(slug: string): ResolvedComparison | null {
   const h1 = `${a.brand} ${a.model} vs ${b.brand} ${b.model} (2026)`;
   // Keep the brand suffix only when it fits; never cut a title mid-word.
   const versus = `${a.brand} ${a.model} vs ${b.brand} ${b.model}`;
-  const title = `${versus} | RunMatch AI`.length <= 60 ? `${versus} | RunMatch AI` : versus;
+  const title = `${versus} | Shoe Finder`.length <= 60 ? `${versus} | Shoe Finder` : versus;
   const description = `${versus}: structured specs, weight, drop, cushioning and which one fits your stride. Free AI quiz inside.`.slice(0, 160);
   return { pair, slug: buildComparisonSlug(a.id, b.id), a, b, title, description, h1 };
 }
