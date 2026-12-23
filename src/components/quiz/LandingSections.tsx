@@ -64,14 +64,14 @@ const LandingSections = () => (
         <div className="max-w-4xl mx-auto">
           <h2 className="text-2xl md:text-3xl font-display font-bold mb-3">Who should use this running shoe finder?</h2>
           <p className="text-muted-foreground mb-6 text-sm md:text-base">
-            RunMatch AI is built for everyday runners and walkers who want a clearer, less overwhelming way to pick shoes.
+            The Shoe Finder is built for everyday runners and walkers who want a clearer, less overwhelming way to pick shoes.
           </p>
           <ul className="grid sm:grid-cols-2 gap-3">
             {[
               'Beginner runners choosing their first real running shoes.',
               'Road runners comparing neutral, stability, max-cushion and tempo shoes.',
               'Walkers and runners who want one comfortable daily shoe.',
-              'Runners with wide feet, heel slip, toe pressure, arch discomfort or recurring blisters.',
+              'People with wide feet, or whose shoes slip at the heel or press on the toes.',
               'Trail, gravel and mixed-surface runners choosing between road and trail shoes.',
               'Runners who feel overwhelmed by brand hype, influencer lists and confusing shoe categories.',
             ].map((item) => (
@@ -111,9 +111,9 @@ const LandingSections = () => (
               { slug: 'daily-trainer', label: 'Daily Trainers', desc: 'Workhorse shoes for everyday miles' },
               { slug: 'marathon', label: 'Marathon Shoes', desc: 'Carbon-plated race-day picks' },
               { slug: 'trail', label: 'Trail Shoes', desc: 'Grip, protection, terrain-ready' },
-              { slug: 'stability', label: 'Stability Shoes', desc: 'For overpronation & flat feet' },
-              { slug: 'max-cushion', label: 'Max-Cushion Shoes', desc: 'Plush rides, joint protection' },
-              { slug: 'budget', label: 'Under $120', desc: 'Best value picks' },
+              { slug: 'stability', label: 'Stability Shoes', desc: 'Side support, if you like it' },
+              { slug: 'max-cushion', label: 'Max-Cushion Shoes', desc: 'Soft rides for long, easy days' },
+              { slug: 'budget', label: 'Under $120', desc: 'By launch price' },
             ].map(c => (
               <a key={c.slug} href={`/shoe-finder/best-running-shoes/${c.slug}/`} className="group rounded-xl p-5 bg-card/40 border border-border/60 hover:border-primary/40 hover:bg-card/60 transition-all">
                 <div className="flex items-center justify-between mb-1.5">

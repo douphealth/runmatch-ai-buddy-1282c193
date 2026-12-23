@@ -34,7 +34,7 @@ const MedicalDisclaimer = ({ variant = 'banner' }: MedicalDisclaimerProps) => {
         <AlertTriangle className="w-4 h-4 text-warning flex-shrink-0 mt-0.5" />
         <p className="text-xs text-muted-foreground leading-relaxed">
           <span className="font-semibold text-foreground">Educational content — not medical advice.</span>{' '}
-          RunMatch AI is an informational tool. It is not a substitute for diagnosis or
+          The Shoe Finder is an informational tool. It is not a substitute for diagnosis or
           treatment from a sports physician, podiatrist, or physical therapist.
           If you are recovering from or living with an injury, consult a qualified
           clinician before changing your footwear or training plan.

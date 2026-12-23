@@ -14,7 +14,6 @@ export interface SavedMatch {
   url: string;          // full path incl. ?d= payload when available
   label: string;        // human-readable e.g. "Nike Pegasus 41"
   subtitle?: string;    // e.g. "Daily Trainer · Half Marathon"
-  matchPercent?: number;
   savedAt: number;      // epoch ms
 }
 

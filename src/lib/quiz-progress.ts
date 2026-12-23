@@ -1,19 +1,23 @@
 /**
- * Quiz progress persistence — lets a runner resume the 9-step quiz exactly
+ * Quiz progress persistence — lets a runner resume the quiz exactly
  * where they left off, even after a tab close.
  *
  * Stored in localStorage under a single versioned key. Auto-expires after
  * 7 days so stale answers don't bias a returning user.
+ *
+ * Health answers are never written here: they stay in the tab (see private-answers.ts). A visitor who resumes in a new
+ * tab is taken back to the health question.
  */
 
-import type { QuizAnswers } from './quiz-data';
+import { withoutHealth, type QuizAnswers } from './quiz-data';
 
-const STORAGE_KEY = 'runmatch.progress.v1';
+// v2: the order of the questions changed, and v1 contained health answers (purged in private-answers.ts).
+const STORAGE_KEY = 'runmatch.progress.v2';
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface QuizProgress {
   answers: QuizAnswers;
-  step: number;       // current step index, 0..8
+  step: string;       // id of the current step
   savedAt: number;
 }
 
@@ -24,7 +28,7 @@ export function saveProgress(p: Omit<QuizProgress, 'savedAt'>): void {
   try {
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ ...p, savedAt: Date.now() })
+      JSON.stringify({ ...p, answers: withoutHealth(p.answers), savedAt: Date.now() })
     );
   } catch {
     /* quota / private mode — silently ignore */
@@ -37,7 +41,7 @@ export function loadProgress(): QuizProgress | null {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as QuizProgress;
-    if (!parsed || typeof parsed.step !== 'number' || !parsed.answers) return null;
+    if (!parsed || typeof parsed.step !== 'string' || !parsed.answers) return null;
     if (Date.now() - parsed.savedAt > TTL_MS) {
       clearProgress();
       return null;

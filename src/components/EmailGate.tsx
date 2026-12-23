@@ -20,7 +20,6 @@ interface EmailGateProps {
   primaryShoe?: string;
   shoeCategory?: string;
   weeklyMileage?: number;
-  injuries?: string[];
   source?: 'quiz_gate' | 'exit_popup' | 'inline_hero' | 'footer' | 'blog_inline';
   /**
    * 'download': the report is the point. One big button downloads it with no email; adding an email (and ticking the
@@ -87,7 +86,6 @@ const EmailGate = ({
   primaryShoe,
   shoeCategory,
   weeklyMileage,
-  injuries,
   source = 'quiz_gate',
   mode = 'subscribe',
   title,
@@ -149,7 +147,6 @@ const EmailGate = ({
         shoeCategory,
         primaryShoe,
         weeklyMileage,
-        injuries,
         consent: true,
         utm: getUTM(),
         report,

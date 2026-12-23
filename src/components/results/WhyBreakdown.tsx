@@ -15,13 +15,13 @@ interface WhyBreakdownProps {
  * keyboard and screen-reader accessible.
  */
 const WhyBreakdown = ({ scored, defaultOpen = false }: WhyBreakdownProps) => {
-  const { factors, watchOuts, matchPercent, shoe, newerVersion } = scored;
+  const { factors, watchOuts, shoe, newerVersion } = scored;
 
   return (
     <details className="group rounded-xl border border-border/60 bg-card/30 open:bg-card/50" open={defaultOpen}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold marker:hidden">
         <span>
-          Why it scored {matchPercent}%
+          How it fits each of your answers
           {watchOuts.length > 0 && <span className="ml-2 text-xs font-normal text-muted-foreground">· {watchOuts.length} thing{watchOuts.length === 1 ? '' : 's'} to check</span>}
         </span>
         <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
@@ -38,10 +38,10 @@ const WhyBreakdown = ({ scored, defaultOpen = false }: WhyBreakdownProps) => {
                   <div className="mb-1 flex items-baseline justify-between gap-3">
                     <span className="font-medium text-foreground">{f.label}</span>
                     <span className="tabular-nums text-muted-foreground">
-                      {fit}% fit · counts {Math.round(f.weight * 100)}%
+                      {fit >= 95 ? 'Yes' : fit >= 65 ? 'Mostly' : fit >= 35 ? 'Partly' : 'No'} · counts {Math.round(f.weight * 100)} of 100
                     </span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-secondary/50" role="img" aria-label={`${f.label}: ${fit}% fit`}>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-secondary/50" aria-hidden="true">
                     <div className="h-full rounded-full bg-gradient-primary" style={{ width: `${fit}%` }} />
                   </div>
                 </li>
@@ -49,7 +49,7 @@ const WhyBreakdown = ({ scored, defaultOpen = false }: WhyBreakdownProps) => {
             })}
           </ul>
           <p className="mt-2 text-[11px] text-muted-foreground">
-            Fit times weight, added up, gives the score. <Link to="/methodology" className="underline hover:text-primary">See the methodology</Link>.
+            We add these up to rank the shoes. Close results are a tie. <Link to="/methodology" className="underline hover:text-primary">See the methodology</Link>.
           </p>
         </div>
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import worker, { allowedOrigin, buildContact, buildReport, guideEmail, handleSubscribe, reportEmail } from '../../cloudflare/worker.js';
+import worker, { allowedOrigin, buildContact, buildReport, guideEmail, handleSubscribe, reportEmail, stripHealth } from '../../cloudflare/worker.js';
 import { subscribe, SUBSCRIBE_URL } from './subscribe';
 import catalog from '../../cloudflare/wear/catalog.json';
 import { listingPhoto } from '../../cloudflare/wear/images.js';
@@ -57,7 +57,9 @@ describe('buildContact', () => {
   it('normalises the email and maps the source to its Brevo list', () => {
     const c = buildContact(good, '2026-12-18T00:00:00.000Z');
     expect(c).toMatchObject({ email: 'runner@example.com', listId: 3 });
-    expect(c.attributes).toMatchObject({ SOURCE: 'quiz_gate', WEEKLY_MILEAGE: 30, INJURY_HISTORY: 'shin', UTM_SOURCE: 'google' });
+    expect(c.attributes).toMatchObject({ SOURCE: 'quiz_gate', WEEKLY_MILEAGE: 30, UTM_SOURCE: 'google' });
+    // an old page may still send injuries: they are not stored
+    expect(JSON.stringify(c)).not.toMatch(/INJURY|shin/);
     expect(buildContact({ ...good, source: 'exit_popup' }, '').listId).toBe(4);
   });
   it('rejects bad email, missing consent and unknown sources', () => {
@@ -69,7 +71,7 @@ describe('buildContact', () => {
   });
   it('drops values that are out of range or the wrong type', () => {
     const c = buildContact({ ...good, weeklyMileage: -5, shoeCategory: '<script>', injuries: 'all' }, '');
-    expect(c.attributes).toMatchObject({ WEEKLY_MILEAGE: null, SHOE_CATEGORY: '', INJURY_HISTORY: '' });
+    expect(c.attributes).toMatchObject({ WEEKLY_MILEAGE: null, SHOE_CATEGORY: '' });
   });
 });
 
@@ -96,10 +98,22 @@ describe('report email: only checked pieces reach it', () => {
     expect(c.firstName).toBe('');
     expect(c.primaryShoe).toBe('');
     const mail = reportEmail(c);
-    expect(mail.subject).toBe('Your RunMatch running shoe report');
+    expect(mail.subject).toBe('Your running shoe report');
     expect(mail.html).not.toContain('evil');
     expect(mail.html).not.toContain('<a href=x>');
     expect(guideEmail({ ...c, firstName: 'Zoë' }).text.startsWith('Hi Zoë,')).toBe(true);
+  });
+});
+
+describe('old links that still hold health answers', () => {
+  it('are cleaned before they go into an email', () => {
+    const d = btoa(JSON.stringify({ footType: 'wide', injuries: ['knee-pain'] }));
+    const out = stripHealth('/results/x?d=' + encodeURIComponent(d));
+    const back = JSON.parse(atob(decodeURIComponent(out.split('d=')[1])));
+    expect(back).toEqual({ footType: 'wide' });
+    const r = buildReport({ path: '/results/neutral-10k-road-neutral?d=' + encodeURIComponent(d), picks: [] })!;
+    expect(r.pdfUrl).not.toContain(encodeURIComponent(d));
+    expect(stripHealth('/results/x?d=broken')).not.toContain('injuries');
   });
 });
 
@@ -114,8 +128,8 @@ describe('POST /shoe-finder/api/subscribe', () => {
     expect((calls[0].init.headers as Record<string, string>)['api-key']).toBe('test-key');
     const mail = sentEmail();
     expect(mail.to).toEqual([{ email: 'runner@example.com', name: 'Alex' }]);
-    expect(mail.sender).toEqual({ name: 'GearUpToFit · RunMatch AI', email: 'info@gearuptofit.com' });
-    expect(mail.subject).toBe('Your RunMatch report: Brooks Ghost 18 is your top match');
+    expect(mail.sender).toEqual({ name: 'GearUpToFit · Shoe Finder', email: 'info@gearuptofit.com' });
+    expect(mail.subject).toBe('Your shoe report: start with the Brooks Ghost 18');
     expect(mail.templateId).toBeUndefined();
     expect(mail.htmlContent).toContain('https://gearuptofit.com/shoe-finder/results/neutral-10k-road-neutral?d=eyJmb290VHlwZSI6Im5ldXRyYWwifQ%3D%3D&amp;pdf=1');
     expect(mail.textContent).toContain('Download your PDF report: https://gearuptofit.com/shoe-finder/results/neutral-10k-road-neutral?d=eyJmb290VHlwZSI6Im5ldXRyYWwifQ%3D%3D&pdf=1');

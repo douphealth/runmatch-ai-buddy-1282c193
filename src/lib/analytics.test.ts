@@ -31,18 +31,20 @@ describe('privacy', () => {
     expect(url).toContain('utm_source=x');
   });
 
-  it('reduces injury answers to reported / none and never sends the names', () => {
+  it('counts the health step but never sends its answer, not even "reported"', () => {
     track.quizStep(6, 'injuries', ['knee-pain', 'achilles']);
-    expect(last()).toMatchObject({ event: 'quiz_step', step_id: 'injuries', value: 'reported', step_number: 7 });
-    expect(JSON.stringify(last())).not.toMatch(/knee|achilles/);
+    expect(last()).toMatchObject({ event: 'quiz_step', step_id: 'injuries', step_number: 7 });
+    expect(last()).not.toHaveProperty('value');
+    expect(JSON.stringify(last())).not.toMatch(/knee|achilles|reported/);
     track.quizStep(6, 'injuries', ['none']);
-    expect(last()).toMatchObject({ value: 'none' });
+    expect(last()).not.toHaveProperty('value');
   });
 
   it('result_view carries no injury details', () => {
-    track.resultView({ slug: 's', primaryShoe: 'Nike Pegasus 41', hasInjuryNotice: true });
+    track.resultView({ slug: 's', primaryShoe: 'Nike Pegasus 41' });
     expect(JSON.stringify(last())).not.toMatch(/knee|plantar|achilles|shin|it-band/);
-    expect(last()).toMatchObject({ event: 'result_view', has_injury_notice: true });
+    expect(last()).toMatchObject({ event: 'result_view' });
+    expect(JSON.stringify(last())).not.toMatch(/injury|health/);
   });
 });
 

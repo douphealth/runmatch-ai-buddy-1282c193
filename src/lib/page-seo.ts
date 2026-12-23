@@ -6,9 +6,8 @@
 import { BRAND_LOGO_URL, BRAND_NAME, DEFAULT_OG_IMAGE, SITE_ORIGIN, TOOL_NAME, appUrl } from './site-config';
 import { ROBOTS_INDEX, ROBOTS_NOINDEX, breadcrumb, faqPage, shoeItemList, shoeOgImage, type PageSeo } from './entity-seo';
 import { isCanonicalSlug } from './canonical-slugs';
-import type { QuizAnswers } from './quiz-data';
-import { generateRecommendation } from './recommendation-engine';
-import { buildRotation, scoreShoes } from './scoring-engine';
+import { withoutHealth, type QuizAnswers } from './quiz-data';
+import { buildShortlist } from './shortlist';
 import { getDynamicFAQs } from './dynamic-faqs';
 import { EDITORIAL } from './editorial';
 import { METHODOLOGY_DESCRIPTION, METHODOLOGY_LAST_REVIEWED, METHODOLOGY_TITLE } from './methodology-content';
@@ -58,17 +57,16 @@ export interface ResultSeoOptions {
  *  - long-tail slug or any ?d= personalised link -> `noindex,follow`, canonical = clean slug / representative
  * so nothing competes with the pages we actually want in search results.
  */
-export function resultSeo(slug: string, answers: QuizAnswers, options: ResultSeoOptions = {}): PageSeo {
+export function resultSeo(slug: string, allAnswers: QuizAnswers, options: ResultSeoOptions = {}): PageSeo {
+  // Titles, descriptions and structured data must never depend on health answers.
+  const answers = withoutHealth(allAnswers);
   const inSet = isCanonicalSlug(slug);
   const representative = getResultRepresentative(slug);
   const canonical = appUrl(`results/${inSet ? representative : slug}`);
   const indexable = inSet && representative === slug && !options.personalized;
   const indexAllowed = inSet && !options.personalized;
-  const recommendation = generateRecommendation(answers);
-  const scored = scoreShoes(answers);
-  const top5 = scored.slice(0, 5).map((s) => s.shoe);
-  const rotation = buildRotation(answers);
-  const primary = rotation.primary?.shoe;
+  const top5 = buildShortlist(answers).picks.map((p) => p.scored.shoe);
+  const primary = top5[0];
   const title = generateMetaTitle(answers);
   const description = generateResultDescription(answers, top5.map((s) => `${s.brand} ${s.model}`));
   const ogImage = primary ? shoeOgImage(primary) : DEFAULT_OG_IMAGE;
@@ -83,7 +81,7 @@ export function resultSeo(slug: string, answers: QuizAnswers, options: ResultSeo
     jsonLd: [
       breadcrumb([
         { name: BRAND_NAME, url: `${SITE_ORIGIN}/` },
-        { name: `${TOOL_NAME} Shoe Finder`, url: appUrl() },
+        { name: TOOL_NAME, url: appUrl() },
         { name: generateResultH1(answers), url: canonical },
       ]),
       faqPage(getDynamicFAQs(answers)),

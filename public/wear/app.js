@@ -203,7 +203,7 @@ function render(data) {
       h('p', {}, advice.next_milestone),
       advice.clarifying_question ? h('p', { class: 'q' }, advice.clarifying_question) : null,
       h('p', { class: 'more' },
-        h('a', { href: data.links.shoe_finder }, 'Run the full RunMatch Shoe Finder'),
+        h('a', { href: data.links.shoe_finder }, 'Open the Shoe Finder'),
         ' · ',
         h('a', { href: data.links.fitness_plan }, 'Get an 8-week training plan'))),
     data.fallback && h('p', {class:'note'}, data.fallback),

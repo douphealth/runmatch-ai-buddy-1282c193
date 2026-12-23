@@ -135,7 +135,7 @@ const CurrentShoePicker = ({ answers, setAnswer }: CurrentShoePickerProps) => {
             <p className="font-bold truncate">{label(selected)}</p>
             {newer && (
               <p className="text-xs text-muted-foreground mt-0.5">
-                Note: a newer version, the {label(newer)}, is in our database and will be considered.
+                The {label(newer)} has replaced it. If you like this pair, we show that one first.
               </p>
             )}
           </div>
@@ -164,13 +164,11 @@ const CurrentShoePicker = ({ answers, setAnswer }: CurrentShoePickerProps) => {
               className="pl-11 h-12 md:h-14 text-base bg-card/50 border-border/50 rounded-xl focus:border-primary"
             />
           </div>
-          <ul className="grid gap-2" role="listbox" aria-label="Matching shoes">
+          <ul className="grid gap-2" aria-label="Matching shoes">
             {matches.map((s) => (
               <li key={s.id}>
                 <button
                   type="button"
-                  role="option"
-                  aria-selected={false}
                   onClick={() => setAnswer('currentShoe', s.id)}
                   className="w-full flex items-center justify-between gap-3 text-left p-3 rounded-xl border border-border/50 bg-card/30 hover:border-primary/40 hover:bg-card/60 transition-all"
                 >

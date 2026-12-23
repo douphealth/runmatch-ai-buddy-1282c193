@@ -1,259 +1,251 @@
-import Shop from '@/components/results/Shop';
-import Garage from '@/components/Garage';
-import Shortlist from '@/components/results/Shortlist';
-import {accessories} from '@/data/accessories';
-import { track } from '@/lib/analytics';
-import { assetPath } from '@/lib/asset-path';
-import { useEffect, useMemo, useState, useCallback } from 'react';
-import { useParams, useSearchParams, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { decodeAnswers, answersFromSlug, QuizAnswers } from '@/lib/quiz-data';
-import { generateRecommendation } from '@/lib/recommendation-engine';
-import { scoreShoes, buildRotation } from '@/lib/scoring-engine';
-import { getRecommendedArticles, getInjuryArticles, getToolLinks, getKitLinks } from '@/lib/article-links';
-import { getDynamicFAQs } from '@/lib/dynamic-faqs';
-import { getFitPriorities } from '@/lib/fit-priorities';
-import { getSafetyNotice } from '@/lib/safety';
-import { resultSeo } from '@/lib/page-seo';
-import { getResultRepresentative } from '@/lib/result-groups';
-import { isCanonicalSlug } from '@/lib/canonical-slugs';
-import { appUrl } from '@/lib/site-config';
+/**
+ * The result page. Order on purpose: one clear answer, why it fits, the drawn shoe that shows which answer did what
+ * (and what would change it), an honest second option, how to try them on. Everything else comes after that.
+ *
+ * Health answers come from this browser tab (private-answers.ts), never from the address. Warning signs replace the
+ * whole page with StopScreen: no shoes, no shop links.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import SeoHead from '@/components/SeoHead';
-import SafetyNotice from '@/components/results/SafetyNotice';
-import WhyBreakdown from '@/components/results/WhyBreakdown';
-
-import ResultsLoadingScreen from '@/components/results/ResultsLoadingScreen';
-import EmailGate, { hasSubscribed } from '@/components/EmailGate';
-import type { ReportPayload } from '@/lib/subscribe';
-import { Button } from '@/components/ui/button';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Badge } from '@/components/ui/badge';
-import ShoeComparisonTable from '@/components/results/ShoeComparisonTable';
-import AnimatedCounter from '@/components/results/AnimatedCounter';
-import MatchScoreBadge from '@/components/results/MatchScoreBadge';
-import ShoeImage from '@/components/results/ShoeImage';
-import {
-  ArrowLeft, ExternalLink, BookOpen, Star, RotateCcw, Target, Share2, Zap,
-  ArrowRight, Shield, ShoppingCart, Award, TrendingUp, Heart, Wrench,
-  MessageCircle, CheckCircle, Copy, Twitter, Facebook, Download, BarChart3,
-  Gauge, Activity, Timer, ShieldCheck
-} from 'lucide-react';
-import {
-  Radar, RadarChart, PolarGrid, PolarAngleAxis, ResponsiveContainer,
-} from 'recharts';
+import { ArrowLeft, ArrowRight, Check, CheckCircle, Copy, Download, ExternalLink, Facebook, RotateCcw, Share2, Twitter } from 'lucide-react';
 import { toast } from 'sonner';
-
-const fadeUp = {
-  initial: { opacity: 0, y: 30 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: '-50px' },
-};
-
-import { getAmazonLinkForShoe, getAmazonListingNote } from '@/lib/amazon-link';
-import { getPriceTier, SHOE_DATABASE_LAST_UPDATED_LABEL } from '@/lib/price-tier';
-import { getBrandBuyLink, getManufacturerSourceURL } from '@/lib/shoe-sources';
-import { selectGear } from '@/lib/gear-catalog';
-import { ROTATION_STATEMENT_SHORT } from '@/lib/evidence';
-import KitPicks from '@/components/results/KitPicks';
+import Garage from '@/components/Garage';
+import EmailGate, { hasSubscribed } from '@/components/EmailGate';
+import SeoHead from '@/components/SeoHead';
+import MethodologyTeaser from '@/components/conversion/MethodologyTeaser';
 import AffiliateDisclosure from '@/components/results/AffiliateDisclosure';
+import HealthCheck from '@/components/results/HealthCheck';
+import KitPicks from '@/components/results/KitPicks';
 import MedicalDisclaimer from '@/components/results/MedicalDisclaimer';
 import ResearchSources from '@/components/results/ResearchSources';
-import TrustBar from '@/components/conversion/TrustBar';
-import MethodologyTeaser from '@/components/conversion/MethodologyTeaser';
-import ExitIntent from '@/components/conversion/ExitIntent';
-import InlineLeadCard from '@/components/conversion/InlineLeadCard';
+import SafetyNotice from '@/components/results/SafetyNotice';
+import ShoeComparisonTable from '@/components/results/ShoeComparisonTable';
+import ShoeImage from '@/components/results/ShoeImage';
+import ShoeMap from '@/components/results/ShoeMap';
+import Shop from '@/components/results/Shop';
+import Shortlist from '@/components/results/Shortlist';
 import StickyTopMatchBanner from '@/components/results/StickyTopMatchBanner';
+import StopScreen from '@/components/results/StopScreen';
 import WearCheckCard from '@/components/results/WearCheckCard';
+import WhyBreakdown from '@/components/results/WhyBreakdown';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
+import { accessories } from '@/data/accessories';
+import { getAmazonLinkForShoe } from '@/lib/amazon-link';
+import { track } from '@/lib/analytics';
+import { getInjuryArticles, getKitLinks, getRecommendedArticles, getToolLinks } from '@/lib/article-links';
+import { assetPath } from '@/lib/asset-path';
+import { isCanonicalSlug } from '@/lib/canonical-slugs';
+import { getDynamicFAQs } from '@/lib/dynamic-faqs';
+import { ROTATION_STATEMENT_SHORT } from '@/lib/evidence';
+import { getFitPriorities } from '@/lib/fit-priorities';
+import { resultSeo } from '@/lib/page-seo';
+import { getPriceTier, SHOE_DATABASE_LAST_UPDATED_LABEL } from '@/lib/price-tier';
+import { clearHealthAnswers, getHealthAnswers, setHealthAnswers } from '@/lib/private-answers';
+import { answersFromSlug, decodeAnswers, encodeAnswers, generateSlug, withoutHealth, type QuizAnswers } from '@/lib/quiz-data';
+import { generateRecommendation } from '@/lib/recommendation-engine';
+import { getResultRepresentative } from '@/lib/result-groups';
+import { getSafetyNotice } from '@/lib/safety';
 import { saveMatch } from '@/lib/saved-matches';
+import { fitWord, type ScoredShoe } from '@/lib/scoring-engine';
+import { generateResultH1 } from '@/lib/seo';
+import { getManufacturerSourceURL } from '@/lib/shoe-sources';
+import { buildRotation, buildShortlist, tieSentence, whatIfs, type AnswerKey, type ShortlistPick } from '@/lib/shortlist';
+import { appUrl } from '@/lib/site-config';
+import type { ReportPayload } from '@/lib/subscribe';
 
-// Resolves a verified direct /dp/ASIN Amazon link via SerpAPI cache,
-// Amazon link builder returns only direct /dp/ product URLs; null means no
-// verified Amazon product page, so the UI must not render an Amazon CTA.
-const getAmazonProductLink = (id: string, brand: string, model: string, asin?: string | null) =>
-  getAmazonLinkForShoe(id, brand, model, asin);
+const card = 'rounded-3xl border border-border/60 bg-card p-5 md:p-9';
+
+const Section = ({ id, title, lead, children, className = '' }: { id: string; title: string; lead?: ReactNode; children: ReactNode; className?: string }) => (
+  <section aria-labelledby={`${id}-title`} id={id} className={`scroll-mt-20 ${card} ${className}`}>
+    <h2 id={`${id}-title`} className="text-2xl font-bold leading-tight md:text-3xl">{title}</h2>
+    {lead && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">{lead}</p>}
+    <div className="mt-5">{children}</div>
+  </section>
+);
+
+const Specs = ({ scored }: { scored: ScoredShoe }) => {
+  const s = scored.shoe;
+  const items = [
+    { k: 'Cushioning', v: `${s.cushioning}/10` },
+    { k: 'Heel drop', v: `${s.dropMM} mm` },
+    { k: 'Weight', v: `${s.weightGrams} g` },
+    { k: 'Widths', v: s.widthOptions ? 'Regular, wide' : 'Regular only' },
+  ];
+  return (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
+      {items.map((i) => (
+        <div key={i.k}>
+          <dt className="text-xs text-muted-foreground">{i.k}</dt>
+          <dd className="font-semibold">{i.v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+};
+
+const Photo = ({ scored, size = 'md' }: { scored: ScoredShoe; size?: 'sm' | 'md' | 'lg' }) => (
+  <ShoeImage brand={scored.shoe.brand} model={scored.shoe.model} imageURL={scored.shoe.imageURL} amazonASIN={scored.shoe.amazonASIN} size={size} interactive={false} />
+);
+
+const nameOf = (p: ScoredShoe) => `${p.shoe.brand} ${p.shoe.model}`;
+const amazonFor = (p: ScoredShoe) => getAmazonLinkForShoe(p.shoe.id, p.shoe.brand, p.shoe.model, p.shoe.amazonASIN);
+
+const LinkList = ({ items }: { items: { url: string; title: string; note?: string }[] }) => (
+  <ul className="divide-y divide-border/60">
+    {items.map((a) => (
+      <li key={a.url}>
+        <a href={a.url} target="_blank" rel="noopener noreferrer" className="group flex min-h-12 items-center justify-between gap-4 py-3 text-sm hover:text-primary md:text-base">
+          <span><span className="font-medium">{a.title}</span>{a.note && <span className="block text-xs text-muted-foreground md:text-sm">{a.note}</span>}</span>
+          <ExternalLink className="h-4 w-4 flex-shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden />
+        </a>
+      </li>
+    ))}
+  </ul>
+);
 
 const RunMatchResult = () => {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [gateOpen, setGateOpen] = useState(false);
-  const [pendingDownload, setPendingDownload] = useState(false);
-  // 'download': pressed the PDF button (the report is the point, email optional). 'subscribe': the offer after a download.
-  const [gateMode, setGateMode] = useState<'download' | 'subscribe'>('download');
-  // Skip the simulated "AI analysis" loading screen when arriving without
-  // ?d= (i.e. direct slug visit from search/social) so crawlers and shared
-  // links land on real content immediately.
-  const hasEncodedPayload = !!searchParams.get('d');
-  const [isLoading, setIsLoading] = useState(hasEncodedPayload);
+  // null: this visitor has not answered the health question in this tab.
+  const [health, setHealth] = useState<string[] | null>(() => getHealthAnswers());
+  const heading = useRef<HTMLHeadingElement>(null);
+  const changed = useRef(false);
 
-  const answers: QuizAnswers | null = useMemo(() => {
-    const encoded = searchParams.get('d');
-    if (encoded) {
-      const decoded = decodeAnswers(encoded);
-      if (decoded) return decoded;
-    }
-    // Fallback: reconstruct from slug so the page renders for crawlers and
-    // direct visitors even when no ?d= payload is present.
-    return answersFromSlug(slug);
-  }, [searchParams, slug]);
-
-  const recommendation = useMemo(() => {
-    if (!answers) return null;
-    return generateRecommendation(answers);
-  }, [answers]);
-
-  const rotation = useMemo(() => {
-    if (!answers) return null;
-    return buildRotation(answers);
-  }, [answers]);
-
-  const scoredAll = useMemo(() => (answers ? scoreShoes(answers) : []), [answers]);
-  const topShoes = useMemo(() => scoredAll.slice(0, 5), [scoredAll]);
-  // What the Worker emails back on sign-up: this results page and the top 3, #1 match first.
-  const encodedAnswers = searchParams.get('d');
-  const emailReport = useMemo<ReportPayload | undefined>(() => {
-    if (!slug) return undefined;
-    const first = rotation?.primary?.shoe;
-    const shoes = [first, ...topShoes.map((t) => t.shoe)].filter((x): x is NonNullable<typeof x> => !!x);
-    const seen = new Set<string>();
-    const picks = shoes
-      .filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)))
-      .slice(0, 3)
-      .map((x) => ({ name: `${x.brand} ${x.model}`, url: getAmazonProductLink(x.id, x.brand, x.model, x.amazonASIN) ?? undefined }));
-    return { path: `/results/${slug}${encodedAnswers ? `?d=${encodeURIComponent(encodedAnswers)}` : ''}`, picks };
-  }, [slug, encodedAnswers, rotation, topShoes]);
-  // Arriving from the report email's "Download my PDF report" link.
+  const encoded = searchParams.get('d');
   const fromEmailPdf = searchParams.get('pdf') === '1';
 
-  const recommendedArticles = useMemo(() => answers ? getRecommendedArticles(answers) : [], [answers]);
-  const injuryArticles = useMemo(() => answers ? getInjuryArticles(answers.injuries) : [], [answers]);
-  const toolLinks = useMemo(() => answers ? getToolLinks(answers) : [], [answers]);
-  const kitLinks = useMemo(() => getKitLinks(), []);
-  const kitItems = useMemo(() => (answers ? selectGear(answers) : []), [answers]);
-  const faqs = useMemo(() => answers ? getDynamicFAQs(answers) : [], [answers]);
+  const { publicAnswers, personalized } = useMemo(() => {
+    const decoded = encoded ? decodeAnswers(encoded) : null;
+    // Without a usable payload, build the answers from the address so search visitors and crawlers get a full page.
+    return { publicAnswers: decoded ?? answersFromSlug(slug), personalized: !!decoded };
+  }, [encoded, slug]);
 
-  const radarData = useMemo(() => {
-    if (!answers) return [];
-    const cushionNeed = answers.weeklyMileage > 60 || ['marathon', 'ultra'].includes(answers.distance) ? 9 : answers.weeklyMileage > 30 ? 7 : 5;
-    const speedFocus = ['race', 'tempo'].includes(answers.paceGoal) ? 9 : answers.paceGoal === 'moderate' ? 6 : 3;
-    const distanceLevel = { '5k': 3, '10k': 5, 'half-marathon': 7, 'marathon': 9, 'ultra': 10, 'mixed': 6 }[answers.distance] || 5;
-    const stabilityNeed = answers.pronation === 'overpronation' || answers.footType === 'flat' ? 9 : answers.pronation === 'underpronation' ? 4 : 3;
-    const trailReady = answers.terrain === 'trail' ? 9 : answers.terrain === 'mixed' ? 6 : 2;
-    const recoveryNeed = answers.injuries.length > 0 && !answers.injuries.includes('none') ? 8 : answers.weeklyMileage > 50 ? 6 : 3;
-    return [
-      { axis: 'Cushioning', value: cushionNeed },
-      { axis: 'Speed', value: speedFocus },
-      { axis: 'Distance', value: distanceLevel },
-      { axis: 'Stability', value: stabilityNeed },
-      { axis: 'Trail', value: trailReady },
-      { axis: 'Recovery', value: recoveryNeed },
-    ];
-  }, [answers]);
-
-  // Head tags + JSON-LD come from <SeoHead>, fed by the same PageSeo the
-  // prerenderer uses. Personalised (?d=) links are noindex and canonical to the clean URL.
-  const seo = useMemo(
-    () => (slug && answers ? resultSeo(slug, answers, { personalized: hasEncodedPayload }) : null),
-    [slug, answers, hasEncodedPayload],
+  const answers: QuizAnswers | null = useMemo(
+    () => (publicAnswers ? { ...publicAnswers, injuries: health ?? [] } : null),
+    [publicAnswers, health],
   );
 
-  const safety = useMemo(() => (answers ? getSafetyNotice(answers) : null), [answers]);
+  const list = useMemo(() => (answers ? buildShortlist(answers) : null), [answers]);
+  const recommendation = useMemo(() => (answers && list && !list.stop ? generateRecommendation(answers) : null), [answers, list]);
+  const rotation = useMemo(() => (answers && list && !list.stop ? buildRotation(answers) : null), [answers, list]);
+  const changes = useMemo(() => (answers && list && !list.stop ? whatIfs(answers) : []), [answers, list]);
+  const topShoes = useMemo(() => (list?.picks ?? []).map((p) => p.scored), [list]);
+  const first = list?.picks[0];
+  const second = list?.picks[1];
 
-  // One result_view per result, once the brief transition has finished.
+  // Head tags and JSON-LD: the same for everyone with this address, whatever they told us about their health.
+  const seo = useMemo(
+    () => (slug && publicAnswers ? resultSeo(slug, publicAnswers, { personalized: !!encoded }) : null),
+    [slug, publicAnswers, encoded],
+  );
+
+  // One result_view per result. It reports the pick for the public answers, so a health answer (which can change the
+  // first shoe, or remove it) can never be read back from our statistics.
   useEffect(() => {
-    if (isLoading || !slug || !rotation?.primary) return;
-    track.resultView({
+    if (!slug || !publicAnswers) return;
+    const pick = buildShortlist(withoutHealth(publicAnswers)).picks[0]?.scored;
+    if (!pick) return;
+    track.resultView({ slug, primaryShoe: nameOf(pick), matchPercent: pick.matchPercent, category: pick.shoe.category, personalized: !!encoded });
+  }, [slug, publicAnswers, encoded]);
+
+  // Remember the result on this device for the home page. Nothing is saved when the answer is "see a clinician".
+  useEffect(() => {
+    if (!slug || !first || !publicAnswers) return;
+    saveMatch({
       slug,
-      primaryShoe: `${rotation.primary.shoe.brand} ${rotation.primary.shoe.model}`,
-      matchPercent: rotation.primary.matchPercent,
-      category: rotation.primary.shoe.category,
-      personalized: hasEncodedPayload,
-      hasInjuryNotice: !!safety,
+      url: `/results/${slug}${encoded ? `?d=${encodeURIComponent(encodeAnswers(publicAnswers))}` : ''}`,
+      label: nameOf(first.scored),
+      subtitle: `${publicAnswers.paceGoal === 'walk' ? 'walking' : publicAnswers.distance === 'mixed' ? 'any distance' : publicAnswers.distance.replace('-', ' ')} · ${publicAnswers.terrain === 'mixed' ? 'road and trail' : publicAnswers.terrain}`,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoading, slug, rotation?.primary?.shoe.id]);
+  }, [slug, first, publicAnswers, encoded]);
+
+  // After the quiz, or after an answer was changed on this page, start at the answer.
+  useEffect(() => {
+    if (!personalized && !changed.current) return;
+    changed.current = false;
+    window.scrollTo({ top: 0 });
+    heading.current?.focus({ preventScroll: true });
+  }, [personalized, encoded]);
+
+  const answerHealth = (next: string[]) => {
+    setHealthAnswers(next);
+    setHealth(next);
+    window.scrollTo({ top: 0 });
+  };
+  const askHealthAgain = () => {
+    clearHealthAnswers();
+    setHealth(null);
+  };
+
+  const changeAnswer = (key: AnswerKey, value: string) => {
+    if (!publicAnswers) return;
+    const next: QuizAnswers = { ...publicAnswers, [key]: value };
+    changed.current = true;
+    navigate(`/results/${generateSlug(next)}?d=${encodeURIComponent(encodeAnswers(next))}`);
+  };
+
+  // What the Worker emails back on sign-up: this page (without health answers) and the first three picks.
+  const emailReport = useMemo<ReportPayload | undefined>(() => {
+    if (!slug || !publicAnswers || !topShoes.length) return undefined;
+    return {
+      path: `/results/${slug}${encoded ? `?d=${encodeURIComponent(encodeAnswers(publicAnswers))}` : ''}`,
+      picks: topShoes.slice(0, 3).map((p) => ({ name: nameOf(p), url: amazonFor(p) ?? undefined })),
+    };
+  }, [slug, encoded, publicAnswers, topShoes]);
+
+  const shareUrl = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('pdf');
+    if (encoded && publicAnswers) url.searchParams.set('d', encodeAnswers(publicAnswers));
+    return url.toString();
+  };
 
   const handleShare = async () => {
-    const url = window.location.href;
-    const title = document.title || 'My RunMatch AI result';
-    const recPrimary = rotation?.primary;
-    const text = recPrimary?.shoe
-      ? `My RunMatch AI pick: ${recPrimary.shoe.brand} ${recPrimary.shoe.model} — find yours free at GearUpToFit.`
-      : 'I just found my perfect running shoe match with RunMatch AI!';
-
-    // Prefer the native share sheet on mobile / supported browsers; fall
-    // back to clipboard so desktop users still get a working share button.
-    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
-    if (typeof nav.share === 'function') {
+    const url = shareUrl();
+    const text = first ? `The Shoe Finder says: start with the ${nameOf(first.scored)}. Find yours free at GearUpToFit.` : 'Free running shoe finder by GearUpToFit';
+    // Prefer the share sheet on phones; fall back to the clipboard.
+    if (typeof navigator.share === 'function') {
       try {
-        await nav.share({ title, text, url });
+        await navigator.share({ title: 'My Shoe Finder result', text, url });
         return;
       } catch {
-        /* user cancelled or share unsupported — fall through to copy */
+        /* cancelled or unsupported: copy instead */
       }
     }
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      toast.success('Link copied to clipboard!');
+      toast.success('Link copied. It does not contain your health answers.');
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error('Failed to copy link');
+      toast.error('Could not copy the link');
     }
   };
-
-  // Auto-save the most recent match so returning runners can recall it
-  // from the home page without re-taking the quiz.
-  useEffect(() => {
-    const recPrimary = rotation?.primary;
-    if (!slug || !recPrimary?.shoe) return;
-    const kept = new URLSearchParams(searchParams);
-    kept.delete('pdf');
-    const savedQuery = kept.toString();
-    saveMatch({
-      slug,
-      url: `/results/${slug}${savedQuery ? `?${savedQuery}` : ''}`,
-      label: `${recPrimary.shoe.brand} ${recPrimary.shoe.model}`,
-      subtitle: answers?.distance ? `${answers.distance.replace('-', ' ')} · ${answers.terrain ?? ''}`.trim() : undefined,
-      matchPercent: typeof recPrimary.matchPercent === 'number' ? recPrimary.matchPercent : undefined,
-    });
-  }, [slug, rotation, answers, searchParams]);
 
   const runDownload = useCallback(async (email: 'given' | 'skipped' | 'returning' = 'skipped') => {
     if (!answers || !recommendation || !rotation) return;
     const toastId = toast.loading('Building your report with shoe photos...');
     try {
-      const pdf = await (await import('@/lib/pdf-generator')).generateResultsPDF({
-        answers,
-        recommendation,
-        rotation,
-        radarData,
-        topShoes,
-        slug: slug ?? undefined,
-      });
-      if (slug) {
-        track.pdfDownload({
-          slug,
-          category: rotation.primary?.shoe?.category,
-          email,
-        });
-      }
-      // Some browsers (in-app browsers, some iPhones) block or hide a download that starts on its own,
-      // so the toast always offers the same file again on a tap.
-      toast.success('Your RunMatch Report is ready', {
+      const pdf = await (await import('@/lib/pdf-generator')).generateResultsPDF({ answers, recommendation, rotation, topShoes, slug: slug ?? undefined });
+      if (slug) track.pdfDownload({ slug, category: rotation.primary.shoe.category, email });
+      // Some browsers block or hide a download that starts on its own, so the toast offers the same file again.
+      toast.success('Your shoe report is ready', {
         id: toastId,
         description: `Saved as ${pdf.fileName}. Not in your downloads? Tap Open PDF.`,
         duration: 20000,
         action: { label: 'Open PDF', onClick: () => pdf.open() },
       });
       if (email === 'skipped' && !hasSubscribed()) {
-        // A second, lower-pressure chance right after the visitor has what they came for.
         window.setTimeout(() => {
           toast('Want this report by email too?', {
-            description: 'We send your top picks and a link to the PDF.',
+            description: 'We send your picks and a link to the PDF.',
             duration: 14000,
-            action: { label: 'Email it to me', onClick: () => { setGateMode('subscribe'); setGateOpen(true); } },
+            action: { label: 'Email it to me', onClick: () => setGateOpen(true) },
           });
         }, 2500);
       }
@@ -261,868 +253,330 @@ const RunMatchResult = () => {
       console.error('[pdf] generation failed', err);
       toast.error('Could not build the report. Please try again.', { id: toastId });
     }
-  }, [answers, recommendation, rotation, radarData, topShoes, slug]);
+  }, [answers, recommendation, rotation, topShoes, slug]);
 
-  const handleDownloadPDF = useCallback(() => {
-    runDownload(hasSubscribed()?'returning':'skipped');
-  }, [runDownload]);
+  const handleDownloadPDF = () => runDownload(hasSubscribed() ? 'returning' : 'skipped');
 
-  // Closing the dialog never blocks the report: the visitor asked for it, the email is only an offer.
-  const handleGateClose = useCallback(() => {
-    setGateOpen(false);
-    if (pendingDownload) { setPendingDownload(false); runDownload('skipped'); }
-  }, [pendingDownload, runDownload]);
+  // Social shares point at the clean result page (no answers in the URL).
+  const publicResultUrl = slug ? appUrl(`results/${isCanonicalSlug(slug) ? getResultRepresentative(slug) : slug}`) : appUrl();
+  const shareOnTwitter = () =>
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent('I found a running shoe to try first with the free Shoe Finder by @GearUpToFit:')}&url=${encodeURIComponent(publicResultUrl)}`, '_blank');
+  const shareOnFacebook = () =>
+    window.open(`https://www.facebook.com/dialog/share?app_id=966242223397117&href=${encodeURIComponent(publicResultUrl)}&quote=${encodeURIComponent('I found a running shoe to try first with the free Shoe Finder by GearUpToFit.')}`, '_blank');
 
-  const handleGateUnlock = useCallback((subscribed: boolean) => {
-    setGateOpen(false);
-    if (pendingDownload) { setPendingDownload(false); runDownload(subscribed ? 'given' : 'skipped'); }
-  }, [pendingDownload, runDownload]);
-
-  // Social shares point at the clean result page (no personal answers in the URL).
-  const publicResultUrl = slug
-    ? appUrl(`results/${isCanonicalSlug(slug) ? getResultRepresentative(slug) : slug}`)
-    : appUrl();
-
-  const shareOnTwitter = () => {
-    const text = `I just found my running shoe match! 🏃‍♂️ Try the free RunMatch AI quiz by @GearUpToFit:`;
-    const quizUrl = publicResultUrl;
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(quizUrl)}`, '_blank');
-  };
-
-  const shareOnFacebook = () => {
-    const quizUrl = publicResultUrl;
-    window.open(`https://www.facebook.com/dialog/share?app_id=966242223397117&href=${encodeURIComponent(quizUrl)}&quote=${encodeURIComponent('I just found my perfect running shoe match! 🏃‍♂️ Take the free RunMatch AI quiz by GearUpToFit!')}`, '_blank');
-  };
-
-  const handleLoadingComplete = useCallback(() => setIsLoading(false), []);
-
-  if (!answers || !recommendation) {
+  if (!answers || !list || (!list.stop && (!first || !recommendation || !rotation))) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-dark">
+      <main id="main-content" className="flex min-h-screen items-center justify-center bg-gradient-dark px-4">
         <Helmet>
-          <title>No results found | RunMatch AI</title>
+          <title>No results found | Shoe Finder</title>
           <meta name="robots" content="noindex,follow" />
         </Helmet>
-        <div className="text-center space-y-6">
-          <div className="w-20 h-20 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
-            <Zap className="w-10 h-10 text-primary" />
-          </div>
-          <h1 className="text-3xl font-bold uppercase">No Results Found</h1>
-          <p className="text-muted-foreground">Take the quiz to get your personalized shoe match.</p>
-          <Link to="/">
-            <Button className="bg-gradient-primary glow-primary font-bold uppercase tracking-wider px-8 h-12">Take the Quiz</Button>
-          </Link>
+        <div className="space-y-5 text-center">
+          <h1 className="text-3xl font-bold">We cannot read this result</h1>
+          <p className="text-muted-foreground">The link may be cut off. The quiz takes about a minute.</p>
+          <Button asChild className="h-12 bg-primary px-8 font-bold"><Link to="/">Take the quiz</Link></Button>
         </div>
-      </div>
+      </main>
     );
   }
 
-  if (isLoading) {
-    return <ResultsLoadingScreen onComplete={handleLoadingComplete} />;
+  if (list.stop) {
+    return (
+      <>
+        {seo && <SeoHead seo={seo} />}
+        <StopScreen answers={answers} onBack={askHealthAgain} onRestart={() => { clearHealthAnswers(); navigate('/'); }} />
+      </>
+    );
   }
 
-  const rec = recommendation;
-  const primary = rotation?.primary;
-  const primaryAmazonUrl = primary?.shoe
-    ? getAmazonProductLink(primary.shoe.id, primary.shoe.brand, primary.shoe.model, primary.shoe.amazonASIN)
-    : null;
-  const primaryBrandLink = primary?.shoe ? getBrandBuyLink(primary.shoe) : null;
-  const shoesAnalyzed = scoredAll.length;
-  const topLabel = safety ? safety.topPickLabel : '#1 Match';
+  const pick = first!;
+  const top = pick.scored;
+  const rec = recommendation!;
+  const safety = getSafetyNotice(answers);
+  const tie = tieSentence(list);
+  const price = getPriceTier(top.shoe.priceUSD);
+  const amazonUrl = amazonFor(top);
+  const label = list.keep ? (list.keep.successor ? 'The new version of the pair you like' : 'Keep the pair you like') : safety ? safety.topPickLabel : 'Start with this one';
+  const reading = [...getInjuryArticles(answers.injuries).slice(0, 2), ...getRecommendedArticles(withoutHealth(answers))].slice(0, 5);
+  const extraPairs = [
+    rotation!.speed && { role: 'For fast days', text: 'A lighter pair for intervals, tempo runs and races.', scored: rotation!.speed },
+    rotation!.longRun && { role: 'For long runs', text: 'More foam for your longest, easiest run.', scored: rotation!.longRun },
+  ].filter((x): x is { role: string; text: string; scored: ScoredShoe } => !!x);
 
-  // Descriptive result headline components — used in the H1 subtitle and
-  // improve AEO/GEO extraction (labeled terrain + mileage tier).
-  const mileageTier =
-    answers.weeklyMileage <= 15 ? 'Beginner Weekly Mileage'
-    : answers.weeklyMileage <= 30 ? 'Low Weekly Mileage'
-    : answers.weeklyMileage <= 55 ? 'Moderate Weekly Mileage'
-    : answers.weeklyMileage <= 80 ? 'High Weekly Mileage'
-    : 'Marathon-Level Weekly Mileage';
-  const terrainLabel =
-    answers.terrain === 'road' ? 'Road Running'
-    : answers.terrain === 'trail' ? 'Trail Running'
-    : answers.terrain === 'track' ? 'Track & Speed Work'
-    : answers.terrain === 'treadmill' ? 'Treadmill Running'
-    : 'Mixed-Surface Running';
-  const resultHeadline = `${rec.shoeProfile.category} for ${terrainLabel} and ${mileageTier}`;
+  const review = (p: ScoredShoe, placement: string) => (
+    <a
+      href={p.shoe.reviewURL}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => track.reviewClick({ shoeId: p.shoe.id, brand: p.shoe.brand, model: p.shoe.model, placement, resultSlug: slug, matchPercent: p.matchPercent, category: p.shoe.category })}
+      className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4 hover:text-primary"
+    >
+      GearUpToFit guide <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+    </a>
+  );
 
-  // Fit priority — derived from foot type, pronation, injury signals.
-  // Rendered as discrete labeled data so both users and LLMs can extract it.
-  const fitPriorities = getFitPriorities(answers);
-
-  // Beginner-appropriate contextual link — only surfaced when the runner's
-  // profile actually matches beginner intent, to avoid keyword stuffing.
-  const showBeginnerGuide = answers.weeklyMileage <= 25 || answers.distance === '5k';
+  const otherPick = (p: ShortlistPick, i: number) => (
+    <li key={p.scored.shoe.id} className="flex flex-col rounded-2xl border border-border/60 bg-background/40 p-4">
+      <Photo scored={p.scored} size="sm" />
+      <p className="mt-4 text-sm font-semibold text-kicker">{p.label}</p>
+      <h3 className="text-xl font-bold leading-tight">{nameOf(p.scored)}</h3>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.difference}.</p>
+      <p className="mb-4 mt-1 text-sm leading-relaxed">Choose it if {p.chooseIf}.</p>
+      <div className="mt-auto"><Shop shoe={p.scored.shoe} placement="result_alternative" position={i} /></div>
+    </li>
+  );
 
   return (
-    <div className="min-h-screen pb-32 md:pb-28 bg-gradient-dark">
+    <div className="min-h-screen overflow-x-clip bg-gradient-dark pb-32">
       {seo && <SeoHead seo={seo} />}
-      {/* Header */}
-      <header className="sticky top-0 z-20 glass-strong px-4 py-3">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
-            <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm font-medium">New Match</span>
+
+      <header className="sticky top-0 z-20 glass-strong px-3 py-2">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2">
+          <Link to="/" className="flex min-h-11 items-center gap-2 pr-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <img src={assetPath('/images/gearuptofit-logo-64.webp')} alt="" className="h-6 w-6 rounded object-contain" width={24} height={24} />
+            Shoe Finder
           </Link>
-          <div className="flex items-center gap-2">
-            <img
-              src={assetPath('/images/gearuptofit-logo-64.webp')}
-              alt="GearUpToFit"
-              className="w-6 h-6 rounded object-contain"
-              width={24}
-              height={24}
-            />
-            <Garage/>
-            <Button variant="ghost" size="icon" onClick={handleShare} title="Copy link" className="hover:bg-primary/10">
-              {copied ? <CheckCircle className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
+          <div className="flex items-center gap-1">
+            <Garage />
+            <Button variant="ghost" size="icon" onClick={handleShare} aria-label="Share this result" className="h-11 w-11 hover:bg-primary/10">
+              {copied ? <CheckCircle className="h-5 w-5 text-primary" aria-hidden /> : <Share2 className="h-5 w-5" aria-hidden />}
             </Button>
           </div>
         </div>
       </header>
 
-      {/* SECTION 1: Runner Profile Hero */}
-      <div className="relative pt-6 md:pt-10 pb-2 px-4">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[200px]" />
-          <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-primary/3 rounded-full blur-[150px]" />
-        </div>
+      <main id="main-content" className="mx-auto max-w-5xl space-y-5 px-3 py-4 sm:px-4 md:space-y-8 md:py-8">
+        {!personalized && <p className="px-1 text-sm text-muted-foreground md:text-base">A general answer for this kind of runner. <Link to="/" className="font-semibold text-foreground underline underline-offset-4">Take the quiz</Link> for yours.</p>}
+        {!personalized && <h1 className="px-1 text-2xl font-bold leading-tight md:text-4xl">{generateResultH1(answers)}</h1>}
 
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7 }}
-          className="max-w-5xl mx-auto relative z-10"
-        >
-          <div className="text-center mb-5">
-            <Badge className="mb-4 bg-primary/20 text-primary border-primary/30 text-xs uppercase tracking-[0.15em] px-4 py-1.5">
-              {safety ? 'Comfort-first shortlist' : 'Analysis complete'}
-            </Badge>
-            <h1 className="text-3xl md:text-5xl font-bold uppercase tracking-tight mb-3 leading-[0.95]">
-              {rec.shoeProfile.category}
-            </h1>
-            <p className="text-base md:text-xl font-semibold text-foreground/90 max-w-3xl mx-auto mb-3 leading-snug">
-              Your Match: <span className="text-primary">{resultHeadline}</span>
-            </p>
-            <p className="text-sm md:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-              {rec.shoeProfile.summary}
-            </p>
-
-          </div>
-
-          {/* Pain / injury reported: cautious, professional-first notice */}
-          {safety && (
-            <div className="max-w-3xl mx-auto mb-6">
-              <SafetyNotice answers={answers} />
-            </div>
-          )}
-
-        </motion.div>
-      </div>
-
-      <main className="max-w-5xl mx-auto px-4 py-4 space-y-6 md:space-y-8">
-
-        {/* From the report email: one tap builds and downloads the PDF (a tap, so every browser allows the download). */}
-        {fromEmailPdf && primary && (
-          <div className="glass rounded-2xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 border border-primary/40">
-            <div className="flex-1">
-              <h2 className="font-bold uppercase tracking-tight text-sm md:text-base">Your PDF report is ready</h2>
-              <p className="text-xs md:text-sm text-muted-foreground">Photos of your top 5, a comparison, a rotation plan, a try-on guide and a printable shoe log.</p>
-            </div>
-            <Button
-              onClick={() => runDownload('returning')}
-              className="bg-gradient-primary glow-primary font-bold uppercase tracking-wider px-6 h-11 rounded-xl text-sm w-full sm:w-auto"
-            >
-              <Download className="w-4 h-4 mr-2" />
-              Download my PDF
-            </Button>
+        {fromEmailPdf && (
+          <div className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-card p-4 sm:flex-row sm:items-center">
+            <p className="flex-1 text-sm">Your PDF is ready: your picks, a comparison, a try-on guide and a printable shoe log.</p>
+            <Button onClick={() => runDownload('returning')} className="h-12 rounded-xl bg-primary px-6 font-bold"><Download className="mr-2 h-4 w-4" aria-hidden /> Download my PDF</Button>
           </div>
         )}
 
-        {/* Wear check of the runner's current pair, when they gave the shoe and its distance */}
-        <WearCheckCard answers={answers} topMatch={primary?.shoe} />
+        <SafetyNotice answers={answers} />
+        {/* Before the shop buttons: a health answer can change the pick, or stop it */}
+        {health === null && <HealthCheck onAnswer={answerHealth} />}
+        <WearCheckCard answers={answers} topMatch={top.shoe} />
 
-        {/* Short disclosure right above the first Buy button; the full text sits further down and in the footer. */}
-        <AffiliateDisclosure variant="compact" />
-
-        {/* SECTION 2: #1 Shoe Recommendation (Hero Card) */}
-        {primary && (
-          <motion.div id="top-match" className="scroll-mt-20" {...fadeUp} transition={{ delay: 0.2 }}>
-            <div className="glass rounded-2xl p-5 md:p-8 border-primary/20 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-[60px]" />
-              <div className="flex items-center gap-3 mb-5">
-                <div className="w-12 h-12 rounded-xl bg-gradient-primary flex items-center justify-center glow-primary-sm">
-                  <Award className="w-6 h-6 text-primary-foreground" />
-                </div>
-                <div className="flex-1">
-                  <h2 className="text-xl md:text-2xl font-bold uppercase tracking-tight">{topLabel}</h2>
-                  <p className="text-xs text-muted-foreground">{safety ? 'A cautious option' : 'Your best match'} out of {shoesAnalyzed} shoes scored</p>
-                </div>
-                <MatchScoreBadge percent={primary.matchPercent} size="lg" />
-              </div>
-
-
-
-              <div className="md:flex md:gap-6 md:items-start">
-                <div className="md:w-2/5 mb-5 md:mb-0">
-                  <ShoeImage
-                    brand={primary.shoe.brand}
-                    model={primary.shoe.model}
-                    imageURL={primary.shoe.imageURL}
-                    amazonASIN={primary.shoe.amazonASIN}
-                    size="md"
-                    className="max-h-[210px] md:max-h-none"
-                  />
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-2xl md:text-4xl font-bold mb-1">{primary.shoe.brand} {primary.shoe.model}</h3>
-                  {(() => {
-                    const t = getPriceTier(primary.shoe.priceUSD);
-                    return (
-                      <div className="flex items-center gap-2 mb-3">
-                        <Badge className="bg-primary/10 text-primary border-primary/20 text-xs font-semibold">{t.label}</Badge>
-                        <span className="text-xs text-muted-foreground">{t.range}</span>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Shoe spec pills */}
-                  <div className="flex flex-wrap gap-2 mb-3">
-                    <Badge variant="secondary" className="text-xs gap-1"><Gauge className="w-3 h-3" /> {primary.shoe.cushioning}/10 Cushion</Badge>
-                    <Badge variant="secondary" className="text-xs gap-1"><Activity className="w-3 h-3" /> {primary.shoe.dropMM}mm Drop</Badge>
-                    <Badge variant="secondary" className="text-xs gap-1"><Timer className="w-3 h-3" /> {primary.shoe.weightGrams}g</Badge>
-                    {primary.shoe.widthOptions && <Badge variant="secondary" className="text-xs">Wide Fit Available</Badge>}
-                  </div>
-
-                  <Shop shoe={primary.shoe} placement="result_primary_cta"/>
-                  <div className="flex flex-col sm:flex-row gap-3 mb-4">
-
-                    <a
-                      href={primary.shoe.reviewURL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => track.reviewClick({ shoeId: primary.shoe.id, brand: primary.shoe.brand, model: primary.shoe.model, placement: 'result_primary_review', resultSlug: slug, matchPercent: primary.matchPercent, category: primary.shoe.category })}
-                      className="inline-flex items-center justify-center gap-2 border border-primary/30 text-primary font-semibold px-6 h-12 rounded-xl hover:bg-primary/10 transition-all text-sm"
-                    >
-                      <BookOpen className="w-4 h-4" />
-                      Read GearUpToFit Review
-                    </a>
-                  </div>
-
-                  {/* Verified spec source — defensibility chip */}
-                  <a
-                    href={getManufacturerSourceURL(primary.shoe)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-primary transition-colors mb-4"
-                  >
-                    <ShieldCheck className="w-3 h-3 text-primary" />
-                    <span>
-                      {primary.shoe.sourceURL
-                        ? `Manufacturer spec page · checked ${primary.shoe.lastVerified ?? SHOE_DATABASE_LAST_UPDATED_LABEL}`
-                        : `Specs from manufacturer listings · confirm on the ${primary.shoe.brand} site`}
-                    </span>
-                    <ExternalLink className="w-2.5 h-2.5" />
-                  </a>
-
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    {primary.shoe.highlights.map(h => (
-                      <Badge key={h} className="bg-primary/10 text-primary border-primary/20 text-xs">{h}</Badge>
-                    ))}
-                  </div>
-
-                  <ul className="space-y-2 mb-5">
-                    {primary.reasons.slice(0, 4).map((r, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
-                        <CheckCircle className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
-                        {r}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mb-5">
-                    <WhyBreakdown scored={primary} defaultOpen />
-                  </div>
-
-                </div>
-              </div>
+        {/* 1. The answer */}
+        <section id="top-match" aria-labelledby="answer-title" className="scroll-mt-20 overflow-hidden rounded-3xl border border-border/60 bg-card">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_1.1fr]">
+            <div className="min-w-0 p-3 pb-0 md:p-5 md:pr-0">
+              <ShoeImage brand={top.shoe.brand} model={top.shoe.model} imageURL={top.shoe.imageURL} amazonASIN={top.shoe.amazonASIN} size="md" interactive={false} className="!aspect-[16/10] md:!aspect-auto md:h-full md:min-h-[380px]" />
             </div>
-          </motion.div>
-        )}
-
-        {/* Report CTA: right under the #1 match, where the decision is made */}
-        <motion.div {...fadeUp}>
-          <div className="glass rounded-2xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 border border-primary/20">
-            <div className="flex-1">
-              <h3 className="font-bold uppercase tracking-tight text-sm md:text-base">Take this shortlist with you</h3>
-              <p className="text-xs md:text-sm text-muted-foreground">A PDF with photos, your top 5, a rotation plan, a try-on guide and a buy button for every shoe.</p>
-            </div>
-            <Button
-              onClick={handleDownloadPDF}
-              className="bg-gradient-primary glow-primary font-bold uppercase tracking-wider px-6 h-11 rounded-xl text-sm group w-full sm:w-auto"
-            >
-              <Download className="w-4 h-4 mr-2 group-hover:animate-bounce" />
-              Get my PDF report
-            </Button>
-          </div>
-        </motion.div>
-
-        {/* SECTION 3: Shoe Rotation. A runner on one shoe gets a short note instead of a card that repeats the #1 match. */}
-        {rotation && !rotation.speed && !rotation.longRun && (
-          <motion.div {...fadeUp} transition={{ delay: 0.3 }}>
-            <div className="glass rounded-2xl p-5 md:p-6 flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <RotateCcw className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <h2 className="text-lg md:text-xl font-bold uppercase tracking-tight">One shoe is enough for now</h2>
-                <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                  At your current mileage one comfortable daily trainer does the job. Add a second pair when your weekly distance or goals grow. {ROTATION_STATEMENT_SHORT}.
-                </p>
-              </div>
-            </div>
-          </motion.div>
-        )}
-        {rotation && (rotation.speed || rotation.longRun) && (
-          <motion.div {...fadeUp} transition={{ delay: 0.3 }}>
-            <div className="glass rounded-2xl p-5 md:p-8">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <RotateCcw className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <h2 className="text-xl md:text-2xl font-bold uppercase tracking-tight">Your Shoe Rotation</h2>
-                  <p className="text-xs text-muted-foreground">A rotation can vary feel and load; it is not medical advice or injury prevention.</p>
-                </div>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-3">
-                {[
-                  { role: '🏃 Daily Trainer', shoe: rotation.primary, desc: 'Easy runs & recovery' },
-                  rotation.speed ? { role: '⚡ Speed Work', shoe: rotation.speed, desc: 'Tempo, intervals & race day' } : null,
-                  rotation.longRun ? { role: '🛣️ Long Run', shoe: rotation.longRun, desc: 'Weekly long run (15K+)' } : null,
-                ].filter(Boolean).map((item, i) => {
-                  const s = item!;
-                  const rotationAmazonUrl = getAmazonProductLink(s.shoe.shoe.id, s.shoe.shoe.brand, s.shoe.shoe.model, s.shoe.shoe.amazonASIN);
-                  return (
-                    <motion.div
-                      key={i}
-                      initial={{ opacity: 0, y: 20 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: i * 0.1 }}
-                      className="glass rounded-xl p-5 hover:border-primary/20 transition-all group relative overflow-hidden"
-                    >
-                      {i === 0 && <div className="absolute top-0 left-0 w-full h-0.5 bg-gradient-primary" />}
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="text-xs font-bold uppercase tracking-wider text-primary">{s.role}</div>
-                        <MatchScoreBadge percent={s.shoe.matchPercent} size="sm" />
-                      </div>
-                      <ShoeImage
-                        brand={s.shoe.shoe.brand}
-                        model={s.shoe.shoe.model}
-                        imageURL={s.shoe.shoe.imageURL}
-                        amazonASIN={s.shoe.shoe.amazonASIN}
-                        size="md"
-                        className="mb-3"
-                      />
-                      <h4 className="font-bold text-lg mb-1">{s.shoe.shoe.brand} {s.shoe.shoe.model}</h4>
-                      <p className="text-xs text-muted-foreground mb-2">{s.desc}</p>
-                      <div className="flex flex-wrap gap-1.5 mb-3">
-                        <span className="text-[10px] bg-secondary/50 px-2 py-0.5 rounded-full">{s.shoe.shoe.cushioning}/10 Cushion</span>
-                        <span className="text-[10px] bg-secondary/50 px-2 py-0.5 rounded-full">{s.shoe.shoe.dropMM}mm</span>
-                        <span className="text-[10px] bg-secondary/50 px-2 py-0.5 rounded-full">{s.shoe.shoe.weightGrams}g</span>
-                      </div>
-                      <p className="text-xs text-muted-foreground mb-3">{getPriceTier(s.shoe.shoe.priceUSD).label} · {getPriceTier(s.shoe.shoe.priceUSD).range}</p>
-                      <Shop shoe={s.shoe.shoe} placement="rotation_strategy_card" position={i+1}/>
-                      <div className="flex gap-2">
-                        <a
-                          href={s.shoe.shoe.reviewURL}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => track.reviewClick({ shoeId: s.shoe.shoe.id, brand: s.shoe.shoe.brand, model: s.shoe.shoe.model, placement: 'rotation_strategy_card', resultSlug: slug, matchPercent: s.shoe.matchPercent, category: s.shoe.shoe.category })}
-                          className="flex-1 flex items-center justify-center gap-1.5 border border-border/50 text-muted-foreground text-xs px-3 h-9 rounded-lg hover:border-primary/30 hover:text-primary transition-all"
-                        >
-                          <BookOpen className="w-3 h-3" /> Review
-                        </a>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-
-              <a
-                href="https://gearuptofit.com/running/how-to-choose-the-right-running-shoes/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 mt-5 text-sm text-primary hover:underline font-medium"
-              >
-                How to choose the right running shoe <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-          </motion.div>
-        )}
-
-        <KitPicks title="Complete Your Setup" subtitle="Optional extras for comfort and carrying essentials." items={accessories} placement="result_kit" resultSlug={slug}/>
-        <a className="block rounded-2xl border p-5 hover:border-primary" href="https://gearuptofit.com/fitness-plan/">Build your free 8-Week Fitness Plan →</a>
-        {rotation && slug && <Shortlist answers={answers} slug={slug} picks={topShoes} rotation={rotation}/>}
-        {/* SECTION 4: Head-to-Head Comparison */}
-        {topShoes.length >= 3 && (
-          <motion.div {...fadeUp} transition={{ delay: 0.35 }}>
-            <div className="glass rounded-2xl p-5 md:p-8">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <BarChart3 className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <h2 className="text-xl md:text-2xl font-bold uppercase tracking-tight">Head-to-Head Comparison</h2>
-                  <p className="text-xs text-muted-foreground">Your top {Math.min(topShoes.length, 5)} matches side by side</p>
-                </div>
-              </div>
-              <ShoeComparisonTable
-                shoes={topShoes}
-                getAmazonLink={getAmazonProductLink}
-                onAffiliateClick={(sc, position) =>
-                  track.affiliateClick({
-                    shoeId: sc.shoe.id,
-                    brand: sc.shoe.brand,
-                    model: sc.shoe.model,
-                    placement: 'comparison_table',
-                    position,
-                    resultSlug: slug,
-                    matchPercent: sc.matchPercent,
-                    category: sc.shoe.category,
-                  })
-                }
-              />
-              <div className="mt-3"><AffiliateDisclosure /></div>
-            </div>
-          </motion.div>
-        )}
-
-
-
-        {/* Runner profile: radar + stats */}
-        <motion.section {...fadeUp} aria-label="Your runner profile">
-          <div className="max-w-3xl mx-auto mb-6">
-            <TrustBar variant="compact" />
-          </div>
-          {/* Runner Profile: Radar + Stats */}
-          <div className="grid md:grid-cols-2 gap-4 md:gap-6">
-            <motion.div {...fadeUp} className="glass rounded-2xl p-5 md:p-6">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-2">Your Runner Profile</h3>
-              <ResponsiveContainer width="100%" height={250}>
-                <RadarChart data={radarData} cx="50%" cy="50%" outerRadius="70%">
-                  <PolarGrid stroke="hsl(220 15% 25%)" />
-                  <PolarAngleAxis dataKey="axis" tick={{ fill: 'hsl(220 10% 55%)', fontSize: 11 }} />
-                  <Radar name="Profile" dataKey="value" stroke="hsl(1 76% 56%)" fill="hsl(1 76% 56%)" fillOpacity={0.2} strokeWidth={2} />
-                </RadarChart>
-              </ResponsiveContainer>
-            </motion.div>
-
-            <motion.div {...fadeUp} className="grid grid-cols-2 gap-3">
-              {[
-                { label: 'Category', value: rec.shoeProfile.category, icon: '👟' },
-                { label: 'Cushioning', value: rec.shoeProfile.cushioning, icon: '☁️' },
-                { label: 'Drop', value: rec.shoeProfile.dropRange, icon: '📐' },
-                { label: 'Support', value: rec.shoeProfile.supportType, icon: '🛡️' },
-                { label: 'Mileage', value: `${answers.weeklyMileage} km/wk`, icon: '📊' },
-                { label: 'Terrain', value: answers.terrain.charAt(0).toUpperCase() + answers.terrain.slice(1), icon: '🌍' },
-              ].map(item => (
-                <div key={item.label} className="glass rounded-2xl p-4 text-center group hover:border-primary/30 transition-all">
-                  <span className="text-xl mb-1.5 block">{item.icon}</span>
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-widest mb-0.5">{item.label}</div>
-                  <div className="font-bold text-xs md:text-sm">{item.value}</div>
-                </div>
-              ))}
-            </motion.div>
-          </div>
-        </motion.section>
-
-        {/* Fit Priority — discrete labeled data for AEO/GEO extraction */}
-        <motion.section {...fadeUp} aria-labelledby="fit-priority-heading">
-          <div className="glass rounded-2xl p-5 md:p-8">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <Target className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <h2 id="fit-priority-heading" className="text-xl md:text-2xl font-bold uppercase tracking-tight">Fit Priority</h2>
-                <p className="text-xs text-muted-foreground">What to check when you try shoes on, based on your answers.</p>
-              </div>
-            </div>
-
-            <dl className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {fitPriorities.map((f) => (
-                <div key={f.label} className="rounded-xl p-4 bg-card/40 border border-border/60">
-                  <dt className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">{f.label}</dt>
-                  <dd className="text-sm text-foreground/90 leading-snug">{f.detail}</dd>
-                </div>
-              ))}
-            </dl>
-
-            {/* Contextual guides — only shown when relevant to the runner's profile */}
-            <div className="mt-6 pt-5 border-t border-border/40 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-              <a
-                href="https://gearuptofit.com/review/best-running-shoes/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-primary hover:underline font-medium"
-              >
-                Compare the Best Running Shoes by Runner Type <ExternalLink className="w-3 h-3" />
-              </a>
-              <a
-                href="https://gearuptofit.com/running/how-to-choose-the-right-running-shoes/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-primary hover:underline font-medium"
-              >
-                Read the Running Shoe Fit Guide <ExternalLink className="w-3 h-3" />
-              </a>
-              {showBeginnerGuide && (
-                <a
-                  href="https://gearuptofit.com/review/best-running-shoes-for-beginners/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-primary hover:underline font-medium"
-                >
-                  Best Beginner Running Shoes <ExternalLink className="w-3 h-3" />
-                </a>
+            <div className="min-w-0 p-5 md:p-9">
+              <p className="text-sm font-semibold text-kicker md:text-base">{label}</p>
+              {personalized ? (
+                <h1 id="answer-title" ref={heading} tabIndex={-1} className="mt-1 text-4xl font-bold leading-[1.05] outline-none md:text-6xl">{nameOf(top)}</h1>
+              ) : (
+                <h2 id="answer-title" className="mt-1 text-4xl font-bold leading-[1.05] md:text-6xl">{nameOf(top)}</h2>
               )}
+              <p className="mt-3 text-base leading-relaxed text-foreground/90 md:text-lg">{rec.shoeProfile.summary}</p>
+
+              <ul className="mt-4 space-y-2" aria-label="Why it fits">
+                {top.reasons.slice(0, 4).map((r) => (
+                  <li key={r} className="flex items-start gap-2.5 text-sm leading-snug md:text-base">
+                    <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary md:h-5 md:w-5" strokeWidth={3} aria-hidden /> {r}
+                  </li>
+                ))}
+              </ul>
+              {top.watchOuts[0] && <p className="mt-3 text-sm leading-relaxed text-muted-foreground"><strong className="text-foreground">Think twice:</strong> {top.watchOuts[0]}</p>}
+
+              {list.keep && !list.keep.successor && (
+                <p className="mt-4 rounded-2xl bg-secondary/60 p-4 text-sm leading-relaxed">You already like this shoe, and that beats any quiz. Buy the same model again when yours wears out. The picks below are only for when you want a change.</p>
+              )}
+              {list.keep?.successor && (
+                <p className="mt-4 rounded-2xl bg-secondary/60 p-4 text-sm leading-relaxed">You like your {list.keep.current.brand} {list.keep.current.model}. It is an older model now, and this one replaced it. New versions can feel different, so try it on. If your pair still feels good, keep wearing it.</p>
+              )}
+
+              <div className="mt-6"><Shop shoe={top.shoe} placement="result_primary_cta" large /></div>
             </div>
           </div>
-        </motion.section>
 
-
-
-
-        {/* SECTION 5: Why This Match Works */}
-        <motion.div {...fadeUp} transition={{ delay: 0.4 }}>
-          <div className="glass rounded-2xl p-5 md:p-8">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <Target className="w-5 h-5 text-primary" />
+          <div className="space-y-4 border-t border-border/60 p-5 md:px-9 md:py-6">
+            {(tie || list.notes.length > 0) && (
+              <div className="space-y-2 text-sm leading-relaxed md:text-base" data-testid="tie-note">
+                {tie && <p><strong>How sure are we? {fitWord(top)}, but not the only one.</strong> {tie}</p>}
+                {list.notes.map((n) => <p key={n}>{n}</p>)}
               </div>
-              <h2 className="text-xl md:text-2xl font-bold uppercase tracking-tight">Why This Match Works</h2>
+            )}
+            {!tie && !list.keep && <p className="text-sm leading-relaxed md:text-base" data-testid="tie-note"><strong>How sure are we? {fitWord(top)}.</strong> No other shoe in our list fits these answers as well.</p>}
+            <Specs scored={top} />
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+              {review(top, 'result_primary_review')}
+              <a href={getManufacturerSourceURL(top.shoe)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm underline underline-offset-4 hover:text-primary">
+                {top.shoe.sourceURL ? `Maker's page, checked ${top.shoe.lastVerified ?? SHOE_DATABASE_LAST_UPDATED_LABEL}` : `Confirm the numbers with ${top.shoe.brand}`} <ExternalLink className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+              </a>
             </div>
-            <p className="text-sm md:text-base text-muted-foreground leading-relaxed mb-4">{rec.whyItWorks}</p>
-            <p className="text-sm md:text-base text-muted-foreground leading-relaxed">{rec.categoryExplanation}</p>
-            
-            {/* Credibility badges */}
-            <div className="flex flex-wrap gap-3 mt-5 pt-5 border-t border-border/20">
-              {[
-                { label: `${shoesAnalyzed} shoes scored`, icon: '👟' },
-                { label: '9 weighted factors', icon: '⚖️' },
-                { label: 'Reasons shown for every pick', icon: '🔎' },
-                { label: 'Commission never changes rankings', icon: '🚫' },
-              ].map(badge => (
-                <div key={badge.label} className="flex items-center gap-1.5 text-[10px] text-muted-foreground bg-secondary/30 px-3 py-1.5 rounded-full">
-                  <span>{badge.icon}</span>
-                  <span className="font-medium">{badge.label}</span>
-                </div>
-              ))}
-            </div>
-            
-            <a
-              href="https://gearuptofit.com/running/how-to-choose-the-right-running-shoes/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 mt-5 text-sm text-primary hover:underline font-medium"
-            >
-              Learn how to choose the right shoe <ExternalLink className="w-3 h-3" />
-            </a>
+            <p className="text-xs leading-relaxed text-muted-foreground">Launch price: {price.range}. Cushioning is our own 1–10 scale. We have not tested this shoe in a lab.</p>
+            <WhyBreakdown scored={top} />
           </div>
-        </motion.div>
+        </section>
 
-        {/* SECTION 6: Comfort and Support Notes (conditional) */}
-        {injuryArticles.length > 0 && (
-          <motion.div {...fadeUp} transition={{ delay: 0.45 }}>
-            <div className="glass rounded-2xl p-5 md:p-8 border-destructive/20">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center">
-                  <Heart className="w-5 h-5 text-destructive" />
-                </div>
-                <div>
-                  <h2 className="text-xl md:text-2xl font-bold uppercase tracking-tight">Comfort and Support Notes</h2>
-                  <p className="text-xs text-muted-foreground">Educational resources based on your comfort inputs</p>
-                </div>
-              </div>
-
-              <div className="mb-5">
-                <MedicalDisclaimer variant="inline" />
-              </div>
-
-              <div className="space-y-4 mb-5">
-                {rec.trainingEmphasis.filter(t => t.toLowerCase().includes('injury') || t.toLowerCase().includes('strength') || t.toLowerCase().includes('warm')).map((tip, i) => (
-                  <div key={i} className="flex gap-3 text-sm">
-                    <span className="flex-shrink-0 w-7 h-7 rounded-lg bg-destructive/10 border border-destructive/20 flex items-center justify-center text-destructive text-xs font-bold">!</span>
-                    <span className="text-muted-foreground leading-relaxed">{tip}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                {injuryArticles.map(article => (
-                  <a
-                    key={article.url}
-                    href={article.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-start gap-3 p-3 rounded-xl bg-card/50 border border-border/50 hover:border-primary/20 transition-all group"
-                  >
-                    <span className="text-xl">{article.icon}</span>
-                    <div className="min-w-0">
-                      <span className="font-semibold text-xs group-hover:text-primary transition-colors block">{article.title}</span>
-                      <span className="text-[10px] text-muted-foreground">{article.category}</span>
-                    </div>
-                  </a>
-                ))}
-              </div>
-            </div>
-          </motion.div>
+        {health !== null && (
+          <p className="px-1 text-sm text-muted-foreground">
+            {safety ? 'Your health answer is included here.' : 'You told us you have no pain or injury.'} It stays in this tab.{' '}
+            <button type="button" onClick={askHealthAgain} className="min-h-11 font-semibold text-foreground underline underline-offset-4">Change it</button>
+          </p>
         )}
 
-        {/* SECTION 7: Training Emphasis */}
-        <motion.div {...fadeUp} transition={{ delay: 0.5 }}>
-          <div className="glass rounded-2xl p-5 md:p-8">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 text-primary" />
+        {/* 2. Which answer shaped which part, and what would change the answer */}
+        <ShoeMap key={top.shoe.id} answers={answers} first={pick} second={second} changes={changes} onChangeAnswer={changeAnswer} />
+
+        {/* 3. An honest second option */}
+        {second && (
+          <section id="second-option" aria-labelledby="second-title" className={`scroll-mt-20 ${card}`}>
+            <div className="grid gap-5 md:grid-cols-[1fr_1.4fr] md:gap-9">
+              <Photo scored={second.scored} />
+              <div>
+                <p className="text-sm font-semibold text-kicker md:text-base">A different kind: {second.label.toLowerCase()}</p>
+                <h2 id="second-title" className="mt-1 text-3xl font-bold leading-tight md:text-4xl">{nameOf(second.scored)}</h2>
+                <p className="mt-3 text-base leading-relaxed">Choose this one if {second.chooseIf}.</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Next to the first pick: {second.difference.charAt(0).toLowerCase() + second.difference.slice(1)}.</p>
+                {second.scored.watchOuts[0] && <p className="mt-2 text-sm leading-relaxed text-muted-foreground"><strong className="text-foreground">Think twice:</strong> {second.scored.watchOuts[0]}</p>}
+                <div className="mt-5"><Shop shoe={second.scored.shoe} placement="result_second_option" position={2} /></div>
               </div>
-              <h2 className="text-xl md:text-2xl font-bold uppercase tracking-tight">Training Emphasis</h2>
             </div>
-            <ul className="space-y-4">
-              {rec.trainingEmphasis.map((tip, i) => (
-                <motion.li
-                  key={i}
-                  initial={{ opacity: 0, x: -10 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.08 }}
-                  className="flex gap-4 text-sm"
-                >
-                  <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold">
-                    {i + 1}
-                  </span>
-                  <span className="text-muted-foreground leading-relaxed pt-1">{tip}</span>
-                </motion.li>
+          </section>
+        )}
+
+        {/* 4. The test that decides */}
+        <Section id="try-on" title={answers.paceGoal === 'walk' ? 'Try on. Walk in them. Trust comfort.' : 'Try on. Jog in them. Trust comfort.'} lead="Your feet decide, not this page. If you buy online, do this indoors on a clean floor and check the return terms first.">
+          <ol className="grid gap-4 md:grid-cols-3 md:gap-6">
+            {[
+              { t: 'Try two different ones', d: `Put on the first pick${second ? ' and the second option' : ''}, with the socks you wear for it. Late in the day is best, when feet are a little bigger.` },
+              { t: answers.paceGoal === 'walk' ? 'Walk for a few minutes' : 'Jog for a few minutes', d: 'Go up and down a step and take a few turns. Nothing should pinch, rub or slip.' },
+              { t: 'Keep the pair you forget', d: 'The better shoe is the one you stop noticing. If that is neither of ours, that is fine too.' },
+            ].map((s, i) => (
+              <li key={s.t} className="flex gap-4 md:block">
+                <span aria-hidden className="font-['Oswald'] text-4xl font-bold leading-none text-primary md:text-6xl">{i + 1}</span>
+                <div className="md:mt-3">
+                  <h3 className="text-lg font-bold">{s.t}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{s.d}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <h3 className="mt-7 text-lg font-bold">What to check</h3>
+          <dl className="mt-2 divide-y divide-border/60">
+            {getFitPriorities(answers).map((f) => (
+              <div key={f.label} className="grid gap-1 py-2.5 text-sm sm:grid-cols-[9rem_1fr]">
+                <dt className="font-semibold">{f.label}</dt>
+                <dd className="text-muted-foreground">{f.detail}.</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+
+        {/* 5. The rest of the shortlist */}
+        {list.picks.length > 2 && (
+          <Section id="more-picks" title={list.picks.length === 3 ? 'One more that differs' : `${list.picks.length === 5 ? 'Three' : 'Two'} more, each different`} lead="We chose these to differ from the first pick in a way you can feel, not because they score higher.">
+            <ul className="grid gap-4 md:grid-cols-3">{list.picks.slice(2).map((p, i) => otherPick(p, i + 3))}</ul>
+          </Section>
+        )}
+
+        {/* 6. Second pair */}
+        <Section
+          id="second-pair"
+          title={extraPairs.length ? 'If you want more than one pair' : 'One pair is enough'}
+          lead={extraPairs.length ? `You do not need this. It can make sense at ${answers.weeklyMileage} km a week. ${ROTATION_STATEMENT_SHORT}.` : `${answers.paceGoal === 'walk' ? 'For walking, one comfortable pair does the job.' : 'At your distance one comfortable pair does the job.'} Spend the rest on socks you like.`}
+        >
+          {extraPairs.length > 0 && (
+            <ul className="grid gap-4 md:grid-cols-2">
+              {extraPairs.map((e, i) => (
+                <li key={e.role} className="flex flex-col rounded-2xl border border-border/60 bg-background/40 p-4">
+                  <Photo scored={e.scored} size="sm" />
+                  <p className="mt-4 text-sm font-semibold text-kicker">{e.role}</p>
+                  <h3 className="text-xl font-bold">{nameOf(e.scored)}</h3>
+                  <p className="mb-4 mt-1 text-sm text-muted-foreground">{e.text} Launch price: {getPriceTier(e.scored.shoe.priceUSD).range}.</p>
+                  <div className="mt-auto"><Shop shoe={e.scored.shoe} placement="rotation_strategy_card" position={i + 2} /></div>
+                </li>
               ))}
             </ul>
-          </div>
-        </motion.div>
+          )}
+          <h3 className={`text-lg font-bold ${extraPairs.length ? 'mt-7' : ''}`}>{safety ? 'Go gently' : 'While you get used to them'}</h3>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
+            {rec.trainingEmphasis.map((t) => <li key={t}>{t}</li>)}
+          </ul>
+        </Section>
 
-        {/* SECTION 8: Recommended Reading */}
-        <motion.div {...fadeUp} transition={{ delay: 0.55 }}>
-          <div className="glass rounded-2xl p-5 md:p-8">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <BookOpen className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <h2 className="text-xl md:text-2xl font-bold uppercase tracking-tight">Recommended Reading</h2>
-                <p className="text-xs text-muted-foreground">Curated articles based on your runner profile</p>
-              </div>
+        {/* 7. Take it along */}
+        <div className="grid gap-5 md:grid-cols-2 md:gap-8">
+          {slug && <Shortlist answers={answers} slug={slug} picks={topShoes} rotation={rotation!} />}
+          <section aria-labelledby="pdf-title" className={`flex flex-col ${card}`}>
+            <h2 id="pdf-title" className="text-2xl font-bold">Take it to the shop</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">A PDF with your picks, how they differ, a try-on checklist and a shoe log you can print. No email needed.</p>
+            <Button onClick={handleDownloadPDF} className="mt-4 h-12 rounded-xl bg-primary px-6 font-bold md:self-start"><Download className="mr-2 h-4 w-4" aria-hidden /> Download the PDF</Button>
+            <div className="mt-auto flex flex-wrap gap-2 pt-5">
+              <Button variant="outline" onClick={handleShare} className="h-11 gap-2 rounded-xl"><Copy className="h-4 w-4" aria-hidden /> Share</Button>
+              <Button variant="outline" onClick={shareOnTwitter} aria-label="Share on Twitter" className="h-11 w-11 rounded-xl p-0"><Twitter className="h-4 w-4" aria-hidden /></Button>
+              <Button variant="outline" onClick={shareOnFacebook} aria-label="Share on Facebook" className="h-11 w-11 rounded-xl p-0"><Facebook className="h-4 w-4" aria-hidden /></Button>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {recommendedArticles.map(article => (
-                <a
-                  key={article.url}
-                  href={article.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-start gap-3 p-4 rounded-xl bg-card/50 border border-border/50 hover:border-primary/20 transition-all group"
-                >
-                  <span className="text-2xl flex-shrink-0">{article.icon}</span>
-                  <div className="min-w-0">
-                    <Badge variant="secondary" className="text-[9px] mb-1.5">{article.category}</Badge>
-                    <span className="font-semibold text-sm group-hover:text-primary transition-colors block leading-tight">{article.title}</span>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary flex-shrink-0 mt-1 group-hover:translate-x-0.5 transition-all" />
-                </a>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-
-        {/* SECTION 9: Useful Tools */}
-        <motion.div {...fadeUp} transition={{ delay: 0.6 }}>
-          <div className="glass rounded-2xl p-5 md:p-8">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <Wrench className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <h2 className="text-xl md:text-2xl font-bold uppercase tracking-tight">Useful Tools</h2>
-                <p className="text-xs text-muted-foreground">Free calculators & planners on GearUpToFit</p>
-              </div>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {toolLinks.map(tool => (
-                <a
-                  key={tool.url}
-                  href={tool.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-start gap-3 p-4 rounded-xl bg-card/50 border border-border/50 hover:border-primary/20 transition-all group"
-                >
-                  <span className="text-2xl flex-shrink-0">{tool.icon}</span>
-                  <div className="min-w-0">
-                    <span className="font-semibold text-sm group-hover:text-primary transition-colors block">{tool.title}</span>
-                    <span className="text-xs text-muted-foreground">{tool.description}</span>
-                  </div>
-                  <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-primary flex-shrink-0 mt-1" />
-                </a>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-
-        {/* SECTION 10: Complete Your Kit */}
-        <motion.div {...fadeUp} transition={{ delay: 0.65 }}>
-          <div className="glass rounded-2xl p-5 md:p-8">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <ShoppingCart className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <h2 className="text-xl md:text-2xl font-bold uppercase tracking-tight">Gear Guides</h2>
-                <p className="text-xs text-muted-foreground">Our in-depth buying guides for the rest of your kit</p>
-              </div>
-            </div>
-            <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
-              {kitLinks.map(item => (
-                <a
-                  key={item.url}
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border/50 hover:border-primary/20 transition-all group text-center"
-                >
-                  <span className="text-3xl">{item.icon}</span>
-                  <span className="font-semibold text-xs group-hover:text-primary transition-colors">{item.title}</span>
-                  <span className="text-[10px] text-muted-foreground">{item.category}</span>
-                </a>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-
-        {/* SECTION 10.5: Research & Sources — defensibility for AI scrapers */}
-        <motion.div {...fadeUp} transition={{ delay: 0.65 }}>
-          <ResearchSources />
-        </motion.div>
-
-        {/* SECTION 10.75: How these shoes are ranked (real, verifiable) */}
-        <motion.div {...fadeUp} transition={{ delay: 0.68 }}>
-          <MethodologyTeaser />
-        </motion.div>
-
-        {/* SECTION 11: FAQ */}
-        <motion.div {...fadeUp} transition={{ delay: 0.7 }}>
-          <div className="glass rounded-2xl p-5 md:p-8">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <MessageCircle className="w-5 h-5 text-primary" />
-              </div>
-              <h2 className="text-xl md:text-2xl font-bold uppercase tracking-tight">Frequently Asked Questions</h2>
-            </div>
-            <Accordion type="single" collapsible className="space-y-2">
-              {faqs.map((faq, i) => (
-                <AccordionItem key={i} value={`faq-${i}`} className="border border-border/50 rounded-xl px-4 bg-card/30">
-                  <AccordionTrigger className="text-sm font-semibold hover:no-underline text-left">{faq.question}</AccordionTrigger>
-                  <AccordionContent className="text-sm text-muted-foreground leading-relaxed">{faq.answer}</AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
-        </motion.div>
-
-        {/* SECTION 12: Download PDF + Share & Retake */}
-        <motion.div {...fadeUp} transition={{ delay: 0.75 }}>
-          <div className="text-center pt-8 space-y-6">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-            >
-              <div className="glass rounded-2xl p-6 md:p-8 border border-primary/20 max-w-lg mx-auto">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-primary mx-auto flex items-center justify-center mb-4 glow-primary">
-                  <Download className="w-7 h-7 text-primary-foreground" />
-                </div>
-                <h3 className="text-xl md:text-2xl font-bold uppercase tracking-tight mb-2">Download Your Report</h3>
-                <p className="text-sm text-muted-foreground mb-5">Get a beautiful PDF with your full running profile, shoe matches, and personalized resources.</p>
-                <Button
-                  onClick={handleDownloadPDF}
-                  className="bg-gradient-primary glow-primary font-bold uppercase tracking-wider px-8 h-12 rounded-xl text-sm group w-full sm:w-auto"
-                >
-                  <Download className="w-4 h-4 mr-2 group-hover:animate-bounce" />
-                  Download PDF Report
-                </Button>
-              </div>
-            </motion.div>
-
-            <div className="flex items-center justify-center gap-3 flex-wrap">
-              <Button variant="outline" size="sm" onClick={handleShare} className="gap-2 rounded-xl">
-                <Copy className="w-4 h-4" /> Copy Link
-              </Button>
-              <Button variant="outline" size="sm" onClick={shareOnTwitter} className="gap-2 rounded-xl">
-                <Twitter className="w-4 h-4" /> Twitter
-              </Button>
-              <Button variant="outline" size="sm" onClick={shareOnFacebook} className="gap-2 rounded-xl">
-                <Facebook className="w-4 h-4" /> Facebook
-              </Button>
-            </div>
-
-            <Link to="/">
-              <Button className="bg-gradient-primary glow-primary font-bold uppercase tracking-[0.15em] px-10 h-14 text-base rounded-2xl group mt-4">
-                <RotateCcw className="w-5 h-5 mr-2" />
-                Retake Quiz
-                <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-              </Button>
-            </Link>
-
-            <p className="text-xs text-muted-foreground">
-              Built by{' '}
-              <a href="https://gearuptofit.com/about-us/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">
-                GearUpToFit
-              </a>{' '}
-              — Gear Up. Show Up. Level Up.
-            </p>
-          </div>
-        </motion.div>
-
-        {/* Compliance footer: disclosure + medical + data freshness */}
-        <div className="pt-8 pb-4 space-y-4 max-w-2xl mx-auto">
-          <AffiliateDisclosure variant="footer" />
-          <div className="text-center">
-            <MedicalDisclaimer variant="compact" />
-          </div>
-          <p className="text-[10px] text-muted-foreground text-center uppercase tracking-widest">
-            Shoe data last reviewed {SHOE_DATABASE_LAST_UPDATED_LABEL} ·{' '}
-            <Link to="/methodology" className="text-primary hover:underline normal-case tracking-normal">
-              How we score shoes
-            </Link>
-          </p>
+          </section>
         </div>
+
+        {topShoes.length >= 3 && (
+          <Section id="compare" title="All picks side by side" lead="Numbers are for a men's sample size. On a phone, swipe the table sideways.">
+            <ShoeComparisonTable shoes={topShoes} labels={list.picks.map((p) => p.label)} />
+          </Section>
+        )}
+
+        <KitPicks title="Useful extras" subtitle="Optional. None of these change how a shoe fits." items={accessories} placement="result_kit" resultSlug={slug} />
+
+        <div className="grid gap-5 md:grid-cols-2 md:gap-8">
+          <Section id="reading" title="Read next"><LinkList items={reading} /></Section>
+          <Section id="tools" title="Free tools and guides">
+            <LinkList items={[{ url: 'https://gearuptofit.com/fitness-plan/', title: 'Free 8-week fitness plan' }, ...getToolLinks(answers).slice(0, 2).map((t) => ({ url: t.url, title: t.title })), ...getKitLinks().slice(0, 2)]} />
+          </Section>
+        </div>
+
+        <details className={`group ${card}`}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-2xl font-bold marker:hidden [&::-webkit-details-marker]:hidden" style={{ fontFamily: 'Oswald, sans-serif' }}>
+            The research behind this <ArrowRight className="h-5 w-5 flex-shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+          </summary>
+          <div className="mt-5 space-y-5"><MethodologyTeaser /><ResearchSources /></div>
+        </details>
+
+        <Section id="faq" title="Questions people ask">
+          <Accordion type="single" collapsible>
+            {getDynamicFAQs(answers).map((faq, i) => (
+              <AccordionItem key={faq.question} value={`faq-${i}`} className="border-border/60">
+                <AccordionTrigger className="min-h-12 text-left text-sm font-semibold hover:no-underline md:text-base">{faq.question}</AccordionTrigger>
+                <AccordionContent className="text-sm leading-relaxed text-muted-foreground">{faq.answer}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </Section>
+
+        <footer className="mx-auto max-w-2xl space-y-4 pt-4 text-center">
+          <Button asChild variant="outline" className="h-12 rounded-xl px-6 font-semibold"><Link to="/"><RotateCcw className="mr-2 h-4 w-4" aria-hidden /> Take the quiz again</Link></Button>
+          <AffiliateDisclosure variant="footer" />
+          <MedicalDisclaimer variant="compact" />
+          <p className="text-xs text-muted-foreground">
+            Shoe data last reviewed {SHOE_DATABASE_LAST_UPDATED_LABEL} · <Link to="/methodology" className="underline underline-offset-4 hover:text-primary">How we score shoes</Link> · Built by{' '}
+            <a href="https://gearuptofit.com/about-us/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-primary">GearUpToFit</a>
+          </p>
+        </footer>
       </main>
+
       <EmailGate
         open={gateOpen}
-        mode={gateMode}
-        onClose={handleGateClose}
-        onUnlock={handleGateUnlock}
-        primaryShoe={primary?.shoe ? `${primary.shoe.brand} ${primary.shoe.model}` : undefined}
-        shoeCategory={primary?.shoe?.category}
-        weeklyMileage={answers?.weeklyMileage}
-        injuries={answers?.injuries}
+        mode="subscribe"
+        onClose={() => setGateOpen(false)}
+        onUnlock={() => setGateOpen(false)}
+        primaryShoe={nameOf(top)}
+        shoeCategory={top.shoe.category}
+        weeklyMileage={answers.weeklyMileage}
         source="quiz_gate"
         report={emailReport}
       />
 
-
-
-      {/* Sticky bottom top-match banner — only when a verified Amazon link exists */}
-      {primary?.shoe && primaryAmazonUrl && (
-        <StickyTopMatchBanner scored={primary} amazonUrl={primaryAmazonUrl} label={topLabel} />
-      )}
+      {/* Bottom bar: only when a checked Amazon link exists */}
+      {amazonUrl && <StickyTopMatchBanner scored={top} amazonUrl={amazonUrl} label={list.keep ? 'Your pair' : safety ? safety.topPickLabel : 'First pick'} />}
     </div>
   );
 };

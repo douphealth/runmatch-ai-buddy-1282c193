@@ -4,7 +4,10 @@ import App from "./App.tsx";
 import "./index.css";
 import { initErrorMonitoring } from "./lib/error-monitoring";
 import { initAnalytics } from "./lib/analytics";
+import { purgeLegacyHealthData } from "./lib/private-answers";
 
+// First of all: old links and old saved data may hold health answers. Remove them before anything can read the URL.
+purgeLegacyHealthData();
 initAnalytics();
 initErrorMonitoring();
 

@@ -23,10 +23,10 @@ function layout(preview, body, reason) {
   <!--[if mso]><table role="presentation" width="600"><tr><td><![endif]-->
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:white;border-radius:16px">
   <tr><td style="background:#102439;color:#fff;border-radius:15px 15px 0 0;padding:17px 24px">
-  ${table}<tr><td style="font:bold italic 22px Arial;color:#fff;letter-spacing:-1px">RunMatch<span style="color:#84f7d0"> AI</span></td>
+  ${table}<tr><td style="font:bold italic 22px Arial;color:#fff;letter-spacing:-1px">Shoe<span style="color:#84f7d0"> Finder</span></td>
   <td align="right" style="font:bold 11px Arial;color:#fff;letter-spacing:1.5px">GEARUPTOFIT</td></tr></table></td></tr>
   <tr><td class="pad" style="padding:30px 34px;font:16px/1.5 Arial,Helvetica,sans-serif;color:#102439">${body}</td></tr>
-  <tr><td align="center" style="border-top:1px solid #dae5e7;padding:18px;font:12px/18px Arial;color:#526373">${esc(reason)}<br>${link(PUBLIC_BASE+'/', 'GearUpToFit · RunMatch AI')}</td></tr>
+  <tr><td align="center" style="border-top:1px solid #dae5e7;padding:18px;font:12px/18px Arial;color:#526373">${esc(reason)}<br>${link(PUBLIC_BASE+'/', 'GearUpToFit · Shoe Finder')}</td></tr>
   </table><!--[if mso]></td></tr></table></body></html>`;
 }
 
@@ -49,11 +49,11 @@ export function reportEmail(c) {
   const { picks, resultUrl, pdfUrl } = c.report;
   const first = picks.length && findPair(picks[0].name);
   const top = picks[0]?.name || c.primaryShoe;
-  const subject = top ? `Your RunMatch report: ${top} is your top match` : 'Your RunMatch running shoe report';
+  const subject = top ? `Your shoe report: start with the ${top}` : 'Your running shoe report';
   const weekly = Number(c.attributes?.WEEKLY_MILEAGE);
   const plan = weekly > 0 ? `At ${weekly} km per week, you’ll cover about ${Math.round(4*weekly)} km in four weeks. If you rotate shoes, count only the runs in this pair.` :
     'Log the distance for each pair separately. After four weeks, compare the soles with a photo from day one.';
-  const reason = 'You requested this shoe report from RunMatch.';
+  const reason = 'You requested this shoe report from the GearUpToFit Shoe Finder.';
   const affiliate = picks.some(p => p.url);
   const lines = [];
   const cards = picks.map(({name,url}, i) => {
@@ -69,11 +69,11 @@ export function reportEmail(c) {
       : fit;
     const shop = url ? `<div style="margin-top:8px;font-size:14px">${link(url,'Check sizes on Amazon →')}</div>` : '';
     lines.push([`${i+1}. ${name}`, specs, tip, url].filter(Boolean).join('\n'));
-    if (!i) return `<div style="text-align:center"><div style="${label}">${c.firstName ? esc(c.firstName)+' · ' : ''}01 / Your top match</div>
+    if (!i) return `<div style="text-align:center"><div style="${label}">${c.firstName ? esc(c.firstName)+' · ' : ''}01 / Try this one first</div>
       ${heading(name)}${image}
       ${specs ? `<div style="background:#e8f7f3;border-radius:8px;color:#094b44;padding:11px 6px;font-size:14px;font-weight:bold">${esc(specs)}</div>` : ''}
       ${shop}</div><p style="margin:18px 0">${esc(tip)}</p>
-      ${button(resultUrl, picks.length > 1 ? 'Compare my matches' : 'View my match')}`;
+      ${button(resultUrl, picks.length > 1 ? 'Compare my picks' : 'View my result')}`;
     return `<tr>${image ? `<td width="32%" style="border-top:1px solid #dae5e7;padding:14px 0">${image}</td>` : ''}
       <td ${image ? 'class="alt"' : 'colspan="2"'} style="border-top:1px solid #dae5e7;padding:20px 0 20px ${image ? 20 : 0}px;font:16px/1.35 Arial;color:#102439">
       <span style="${label}">0${i+1}</span> &nbsp;<strong style="font-size:18px">${esc(name)}</strong>
@@ -91,7 +91,7 @@ export function reportEmail(c) {
 }
 
 function checklist({subject, title, intro, steps, action, url, reason, extra = ''}) {
-  const html = layout(intro, `<div style="${label}">RunMatch / Field guide</div>${heading(title)}<p>${esc(intro)}</p>` +
+  const html = layout(intro, `<div style="${label}">Shoe Finder / Field guide</div>${heading(title)}<p>${esc(intro)}</p>` +
     steps.map(([h,b],i) => `<div style="padding:17px 0;border-top:1px solid #dae5e7"><span style="${label}">0${i+1}</span> &nbsp;<strong>${esc(h)}</strong><div style="margin-top:5px">${esc(b)}</div></div>`).join('') +
     button(url, action) + (extra ? panel(esc(extra)+' '+link(wearUrl,'Check shoe wear →')) : ''), reason);
   const text = [intro,...steps.map(([h,b],i)=>`${i+1}. ${h}\n${b}`),action,url,extra,extra && wearUrl,reason].filter(Boolean).join('\n\n');
@@ -124,7 +124,7 @@ export function reminderEmail() {
       ['Check for a lean','Stand both shoes on a flat surface. Look from behind for a new tilt or a collapsed heel.'],
       ['Decide on your next run','If grip and fit still feel consistent, keep logging runs and check again in a month. If the sole is separating or grip is failing, set the pair aside.']
     ],
-    action:'Check my pair',url:wearUrl,reason:'You requested this one-time mileage reminder from RunMatch.'
+    action:'Check my pair',url:wearUrl,reason:'You requested this one-time mileage reminder from the GearUpToFit Shoe Finder.'
   });
 }
 

@@ -9,7 +9,8 @@ export const APP_BASE_PATH = '/shoe-finder';
 export const APP_ORIGIN = (import.meta.env?.VITE_SITE_URL || 'https://gearuptofit.com/shoe-finder/').replace(/\/+$/, '');
 
 export const BRAND_NAME = 'GearUpToFit';
-export const TOOL_NAME = 'RunMatch AI';
+/** The one public name of the tool. Internal ids (storage keys, event names, worker and project names) keep "runmatch". */
+export const TOOL_NAME = 'Shoe Finder';
 export const BRAND_LOGO_URL = `${SITE_ORIGIN}/wp-content/uploads/2023/03/cropped-Grey-Black-Illustration-Gym-Fitness-Logo.png`;
 
 /** Social/link-preview image used when a page has no better (e.g. a shoe photo). */
@@ -31,7 +32,7 @@ export const ANALYTICS_HOSTS = ['gearuptofit.com', 'www.gearuptofit.com'];
  * way a crawler should re-fetch; do NOT make it "today" on every build, because
  * search engines learn to ignore lastmod values that change without the content.
  */
-export const CONTENT_REVISION_DATE = '2026-12-19';
+export const CONTENT_REVISION_DATE = '2026-12-23';
 
 /** Build the absolute public URL for an app path, always with a trailing slash. */
 export function appUrl(path = ''): string {

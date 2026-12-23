@@ -77,8 +77,8 @@ const WearCheckCard = ({ answers, topMatch }: WearCheckCardProps) => {
         <p className="text-sm mt-2">
           <a href="#top-match" className="text-primary font-semibold hover:underline">
             {sameShoe
-              ? `Your #1 match is the same shoe: a fresh pair keeps the ride you know.`
-              : `Your #1 match, the ${topMatch.brand} ${topMatch.model}, is below.`}
+              ? `Your first pick is the same shoe: a fresh pair keeps the ride you know.`
+              : `See your first pick, the ${topMatch.brand} ${topMatch.model}.`}
           </a>
         </p>
       )}

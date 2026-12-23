@@ -20,8 +20,8 @@ const TopPicks = () => {
       <div className="max-w-6xl mx-auto">
         <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
           <div>
-            <h2 id="top-picks-heading" className="text-2xl md:text-3xl font-display font-bold mb-1">Popular picks right now</h2>
-            <p className="text-muted-foreground text-sm md:text-base">One strong option for each kind of run. For a match to your own feet and mileage, take the quiz.</p>
+            <h2 id="top-picks-heading" className="text-2xl md:text-3xl font-display font-bold mb-1">Six shoes to start from</h2>
+            <p className="text-muted-foreground text-sm md:text-base">One option for each kind of run, chosen by the same rules. For your own answer, take the quiz.</p>
           </div>
           <Link to="/" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1">
             Find my match <ArrowRight className="w-4 h-4" />

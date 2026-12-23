@@ -31,12 +31,11 @@ interface Props {
   primaryShoe?: string;
   shoeCategory?: string;
   weeklyMileage?: number;
-  injuries?: string[];
   /** The results the Worker emails back to the address given. */
   report?: ReportPayload;
 }
 
-const InlineLeadCard = ({ onSubscribed, primaryShoe, shoeCategory, weeklyMileage, injuries, report }: Props) => {
+const InlineLeadCard = ({ onSubscribed, primaryShoe, shoeCategory, weeklyMileage, report }: Props) => {
   const [hidden, setHidden] = useState(() => {
     if (typeof window === 'undefined') return true;
     if (hasSubscribed()) return true;
@@ -67,7 +66,6 @@ const InlineLeadCard = ({ onSubscribed, primaryShoe, shoeCategory, weeklyMileage
         shoeCategory,
         primaryShoe,
         weeklyMileage,
-        injuries,
         consent: true,
         utm: getUTM(),
         report,

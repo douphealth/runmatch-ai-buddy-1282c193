@@ -51,9 +51,9 @@ interface QuizHeroProps {
 }
 
 const features = [
-  { icon: Target, label: 'Shoe Profile', desc: 'Personalized match' },
-  { icon: RotateCcw, label: 'Rotation Plan', desc: '2-3 shoe strategy' },
-  { icon: Shield, label: 'Safety Notes', desc: 'When to see a pro' },
+  { icon: Target, label: 'One clear pick', desc: 'And why it fits' },
+  { icon: RotateCcw, label: 'What changes it', desc: 'Touch the shoe, see' },
+  { icon: Shield, label: 'Honest limits', desc: 'When to see a pro' },
 ];
 
 const ResumeBanner = ({ onResume, onRestart }: { onResume: () => void; onRestart: () => void }) => (
@@ -130,7 +130,7 @@ const QuizHero = ({ onStart, onResume, onRestart }: QuizHeroProps) => {
             width={32}
             height={32}
           />
-          <span className="text-xs font-bold uppercase tracking-[0.2em]">RunMatch AI</span>
+          <span className="text-xs font-bold uppercase tracking-[0.2em]">Shoe Finder</span>
         </div>
         <Garage/>
       </div>
@@ -142,7 +142,7 @@ const QuizHero = ({ onStart, onResume, onRestart }: QuizHeroProps) => {
           <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full glass mb-6 md:mb-8">
             <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
             <span className="text-[10px] md:text-xs font-semibold uppercase tracking-[0.25em] text-primary">
-              Personalized · AI-Powered · Free
+              Free · Clear rules · No signup
             </span>
           </div>
 
@@ -157,10 +157,9 @@ const QuizHero = ({ onStart, onResume, onRestart }: QuizHeroProps) => {
           <p
             className="text-sm sm:text-base md:text-lg text-muted-foreground mb-8 md:mb-10 max-w-2xl mx-auto leading-relaxed px-2 sm:px-0"
           >
-            Answer a few questions about your running goal, weekly mileage, terrain, foot shape,
-            cushioning preference, support needs, injury history and budget. RunMatch AI gives you
-            a practical running shoe profile so you can compare neutral, stability, cushioned,
-            trail, race-day and walking-friendly shoes with less guesswork.
+            Tell us where you run or walk, how you like shoes to feel and how they fit. You get one
+            clear pair to try first, the reasons in plain words, and what would change the answer.
+            When it is a tie, we say so.
           </p>
 
           {/* Features row */}
@@ -204,7 +203,7 @@ const QuizHero = ({ onStart, onResume, onRestart }: QuizHeroProps) => {
             <div className="flex items-center justify-center gap-4 text-[10px] md:text-xs text-muted-foreground">
               <span className="flex items-center gap-1">🔒 No signup</span>
               <span className="w-1 h-1 rounded-full bg-muted-foreground/30" />
-              <span>9 questions · ~60 seconds</span>
+              <span>10 questions · about a minute</span>
               <span className="w-1 h-1 rounded-full bg-muted-foreground/30" />
               <span>🎯 100% free</span>
             </div>

@@ -77,7 +77,7 @@ if (!DRY) {
       <stop offset="0" stop-color="#0F1217" stop-opacity="0.25"/><stop offset="0.55" stop-color="#0F1217" stop-opacity="0.78"/><stop offset="1" stop-color="#0F1217" stop-opacity="0.96"/>
     </linearGradient></defs>
     <rect width="${W}" height="${H}" fill="url(#g)"/>
-    <text x="64" y="420" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="76" fill="#ffffff">RunMatch AI</text>
+    <text x="64" y="420" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="76" fill="#ffffff">Shoe Finder</text>
     <text x="64" y="492" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="40" fill="#ffffff">Free running shoe finder quiz</text>
     <text x="64" y="546" font-family="Arial, Helvetica, sans-serif" font-size="30" fill="#e5e7eb">Matched to your feet, mileage and terrain · by GearUpToFit</text>
   </svg>`;

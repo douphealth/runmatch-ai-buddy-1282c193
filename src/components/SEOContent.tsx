@@ -12,13 +12,12 @@ const SEOContent = () => {
       <div className="max-w-3xl mx-auto space-y-10 text-sm md:text-base text-muted-foreground leading-relaxed">
         <header className="space-y-3">
           <h2 className="text-2xl md:text-3xl font-bold text-foreground">
-            How RunMatch AI works
+            How the Shoe Finder works
           </h2>
           <p>
-            RunMatch AI does not diagnose injuries or prescribe medical footwear. It scores every
-            shoe in its database against your answers (running surface, distance, support needs,
-            cushioning preference, foot comfort signals, injury history and budget) and shows
-            which factors drove each score. The weights are published on the{' '}
+            It scores every shoe in our list against your answers with fixed rules. The surface, what
+            you use the shoes for, the feel you like and the width you need count most. It does not
+            diagnose injuries or prescribe medical footwear. The weights are published on the{' '}
             <a className="text-primary hover:underline" href="/shoe-finder/methodology/">methodology page</a>.
           </p>
         </header>
@@ -35,12 +34,12 @@ const SEOContent = () => {
               </thead>
               <tbody className="[&_tr]:border-b [&_tr]:border-border/30">
                 <tr><td className="py-2 pr-4 font-medium text-foreground">Running goal</td><td className="py-2">Whether you need a daily trainer, race shoe, trail shoe, walking-friendly shoe, or all-around option.</td></tr>
-                <tr><td className="py-2 pr-4 font-medium text-foreground">Weekly mileage</td><td className="py-2">How much cushioning, durability, and rotation support may matter.</td></tr>
+                <tr><td className="py-2 pr-4 font-medium text-foreground">Weekly mileage</td><td className="py-2">Whether a race shoe makes sense, and whether a second pair would help.</td></tr>
                 <tr><td className="py-2 pr-4 font-medium text-foreground">Terrain</td><td className="py-2">Road, treadmill, gravel, trail, or mixed-surface outsole needs.</td></tr>
-                <tr><td className="py-2 pr-4 font-medium text-foreground">Support needs</td><td className="py-2">Whether a neutral or stability-oriented shoe may be more appropriate.</td></tr>
-                <tr><td className="py-2 pr-4 font-medium text-foreground">Cushioning preference</td><td className="py-2">Soft, balanced, responsive, or max-cushion ride feel.</td></tr>
-                <tr><td className="py-2 pr-4 font-medium text-foreground">Injury or pain history</td><td className="py-2">Whether to show safety caveats and encourage professional assessment.</td></tr>
-                <tr><td className="py-2 pr-4 font-medium text-foreground">Budget</td><td className="py-2">Whether to prioritize value shoes, previous-generation models, or premium trainers.</td></tr>
+                <tr><td className="py-2 pr-4 font-medium text-foreground">Support needs</td><td className="py-2">Whether you like side support. A small factor, because trials found little benefit from arch-based choice.</td></tr>
+                <tr><td className="py-2 pr-4 font-medium text-foreground">Cushioning preference</td><td className="py-2">Soft, firm or in between. One of the biggest factors.</td></tr>
+                <tr><td className="py-2 pr-4 font-medium text-foreground">Pain and health</td><td className="py-2">Whether to show a cautious list, or no shoes and advice to see a clinician. Stays in your browser tab.</td></tr>
+                <tr><td className="py-2 pr-4 font-medium text-foreground">Budget</td><td className="py-2">Which launch prices to include.</td></tr>
               </tbody>
             </table>
           </div>
@@ -49,9 +48,8 @@ const SEOContent = () => {
         <section className="space-y-3">
           <h2 className="text-xl md:text-2xl font-bold text-foreground">When to get professional help</h2>
           <p>
-            RunMatch AI is an educational tool, not a medical diagnosis or prescription. If you
-            have persistent pain, diabetes, neuropathy, severe overpronation symptoms, recent
-            injury, numbness, swelling, or a medical foot condition, consult a qualified
+            This is an educational tool, not a medical diagnosis or prescription. If you
+            have persistent pain, diabetes, neuropathy, a recent injury, numbness, swelling, or a medical foot condition, consult a qualified
             clinician, podiatrist, or physical therapist before choosing footwear for training.
           </p>
         </section>
@@ -78,7 +76,7 @@ const SEOContent = () => {
         </section>
 
         <p className="text-xs italic text-muted-foreground/80">
-          Editorial disclaimer: RunMatch AI is provided for educational purposes only by
+          Editorial disclaimer: the Shoe Finder is provided for educational purposes only by
           GearUpToFit and is not a substitute for advice from a qualified clinician.
         </p>
       </div>

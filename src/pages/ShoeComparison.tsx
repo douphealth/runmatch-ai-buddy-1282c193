@@ -46,7 +46,7 @@ const ShoeComparison = () => {
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="container mx-auto px-4 pt-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
-          <li><Link to="/" className="hover:text-foreground transition">RunMatch AI</Link></li>
+          <li><Link to="/" className="hover:text-foreground transition">Shoe Finder</Link></li>
           <ChevronRight className="w-3.5 h-3.5" />
           <li><span>Compare</span></li>
           <ChevronRight className="w-3.5 h-3.5" />
@@ -101,7 +101,7 @@ const ShoeComparison = () => {
                 <p className="text-xs text-muted-foreground mt-1 uppercase tracking-wide">{tier(s.priceUSD)} · {s.weightGrams}g · {s.dropMM}mm drop</p>
                 {getNewerVersion(s) && (
                   <p className="mt-2 text-xs text-warning">
-                    Previous generation: a newer version, the {getNewerVersion(s)!.brand} {getNewerVersion(s)!.model}, is in our database.
+                    Older model: the {getNewerVersion(s)!.brand} {getNewerVersion(s)!.model} has replaced it, so sizes may be hard to find.
                   </p>
                 )}
                 <ul className="mt-4 space-y-1.5 text-sm text-muted-foreground">
@@ -160,7 +160,7 @@ const ShoeComparison = () => {
         <div className="max-w-3xl mx-auto text-center rounded-3xl p-10 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent border border-primary/20">
           <Sparkles className="w-10 h-10 text-primary mx-auto mb-4" />
           <h2 className="text-3xl md:text-4xl font-display font-bold mb-3">Still not sure?</h2>
-          <p className="text-muted-foreground mb-6 text-lg">Take the free RunMatch AI quiz and get a personalized 3-shoe rotation calibrated to your stride. 9 questions · ~60 seconds.</p>
+          <p className="text-muted-foreground mb-6 text-lg">Take the free quiz: one clear pair to try first, and why. 10 questions · about a minute.</p>
           <Link to="/">
             <Button size="lg" className="bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20">
               Start the quiz <ArrowRight className="ml-2 w-4 h-4" />

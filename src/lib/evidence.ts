@@ -11,7 +11,7 @@
  */
 
 export interface EvidenceSource {
-  id: 'rotation' | 'drop' | 'pronation-cohort' | 'arch-rct' | 'super-shoe' | 'replacement';
+  id: 'cochrane' | 'arch-rct' | 'motion-control-rct' | 'pronation-cohort' | 'comfort' | 'cushioning-rct' | 'drop-rct' | 'drop' | 'rotation' | 'super-shoe' | 'replacement' | 'diabetes';
   /** Plain-language claim, phrased at the strength the study supports. */
   claim: string;
   /** Full bibliographic citation. */
@@ -23,6 +23,69 @@ export interface EvidenceSource {
 }
 
 export const EVIDENCE: readonly EvidenceSource[] = [
+  {
+    id: 'cochrane',
+    claim:
+      'Choosing running shoes by foot posture probably makes little or no difference to lower-limb injuries. For other kinds of running shoe the evidence is too weak to say.',
+    citation:
+      'Relph N, Greaves H, Armstrong R, et al. Running shoes for preventing lower limb running injuries in adults. Cochrane Database Syst Rev. 2022;8:CD013368. doi:10.1002/14651858.CD013368.pub2',
+    design:
+      'Systematic review of 12 trials with 11,240 people. For shoes prescribed by foot posture: 3 trials, 7,203 military recruits, rate ratio 1.03 (95% CI 0.94–1.13), moderate certainty. All other comparisons: low or very low certainty.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/35993829/',
+    type: 'study',
+  },
+  {
+    id: 'motion-control-rct',
+    claim:
+      'One trial points the other way: runners given a motion-control version of a shoe had fewer injuries, and the benefit was seen in runners with pronated feet.',
+    citation:
+      'Malisoux L, Chambon N, Delattre N, Guéguen N, Urhausen A, Theisen D. Injury risk in runners using standard or motion control shoes: a randomised controlled trial with participant and assessor blinding. Br J Sports Med. 2016;50(8):481–487. doi:10.1136/bjsports-2015-095031',
+    design:
+      '6-month randomized trial, 372 recreational runners. Hazard ratio 0.55 (95% CI 0.36–0.85). This is why side support still counts a little in our score.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/26746907/',
+    type: 'study',
+  },
+  {
+    id: 'comfort',
+    claim:
+      'Comfort has been proposed as the best guide for choosing a running shoe. It is a reasoned proposal, not proof that comfortable shoes prevent injury.',
+    citation:
+      'Nigg BM, Baltich J, Hoerzer S, Enders H. Running shoes and running injuries: mythbusting and a proposal for two new paradigms: "preferred movement path" and "comfort filter". Br J Sports Med. 2015;49(20):1290–1294. doi:10.1136/bjsports-2015-095054',
+    design: 'Narrative review and proposal by a biomechanics group.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/26221015/',
+    type: 'study',
+  },
+  {
+    id: 'cushioning-rct',
+    claim:
+      'Runners given a harder version of a shoe had more injuries than runners given a softer one. Heavier runners did not benefit more from the softer shoe.',
+    citation:
+      'Malisoux L, Delattre N, Urhausen A, Theisen D. Shoe cushioning influences the running injury risk according to body mass: a randomized controlled trial involving 848 recreational runners. Am J Sports Med. 2020;48(2):473–480. doi:10.1177/0363546519892578',
+    design:
+      '6-month randomized trial, 848 recreational runners. Hard versus soft: subhazard ratio 1.52 (95% CI 1.07–2.16). One shoe model in two versions, so it does not show that the softest shoe is best.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/31877062/',
+    type: 'study',
+  },
+  {
+    id: 'drop-rct',
+    claim: 'Heel-to-toe drop (10, 6 or 0 mm) made no overall difference to injury risk.',
+    citation:
+      'Malisoux L, Chambon N, Urhausen A, Theisen D. Influence of the heel-to-toe drop of standard cushioned running shoes on injury risk in leisure-time runners: a randomized controlled trial with 6-month follow-up. Am J Sports Med. 2016;44(11):2933–2940. doi:10.1177/0363546516654690',
+    design:
+      '6-month randomized trial, 553 recreational runners. In a further analysis low-drop shoes were linked to fewer injuries in occasional runners and more in regular runners.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/27501833/',
+    type: 'study',
+  },
+  {
+    id: 'diabetes',
+    claim:
+      'People with diabetes who are at risk of foot ulcers are advised to have their feet checked for loss of feeling and to wear properly fitting, protective shoes.',
+    citation:
+      'Bus SA, Sacco ICN, Monteiro-Soares M, et al. Guidelines on the prevention of foot ulcers in persons with diabetes (IWGDF 2023 update). Diabetes Metab Res Rev. 2024;40(3):e3651. doi:10.1002/dmrr.3651',
+    design: 'International clinical guideline. It is the reason this tool shows no shoes to people who report numb feet.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/37302121/',
+    type: 'guideline',
+  },
   {
     id: 'rotation',
     claim:
@@ -107,7 +170,15 @@ export const SUPER_SHOE_STATEMENT =
 
 /** Used wherever the app discusses gait/pronation-based shoe choice. */
 export const PRONATION_STATEMENT =
-  'Research is mixed on whether matching shoes to pronation prevents injuries (Nielsen 2014; Knapik 2014), so RunMatch treats support as a comfort and fit preference, not an injury-prevention guarantee.';
+  'Choosing shoes by foot type probably makes little or no difference to injuries (Cochrane review, 2022; three trials with 7,203 recruits), although one trial of 372 runners did favor motion-control shoes for pronated feet (Malisoux 2016). So we treat side support as a comfort preference with a small say in the score, not as injury prevention.';
+
+/** Used wherever the app mentions heel-to-toe drop. */
+export const DROP_STATEMENT =
+  'In a trial of 553 runners, a 10, 6 or 0 mm drop made no overall difference to injuries (Malisoux 2016). Staying close to what you wear now is the easy choice; if you change it, do it gradually.';
+
+/** Used where people ask about body weight and cushioning. */
+export const BODY_WEIGHT_STATEMENT =
+  'In a trial of 848 runners, the softer of two versions of a shoe went with fewer injuries, but heavier runners did not benefit more than lighter ones (Malisoux 2020). So we do not push heavier runners to the thickest shoe. Pick the feel you like, check that the shoe is steady when you stand on one leg, and expect to replace it sooner if the foam goes flat.';
 
 /** Average shoe-replacement guidance shared by FAQs. */
 export const REPLACEMENT_STATEMENT =

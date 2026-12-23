@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { quizSteps, QuizAnswers, defaultAnswers, generateSlug, encodeAnswers } from '@/lib/quiz-data';
+import { getQuizSteps, QuizAnswers, defaultAnswers, generateSlug, encodeAnswers } from '@/lib/quiz-data';
 import SeoHead from '@/components/SeoHead';
 import { landingSeo } from '@/lib/landing-seo';
 import QuizHero from '@/components/quiz/QuizHero';
 import { track } from '@/lib/analytics';
+import { setHealthAnswers, clearHealthAnswers } from '@/lib/private-answers';
 import { saveProgress, loadProgress, clearProgress } from '@/lib/quiz-progress';
 import { whenPageSettles } from '@/lib/page-timing';
 
@@ -23,6 +24,9 @@ const Index = () => {
   const [answers, setAnswers] = useState<QuizAnswers>(defaultAnswers);
   const navigate = useNavigate();
   const quizStartedAt = useRef<number | null>(null);
+  // The newest answers, for the auto-advance timer that fires shortly after a tap.
+  const latest = useRef(answers);
+  latest.current = answers;
 
   useEffect(() => { track.quizView(); }, []);
 
@@ -37,59 +41,47 @@ const Index = () => {
   // again here: a second, different FAQPage block is what produced Google's
   // "duplicate field FAQPage" error.
 
-  const progress = currentStep >= 0 ? ((currentStep + 1) / quizSteps.length) * 100 : 0;
-
-  const answeredCount = useMemo(() => {
-    let count = 0;
-    if (answers.footType) count++;
-    if (answers.pronation) count++;
-    if (answers.weeklyMileage !== 30) count++;
-    if (answers.distance) count++;
-    if (answers.terrain) count++;
-    if (answers.paceGoal) count++;
-    if (answers.injuries.length > 0) count++;
-    if (answers.brand.length > 0) count++;
-    if (answers.budget.length > 0) count++;
-    return count;
-  }, [answers]);
-
-  const confidencePercent = Math.round((answeredCount / 9) * 100);
-
   const setAnswer = useCallback((key: string, value: string | number | string[]) => {
-    setAnswers(prev => ({ ...prev, [key]: value }));
+    setAnswers(prev => {
+      const next = { ...prev, [key]: value };
+      latest.current = next;
+      return next;
+    });
   }, []);
 
+  const steps = getQuizSteps(answers);
+
   const canProceed = () => {
-    if (currentStep < 0) return true;
-    const step = quizSteps[currentStep];
+    const step = steps[currentStep];
+    if (!step || step.optional || step.type === 'slider' || step.type === 'brand-multi') return true;
     const val = answers[step.id as keyof QuizAnswers];
-    if (step.optional) return true;
-    if (step.type === 'slider') return true;
-    if (step.type === 'brand-multi') return true; // optional
-    if (step.type === 'multi') return (val as string[]).length > 0;
-    return !!val;
+    return step.type === 'multi' ? (val as string[]).length > 0 : !!val;
   };
 
   const handleNext = useCallback(() => {
-    setCurrentStep(prev => {
-      if (prev >= 0 && prev < quizSteps.length) {
-        const step = quizSteps[prev];
-        const val = answers[step.id as keyof QuizAnswers] as string | number | string[];
-        track.quizStep(prev, step.id, val);
-      }
-      if (prev < quizSteps.length - 1) return prev + 1;
-      const slug = generateSlug(answers);
-      const encoded = encodeAnswers(answers);
-      track.quizComplete({
-        slug,
-        durationMs: quizStartedAt.current ? Date.now() - quizStartedAt.current : 0,
-        usedCurrentShoe: !!answers.currentShoe,
-      });
-      clearProgress();
-      navigate(`/results/${slug}?d=${encodeURIComponent(encoded)}`);
-      return prev;
+    const now = latest.current;
+    const list = getQuizSteps(now);
+    const step = list[currentStep];
+    if (!step) return;
+    // Choices are counted, not reported. Only the slider and the optional lists send their value, as before.
+    const reportsValue = step.type !== 'single' && step.id !== 'injuries';
+    track.quizStep(step.trackIndex, step.id, reportsValue ? now[step.id as keyof QuizAnswers] as string | number | string[] : undefined);
+    if (currentStep < list.length - 1) {
+      setCurrentStep(currentStep + 1);
+      return;
+    }
+    // People who only walk are not asked for a race distance; the address and the engine use "mixed".
+    const final: QuizAnswers = { ...now, distance: now.paceGoal === 'walk' || !now.distance ? 'mixed' : now.distance };
+    setHealthAnswers(final.injuries);
+    const slug = generateSlug(final);
+    track.quizComplete({
+      slug,
+      durationMs: quizStartedAt.current ? Date.now() - quizStartedAt.current : 0,
+      usedCurrentShoe: !!final.currentShoe,
     });
-  }, [answers, navigate]);
+    clearProgress();
+    navigate(`/results/${slug}?d=${encodeURIComponent(encodeAnswers(final))}`);
+  }, [currentStep, navigate]);
 
   const handleBack = () => {
     setCurrentStep(prev => Math.max(-1, prev - 1));
@@ -98,24 +90,29 @@ const Index = () => {
   const handleMultiSelect = useCallback((stepId: string, value: string) => {
     setAnswers(prev => {
       const current = prev[stepId as keyof QuizAnswers] as string[];
-      if (value === 'none') return { ...prev, [stepId]: ['none'] };
-      const filtered = current.filter(v => v !== 'none');
-      if (filtered.includes(value)) {
-        return { ...prev, [stepId]: filtered.filter(v => v !== value) };
+      let list: string[];
+      if (value === 'none') list = ['none'];
+      else {
+        const filtered = current.filter(v => v !== 'none');
+        list = filtered.includes(value) ? filtered.filter(v => v !== value) : [...filtered, value];
       }
-      return { ...prev, [stepId]: [...filtered, value] };
+      const next = { ...prev, [stepId]: list };
+      latest.current = next;
+      return next;
     });
   }, []);
 
-  // Persist quiz progress to localStorage so users can resume after closing
-  // the tab. Cleared on completion (navigate) and on explicit reset.
+  // Persist quiz progress so people can resume after closing the tab. Health answers are left out by saveProgress.
   useEffect(() => {
     if (currentStep < 0) return;
-    saveProgress({ answers, step: currentStep });
+    const step = getQuizSteps(answers)[currentStep];
+    if (step) saveProgress({ answers, step: step.id });
   }, [answers, currentStep]);
 
   const handleStart = useCallback(() => {
     quizStartedAt.current = Date.now();
+    clearHealthAnswers();
+    setAnswers(defaultAnswers);
     track.quizStart();
     setCurrentStep(0);
   }, []);
@@ -123,11 +120,15 @@ const Index = () => {
   const handleResume = useCallback(() => {
     const p = loadProgress();
     if (!p) { handleStart(); return; }
-    setAnswers(p.answers);
+    const restored: QuizAnswers = { ...defaultAnswers, ...p.answers, injuries: [] };
+    setAnswers(restored);
     quizStartedAt.current = Date.now();
     track.quizStart();
     track.ctaClick('quiz_resume', 'hero');
-    setCurrentStep(Math.min(p.step, quizSteps.length - 1));
+    // Health answers are never saved, so someone who had passed that question answers it again.
+    const list = getQuizSteps(restored);
+    const saved = Math.max(0, list.findIndex((s) => s.id === p.step));
+    setCurrentStep(Math.min(saved, list.findIndex((s) => s.id === 'injuries')));
   }, [handleStart]);
 
   const handleRestart = useCallback(() => {
@@ -149,15 +150,15 @@ const Index = () => {
       <SeoHead seo={landingSeo()} />
       <Suspense fallback={<QuizFallback />}>
         <QuizFlow
+          steps={steps}
           currentStep={currentStep}
           answers={answers}
-          progress={progress}
-          confidencePercent={confidencePercent}
           canProceed={canProceed()}
           setAnswer={setAnswer}
           handleMultiSelect={handleMultiSelect}
           handleNext={handleNext}
           handleBack={handleBack}
+          handleRestart={handleRestart}
         />
       </Suspense>
     </>

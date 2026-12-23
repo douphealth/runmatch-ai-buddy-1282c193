@@ -51,10 +51,10 @@ export default function Garage({shoe}:{shoe?:Shoe}){
  <button className="rounded-xl bg-primary text-primary-foreground font-bold p-3">{draft?'Update pair':'Log pair'}</button>
  <span role="alert">{error}</span></form>
  {pairs.map(p=>{const a=assess(p);return <article key={p.model} className="border-t py-4 text-sm">
- <strong>{p.model}</strong><p>{a.level} · {a.pct}% wear {p.estimated?'(estimated mileage)':''}</p>
+ <strong>{p.model}</strong><p>{a.level} Â· {a.pct}% wear {p.estimated?'(estimated mileage)':''}</p>
  <progress value={Math.min(100,a.pct)} max="100" className="w-full" style={{accentColor:a.level==='RED'?'#f55':a.level==='AMBER'?'#fb3':'#20bd88'}}/>
- <p>{Math.round(a.remaining/(p.unit==='mi'?1.609344:1))} {p.unit} left · {a.due?'Projected replacement '+a.due:'Add weekly distance for timing'}</p>
- {a.level!=='GREEN'&&<a href={p.link||assetPath('/')} onClick={()=>ref.current?.close()} className="underline">{a.level==='RED'?'Time to retire from key runs':'Start breaking in a replacement'} · {p.link?'View shortlist':'Find matches'}</a>}
+ <p>{Math.round(a.remaining/(p.unit==='mi'?1.609344:1))} {p.unit} left Â· {a.due?'Projected replacement '+a.due:'Add weekly distance for timing'}</p>
+ {a.level!=='GREEN'&&<a href={p.link||assetPath('/')} onClick={()=>ref.current?.close()} className="underline">{a.level==='RED'?'Time to retire from key runs':'Start breaking in a replacement'} Â· {p.link?'View shortlist':'Find matches'}</a>}
  <div className="flex gap-5 mt-2"><button onClick={()=>{edit(p);ref.current?.scrollTo(0,0)}}>Edit mileage</button><button onClick={()=>store(pairs.filter(x=>x!==p))}>Remove</button></div></article>})}
  </dialog></>
 }

@@ -115,7 +115,7 @@ const ALL_SHOES: Shoe[] = [
     amazonASIN: 'B0DG1RSLWZ',
     reviewURL: 'https://gearuptofit.com/review/nike-vomero-plus/',
     imageURL: '/images/shoes/nike-vomero-plus.jpg',
-    highlights: ['ZoomX midsole', 'Max cushion', 'Injury-friendly'],
+    highlights: ['ZoomX midsole', 'Max cushion', 'Soft landing'],
     lastVerified: '2026-10-19',
   },
   {

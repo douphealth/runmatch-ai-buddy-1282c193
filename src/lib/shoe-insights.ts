@@ -6,6 +6,7 @@
  */
 import { Shoe, shoeDatabase } from './shoe-database';
 import type { QuizAnswers } from './quiz-data';
+import { getPriceTier } from './price-tier';
 
 // ---------------------------------------------------------------------------
 // Model families & newer versions
@@ -37,6 +38,12 @@ const PARSED = new Map<string, ParsedModel>(shoeDatabase.map((s) => [s.id, parse
  * database (same brand, same model name, higher version number), or undefined.
  */
 export function getNewerVersion(shoe: Shoe): Shoe | undefined {
+  if (!NEWER.has(shoe.id)) NEWER.set(shoe.id, findNewerVersion(shoe));
+  return NEWER.get(shoe.id);
+}
+const NEWER = new Map<string, Shoe | undefined>();
+
+function findNewerVersion(shoe: Shoe): Shoe | undefined {
   const me = PARSED.get(shoe.id) ?? parseModel(shoe);
   if (me.version === null) return undefined;
   let best: Shoe | undefined;
@@ -60,14 +67,6 @@ export const isPreviousGeneration = (shoe: Shoe): boolean => getNewerVersion(sho
 // ---------------------------------------------------------------------------
 
 const hasInjury = (a?: QuizAnswers) => !!a && a.injuries.some((i) => i !== 'none');
-
-const INJURY_LABELS: Record<string, string> = {
-  'plantar-fasciitis': 'plantar fasciitis',
-  'shin-splints': 'shin splints',
-  'it-band': 'IT band pain',
-  'knee-pain': 'knee pain',
-  achilles: 'Achilles problems',
-};
 
 const budgetCovers = (budgets: string[], price: number): boolean =>
   budgets.some((b) => {
@@ -93,28 +92,23 @@ const budgetCovers = (budgets: string[], price: number): boolean =>
 export function getWatchOuts(shoe: Shoe, answers?: QuizAnswers, limit = 4): string[] {
   const out: string[] = [];
   const newer = getNewerVersion(shoe);
-  if (newer) out.push(`Previous generation: a newer version, the ${newer.brand} ${newer.model}, is in our database.`);
+  if (newer) out.push(`Older model: the ${newer.brand} ${newer.model} has replaced it, so sizes may be hard to find. It can be good value if it fits.`);
 
   if (answers) {
     if (answers.terrain === 'trail' && !shoe.terrain.includes('trail'))
       out.push('Built for roads: the outsole has limited grip on technical or muddy trails.');
     if ((answers.terrain === 'road' || answers.terrain === 'track') && shoe.terrain.includes('trail') && !shoe.terrain.includes('road'))
       out.push('Trail outsole: the lugs can feel harsh and wear quickly on pavement.');
-    if (answers.footType === 'wide' && !shoe.widthOptions)
+    if ((answers.footType === 'wide' || answers.injuries.includes('bunion')) && !shoe.widthOptions)
       out.push('Wide sizes are not listed in our data, so check forefoot room before you commit.');
     if (answers.budget.length > 0 && !budgetCovers(answers.budget, shoe.priceUSD))
-      out.push(`At about $${shoe.priceUSD} it sits outside the budget range you selected.`);
+      out.push(`Its launch price (${getPriceTier(shoe.priceUSD).range}) is outside the range you chose.`);
     if (hasInjury(answers) && shoe.category === 'race')
-      out.push('Race-day shoe: built for speed rather than protection, so not an everyday pick while you manage an injury.');
-    const hurt = answers.injuries.filter((i) => i !== 'none' && !shoe.injuryFriendly.includes(i));
-    if (hurt.length > 0)
-      out.push(`Our data does not flag it as a comfort pick for ${hurt.map((i) => INJURY_LABELS[i] ?? i).join(', ')}.`);
+      out.push('Race-day shoe: built for speed, so not a sensible choice while something hurts.');
     if ((answers.paceGoal === 'tempo' || answers.paceGoal === 'race') && shoe.cushioning >= 9)
-      out.push('Very soft cushioning can feel less responsive at tempo and race paces.');
-    if (answers.weeklyMileage > 50 && shoe.cushioning <= 5)
-      out.push('Light cushioning can feel harsh across high weekly mileage.');
+      out.push('Very soft cushioning can feel slow to some runners on fast days.');
     if (answers.pronation === 'neutral' && shoe.category === 'stability')
-      out.push('Adds support you may not need if your gait is neutral.');
+      out.push('Adds side support that you said you do not need.');
   }
 
   if (shoe.category === 'race' && !(answers && hasInjury(answers)))

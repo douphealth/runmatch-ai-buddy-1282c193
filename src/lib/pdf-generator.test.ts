@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { budgetText, buildResultsPDF, fitSummary, getShoeActions, pdfSafe, pickByPriority, replacementWindow, type PDFData } from './pdf-generator';
 import { generateRecommendation } from './recommendation-engine';
 import { buildRotation, scoreShoes } from './scoring-engine';
+import { buildShortlist } from './shortlist';
 import { getAmazonLinkForShoe } from './amazon-link';
 import { hasVerifiedPhoto } from './shoe-images';
 import { resolveShoePhoto } from './amazon-images';
@@ -46,15 +47,7 @@ function dataFor(answers: QuizAnswers): PDFData {
     answers,
     recommendation: generateRecommendation(answers),
     rotation,
-    radarData: [
-      { axis: 'Cushioning', value: 7 },
-      { axis: 'Speed', value: 6 },
-      { axis: 'Distance', value: 5 },
-      { axis: 'Stability', value: 9 },
-      { axis: 'Trail', value: 2 },
-      { axis: 'Recovery', value: 3 },
-    ],
-    topShoes: scoreShoes(answers).slice(0, 5),
+    topShoes: buildShortlist(answers).picks.map((p) => p.scored),
     slug: generateSlug(answers),
   };
 }
@@ -162,8 +155,24 @@ describe('PDF report', () => {
   it('has every section a runner needs: top 3, comparison, alternatives, shoe log and verified gear', async () => {
     const { doc } = await buildResultsPDF(dataFor(SCENARIOS['marathon-neutral']), { compress: false, fetchImage: fetchFromDisk });
     const raw = bytesOf(doc);
-    for (const heading of ['Your top 3 at a glance', 'Your top 3, side by side', 'HOW TO CHOOSE BETWEEN THEM', 'Your shoe rotation', 'More strong matches', 'Your shoe log', 'Complete your kit', 'WHO IT SUITS', 'WHO SHOULD LOOK ELSEWHERE']) {
+    for (const heading of ['Your top 3 at a glance', 'Your top 3, side by side', 'HOW TO CHOOSE BETWEEN THEM', 'Your shoe rotation', 'More shoes that fit your answers', 'Your shoe log', 'Complete your kit', 'WHO IT SUITS', 'WHO SHOULD LOOK ELSEWHERE']) {
       expect(raw, heading).toContain(heading);
+    }
+  });
+
+  it('shows roles and fit words, never a match percentage or the old name', async () => {
+    for (const answers of Object.values(SCENARIOS)) {
+      const { doc } = await buildResultsPDF(dataFor(answers), { compress: false, fetchImage: async () => null });
+      const raw = bytesOf(doc);
+      expect(raw).not.toMatch(/\d+% ?match|RunMatch/i);
+      expect(raw).toContain('START WITH THIS ONE');
+    }
+  });
+
+  it('refuses to build a shoe report when the answers call for a clinician', async () => {
+    for (const flag of ['red-flag', 'numb-feet']) {
+      const a = base({ injuries: [flag] });
+      await expect(buildResultsPDF({ ...dataFor(base()), answers: a }, { fetchImage: async () => null })).rejects.toThrow(/clinician/);
     }
   });
 
@@ -183,7 +192,7 @@ describe('PDF report', () => {
 
   it('names downloads after the first recommended shoe without disclosing quiz answers', () => {
     const file = reportFileName(dataFor(SCENARIOS['marathon-neutral']));
-    expect(file).toMatch(/^RunMatch-[A-Za-z0-9-]+-Shoe-Guide\.pdf$/);
+    expect(file).toMatch(/^Shoe-Finder-[A-Za-z0-9-]+-Shoe-Guide\.pdf$/);
     expect(file).not.toContain('marathon-neutral');
   });
 

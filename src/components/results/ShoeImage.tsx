@@ -102,12 +102,13 @@ const ShoeImage = ({
       transition={{ type: 'spring', stiffness: 260, damping: 22 }}
       className={`group relative w-full ${s.container} rounded-2xl overflow-hidden border border-border/40 ${className}`}
       style={{
-        background:
-          'radial-gradient(ellipse at 50% 30%, #ffffff 0%, #f4f6fa 55%, #dde2ec 100%)',
+        // Listing photos have a white background, so a plain white frame lets them fill the card without a visible box.
+        background: showRealImage ? '#ffffff' : 'radial-gradient(ellipse at 50% 30%, #ffffff 0%, #f4f6fa 55%, #dde2ec 100%)',
         boxShadow:
           '0 1px 0 hsla(0,0%,100%,0.6) inset, 0 12px 30px -16px rgba(0,0,0,0.45)',
       }}
     >
+      {!showRealImage && <>
       {/* Brand-colored ambient glow */}
       <div
         className={`absolute inset-0 bg-gradient-to-br ${accent} opacity-50 pointer-events-none transition-opacity duration-500 group-hover:opacity-70`}
@@ -124,6 +125,7 @@ const ShoeImage = ({
 
       {/* Floor contact shadow under the shoe */}
       <div className="absolute inset-x-[12%] bottom-[8%] h-3 bg-black/30 blur-2xl rounded-full" />
+      </>}
 
       {showRealImage ? (
         <>
@@ -144,9 +146,8 @@ const ShoeImage = ({
             animate={imgLoaded ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.94, y: 6 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             whileHover={interactive ? { scale: 1.05, rotate: -1.5, y: -4 } : undefined}
-            className={`absolute inset-0 w-full h-full object-contain ${s.pad} drop-shadow-[0_18px_22px_rgba(0,0,0,0.28)] will-change-transform`}
+            className={`absolute inset-0 w-full h-full object-contain ${s.pad}`}
             style={{
-              filter: 'contrast(1.06) saturate(1.12) brightness(1.02)',
               transition: 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           />

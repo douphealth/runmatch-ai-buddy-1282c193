@@ -4,113 +4,120 @@
  * the hero does not need. Index.tsx preloads it as soon as the page is idle, so
  * it is normally ready before the visitor presses "Get My Match".
  */
-import { useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Brain } from 'lucide-react';
-import type { QuizAnswers } from '@/lib/quiz-data';
-import { quizSteps } from '@/lib/quiz-data';
+import { useEffect, useRef, useState } from 'react';
+import { motion, MotionConfig } from 'framer-motion';
+import type { QuizAnswers, QuizStep } from '@/lib/quiz-data';
+import { getTriage } from '@/lib/safety';
+import { setHealthAnswers } from '@/lib/private-answers';
 import QuizProgress from '@/components/quiz/QuizProgress';
 import QuizStepContent from '@/components/quiz/QuizStepContent';
 import QuizNavigation from '@/components/quiz/QuizNavigation';
+import StopScreen from '@/components/results/StopScreen';
 
 export interface QuizFlowProps {
+  steps: QuizStep[];
   currentStep: number;
   answers: QuizAnswers;
-  progress: number;
-  confidencePercent: number;
   canProceed: boolean;
   setAnswer: (key: string, value: string | number | string[]) => void;
   handleMultiSelect: (stepId: string, value: string) => void;
   handleNext: () => void;
   handleBack: () => void;
+  handleRestart: () => void;
 }
 
-const QuizFlow = ({
-  currentStep,
-  answers,
-  progress,
-  confidencePercent,
-  canProceed,
-  setAnswer,
-  handleMultiSelect,
-  handleNext,
-  handleBack,
-}: QuizFlowProps) => {
-  const step = quizSteps[currentStep];
-  const isLast = currentStep === quizSteps.length - 1;
+/** Time to see the choice before the next question slides in. */
+const ADVANCE_MS = 280;
+
+const QuizFlow = ({ steps, currentStep, answers, canProceed, setAnswer, handleMultiSelect, handleNext, handleBack, handleRestart }: QuizFlowProps) => {
+  const step = steps[currentStep];
+  const isLast = currentStep === steps.length - 1;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const timer = useRef<number>();
+  const [stopped, setStopped] = useState(false);
+
+  // Warning signs end the quiz here. Nothing is sent and the address does not change, so nobody can tell from a
+  // link or from our statistics that this happened.
+  const stop = step.id === 'injuries' && getTriage(answers).stop;
 
   // Fetch the shoe picker (and with it the shoe database the result page also needs) while the runner answers.
   useEffect(() => {
     import('@/components/quiz/CurrentShoePicker').catch(() => { /* loaded again when its step opens */ });
   }, []);
 
+  // Each question starts at the top with its heading focused, so screen readers announce it and keyboards start there.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+    const id = window.setTimeout(() => heading.current?.focus({ preventScroll: true }), 60);
+    return () => { window.clearTimeout(id); window.clearTimeout(timer.current); };
+  }, [currentStep, stopped]);
+
+  // One tap, one step: a double tap must not skip the next question.
+  const autoAdvance = () => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(handleNext, ADVANCE_MS);
+  };
+  const next = () => {
+    window.clearTimeout(timer.current);
+    if (stop) {
+      setHealthAnswers(answers.injuries); // this tab only, so a saved result opened next still respects it
+      setStopped(true);
+    } else handleNext();
+  };
+  const back = () => {
+    window.clearTimeout(timer.current);
+    if (stopped) setStopped(false);
+    else handleBack();
+  };
+
+  if (stopped) return <StopScreen answers={answers} onBack={back} onRestart={handleRestart} />;
+
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-dark relative overflow-hidden">
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute inset-0 bg-gradient-to-b from-background via-background/95 to-background" />
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[150px]" />
-        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-primary/3 rounded-full blur-[120px]" />
-      </div>
-
-      <QuizProgress currentStep={currentStep} totalSteps={quizSteps.length} progress={progress} />
-
-      <div className="flex-1 flex items-center justify-center px-4 py-6 md:py-8 relative z-10">
-        <div className="w-full max-w-2xl">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentStep}
-              initial={{ opacity: 0, x: 60, scale: 0.98 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: -60, scale: 0.98 }}
-              transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
-            >
-              <QuizStepContent
-                step={step}
-                answers={answers}
-                setAnswer={setAnswer}
-                handleMultiSelect={handleMultiSelect}
-                onAutoAdvance={step.type === 'single' ? handleNext : undefined}
-              />
-            </motion.div>
-          </AnimatePresence>
-
-          {currentStep >= 2 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-              className="mt-6 glass rounded-xl p-3 flex items-center gap-3"
-            >
-              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <Brain className="w-4 h-4 text-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Profile completeness</span>
-                  <span className="text-xs font-bold text-primary">{confidencePercent}%</span>
-                </div>
-                <div className="h-1.5 bg-secondary/50 rounded-full overflow-hidden">
-                  <motion.div
-                    className="h-full bg-gradient-primary rounded-full"
-                    initial={false}
-                    animate={{ width: `${confidencePercent}%` }}
-                    transition={{ duration: 0.6, ease: 'easeOut' }}
-                  />
-                </div>
-              </div>
-            </motion.div>
-          )}
+    <MotionConfig reducedMotion="user">
+      <main id="main-content" className="min-h-screen flex flex-col bg-gradient-dark relative overflow-x-clip">
+        <div className="fixed inset-0 pointer-events-none" aria-hidden="true">
+          <div className="absolute inset-0 bg-gradient-to-b from-background via-background/95 to-background" />
+          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[150px]" />
         </div>
-      </div>
 
-      <QuizNavigation
-        onBack={handleBack}
-        onNext={handleNext}
-        canProceed={canProceed}
-        isLast={isLast}
-        hideNext={step.type === 'single'}
-      />
-    </div>
+        <QuizProgress steps={steps} currentStep={currentStep} />
+
+        <div className="flex-1 flex items-start md:items-center justify-center px-4 py-5 md:py-8 relative z-10">
+          <div className="w-full max-w-2xl">
+            {/* No exit animation: the next question is there at once, so its heading can take the focus. */}
+              <motion.div
+                key={step.id}
+                initial={{ opacity: 0, x: 32 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.22, ease: [0.25, 0.46, 0.45, 0.94] }}
+              >
+                <QuizStepContent
+                  step={step}
+                  headingRef={heading}
+                  answers={answers}
+                  setAnswer={setAnswer}
+                  handleMultiSelect={handleMultiSelect}
+                  onAutoAdvance={step.type === 'single' ? autoAdvance : undefined}
+                />
+              </motion.div>
+            {stop && (
+              <p role="alert" className="mt-5 rounded-xl border-2 border-warning/40 bg-warning/5 p-4 text-sm leading-relaxed">
+                <strong>This needs a clinician first, not a shoe.</strong> Press the button below to see who to ask and when to hurry. We will not show shoes for this answer.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <QuizNavigation
+          onBack={back}
+          onNext={next}
+          canProceed={canProceed}
+          isLast={isLast}
+          stop={stop}
+          hint={step.type === 'single' && !canProceed ? 'Tap an answer' : undefined}
+        />
+      </main>
+    </MotionConfig>
   );
 };
 

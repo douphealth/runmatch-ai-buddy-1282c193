@@ -99,12 +99,12 @@ export function generateWebAppSchema() {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    name: 'RunMatch AI Running Shoe Finder',
+    name: 'GearUpToFit Shoe Finder',
     url: `${SITE_ORIGIN}${APP_BASE_PATH}/`,
     applicationCategory: 'SportsApplication',
     operatingSystem: 'Web',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-    description: 'Free running shoe matching quiz. Get a personalised shoe shortlist, rotation plan and the reasons behind each pick. 9 questions · ~60 seconds.',
+    description: 'Free running shoe matching quiz. Get a personalised shoe shortlist, rotation plan and the reasons behind each pick. 10 questions · about a minute.',
     publisher: { '@type': 'Organization', name: 'GearUpToFit', url: SITE_ORIGIN },
   };
 }

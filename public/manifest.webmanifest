@@ -1,6 +1,6 @@
 {
-  "name": "RunMatch AI — Running Shoe Finder",
-  "short_name": "RunMatch AI",
+  "name": "Shoe Finder by GearUpToFit",
+  "short_name": "Shoe Finder",
   "description": "Free AI-powered running shoe finder by GearUpToFit. 9 questions to your perfect shoe match.",
   "start_url": "/shoe-finder/",
   "scope": "/shoe-finder/",

@@ -1,5 +1,6 @@
 import { QuizAnswers } from './quiz-data';
-import { PRONATION_STATEMENT, REPLACEMENT_STATEMENT, ROTATION_STATEMENT } from './evidence';
+import { BODY_WEIGHT_STATEMENT, DROP_STATEMENT, PRONATION_STATEMENT, REPLACEMENT_STATEMENT, ROTATION_STATEMENT } from './evidence';
+import { TIE_MARGIN } from './scoring-engine';
 
 /** "500–800 km at about 45 km a week works out to roughly 2–4 months." or '' when not meaningful. */
 function replacementTimeline(weeklyKm: number): string {
@@ -15,8 +16,8 @@ export function getDynamicFAQs(answers: QuizAnswers) {
   const hasInjury = answers.injuries.some((i) => i !== 'none');
   const faqs = [
     {
-      question: 'How does RunMatch AI determine my shoe recommendation?',
-      answer: 'RunMatch AI scores every shoe in its database against your answers across terrain, race distance, gait and support, foot shape, comfort needs, budget, brand preference, pace and weekly mileage. If you name a shoe you already run in, the feel of that shoe is scored too. The same answers always give the same ranking, and each result lists the factors that drove its score.',
+      question: 'How does the Shoe Finder choose my first pick?',
+      answer: `Every shoe in our list is scored against your answers with fixed, published rules. Terrain, use, feel and width count most. Shoes within ${Math.round(TIE_MARGIN * 100)} points of each other are a tie. From a tie we start with the most middle-of-the-road pair, then show others that are softer, firmer, lighter, flatter or cheaper. Commission is not part of the rules. The same answers always give the same result.`,
     },
     {
       question: 'What is a shoe rotation and why might I want one?',
@@ -28,29 +29,31 @@ export function getDynamicFAQs(answers: QuizAnswers) {
     },
   ];
 
-  if (answers.pronation === 'unsure' || answers.pronation === 'overpronation') {
-    faqs.push({
-      question: "What if I'm unsure about my pronation type?",
-      answer: `You can check the wear pattern on an old pair: wear on the inner edge suggests your foot rolls inward, outer-edge wear suggests it rolls outward, and even wear is neutral. A specialty running store can also watch you run. ${PRONATION_STATEMENT} When you pick "not sure", RunMatch favors versatile neutral shoes.`,
-    });
-  }
+  faqs.push(
+    {
+      question: 'Do I need to know my arch type or pronation?',
+      answer: `No. ${PRONATION_STATEMENT} If you answer "not sure", we start with neutral shoes, the most common kind.`,
+    },
+    { question: 'Does heel drop matter?', answer: DROP_STATEMENT },
+    { question: 'I am a heavier runner. Do I need the thickest shoe?', answer: BODY_WEIGHT_STATEMENT },
+  );
 
   if (hasInjury) {
     faqs.push({
-      question: 'How do my injuries affect the shoe recommendation?',
+      question: 'How do my health answers affect the result?',
       answer:
-        "Because you mentioned an injury or pain, RunMatch leans toward cautious, well-cushioned everyday shoes and away from race-day plated shoes. Shoes cannot diagnose or treat an injury, so this is a comfort-first shortlist, not medical advice. If the pain is current, getting worse or has lasted more than a couple of weeks, see a physiotherapist, sports-medicine doctor or podiatrist before choosing shoes.",
+        "Because you mentioned pain or an injury, we left out race and speed shoes. Shoes cannot diagnose or treat an injury, so this is a comfort-first shortlist, not medical advice. If the pain is current, getting worse or has lasted more than a couple of weeks, see a physiotherapist, sports-medicine doctor or podiatrist before choosing shoes.",
     });
   }
 
   faqs.push(
     {
-      question: 'Can I share my RunMatch results?',
-      answer: 'Yes. Use the Copy Link button on your result to send it to running partners, coaches or friends. The link re-creates your result from your answers, so whoever opens it sees the same shortlist.',
+      question: 'Can I share my result?',
+      answer: 'Yes. Use the Copy Link button on your result to send it to running partners, coaches or friends. The link holds your answers about terrain, use, feel, fit, budget and brands. It never holds health answers, so a person who opens it may see a different list from yours if you gave any.',
     },
     {
       question: 'Are the Amazon links affiliate links?',
-      answer: 'Yes. As an Amazon Associate, GearUpToFit earns from qualifying purchases, at no extra cost to you. That helps keep RunMatch AI free. Rankings are produced by the scoring engine and are not influenced by commission.',
+      answer: 'Yes. As an Amazon Associate, GearUpToFit earns from qualifying purchases, at no extra cost to you. That helps keep the Shoe Finder free. Commission is not part of the ranking.',
     },
   );
 
