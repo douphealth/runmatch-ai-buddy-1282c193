@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: runmatch-pages-production
-  cancel-in-progress: true
+  # A newer push waits, so a release is never stopped between Pages and the Worker.
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -41,3 +42,31 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: '4.176.0'
           command: pages deploy dist --project-name=gearup-flow-master --branch=runmatch --commit-dirty=true
+
+      # The public page is served by the Worker in wrangler.jsonc, which bundles its own copy of dist.
+      # The token needs Workers Scripts (edit) on the account and Workers Routes (edit) on gearuptofit.com.
+      - name: Publish the Worker behind gearuptofit.com/shoe-finder
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.176.0'
+          command: deploy --message=main-${{ github.sha }}
+
+      - name: Check that the public site serves this build
+        run: |
+          base=https://gearuptofit.com/shoe-finder
+          for attempt in $(seq 1 12); do
+            ok=1
+            for file in assets/index.js assets/index.css route-manifest.json; do
+              code=$(curl -sS --compressed --max-time 15 -o /tmp/live -w '%{http_code}' "$base/$file" || true)
+              if [ "$code" != 200 ] || ! cmp -s /tmp/live "dist/$file"; then
+                echo "attempt $attempt: $file does not match this build yet (HTTP $code)"
+                ok=0
+              fi
+            done
+            if [ "$ok" = 1 ]; then echo "Live site matches ${GITHUB_SHA}"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::gearuptofit.com/shoe-finder does not serve this build"
+          exit 1
