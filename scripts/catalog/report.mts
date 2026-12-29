@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync,mkdirSync,appendFileSync} from 'node:fs';
 import {allShoesIncludingHidden as all,shoeDatabase as active,isBuyable} from '../../src/lib/shoe-database';
-import {catalogRecord, releases, validateVariants} from '../../src/lib/catalog';
+import {BLOCKED_SOURCES, catalogRecord, releases, validateVariants} from '../../src/lib/catalog';
 import {SHOE_FACTS} from '../../src/lib/shoe-facts';
 import {getAmazonListingImage} from '../../src/lib/amazon-images';
 import {isPlausibleMatch} from '../asin-match.mjs';
@@ -65,11 +65,12 @@ for(const [url,prior] of tasks){
 const out='catalog-report';
 mkdirSync(out,{recursive:true});
 const queue=records.filter(r=>r.needsReview||r.unknownFields.length).map(r=>r.id);
-const report={schema:1,records,regional:releases,queue,generationLeads:leads(records),exceptions,proposals};
+const report={schema:1,records,regional:releases,blockedSources:BLOCKED_SOURCES,queue,generationLeads:leads(records,releases),exceptions,proposals};
 writeFileSync(out+'/inventory.json',JSON.stringify(report,null,2)+'\n');
 const summary={stored:all.length,active:active.length,brands:new Set(active.map(x=>x.brand)).size,
   pending:records.filter(s=>!s.active).map(s=>s.id),withSource:records.filter(r=>r.active &&
     (r.variants.length||Object.values(r.fields).some(f=>f.url))).length,
+  blockedHosts:BLOCKED_SOURCES.length,
   listingReview:records.filter(s=>s.active && (!s.listing?.matches||s.listing.variantReview)).map(s=>s.id),
   generationLeads:report.generationLeads.length,queue:queue.length,exceptions,proposals};
 console.log(JSON.stringify(summary,null,2).replaceAll('\n::','\n ::'));

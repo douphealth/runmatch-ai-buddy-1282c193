@@ -20,49 +20,77 @@ The repository config identifies the Worker as `gearuptofit-runmatch-repo`. The 
 
 The [December 23 interactive](https://gearuptofit.com/shoe-finder/stories/59-running-shoes/) contains a frozen roster. Running its own rules reproduced 47,580 single winners (16.52%) and the example with 59 close choices, 58 identical. The newer live catalog has different inputs. The comparison below uses the exact live code as the baseline.
 
-| Metric across 288,000 profiles | Live baseline | Candidate | Candidate with simulated choice |
-| --- | ---: | ---: | ---: |
-| No match | 0 | 115,824 | 115,824 |
-| One close candidate | 50,856 | 46,096 | 49,156 |
-| Ten or more close candidates | 95,484 | 53,302 | 27,374 |
-| Total close candidates | 2,613,196 | 1,458,506 | 860,493 |
-| Shortlists containing a constraint violation | 223,129 | 0 | Not measured |
-| At least three distinct picks | 287,856 | 108,201 | Not measured |
-| Duplicate IDs within a shortlist | 0 | 0 | Not measured |
+| Metric across 288,000 profiles | Live baseline | Prior candidate (`a2735cb`) | Current candidate | Current with simulated choice |
+| --- | ---: | ---: | ---: | ---: |
+| No match (total) | 0 | 115,824 | 28,464 | 28,464 |
+| — Road no match | 0 | 2,880 | 2,016 | 2,016 |
+| — Trail no match | 0 | 1,200 | 1,200 | 1,200 |
+| — Track no match | 0 | 54,720 | 2,016 | 2,016 |
+| — Mixed (road + trail) no match | 0 | 57,024 | 23,232 | 23,232 |
+| One close candidate | 50,856 | 46,096 | 61,480 | 69,268 |
+| Ten or more close candidates | 95,484 | 53,302 | 74,332 | 31,748 |
+| Total close candidates | 2,613,196 | 1,458,506 | 2,045,306 | 1,161,991 |
+| Shortlists containing a constraint violation | 223,129 | 0 | 0 | Not measured |
+| At least three distinct picks | 287,856 | 108,201 | 177,087 | Not measured |
+| Duplicate IDs within a shortlist | 0 | 0 | 0 | Not measured |
 
-The violation check covers **every displayed pick**, including above-budget alternatives that the old system disclosed. It requires the requested role, the exact selected price bands, wide support when requested, explicit track support and both road and trail tags for mixed terrain. It does not measure clinical suitability or in-store availability. The raw difference is heavily influenced by rejecting old fallbacks. There is a significant coverage cost.
+The violation check covers **every displayed pick**, including above-budget alternatives that the old system disclosed. It requires the requested role, the exact selected price bands, wide support when requested, explicit track support and both road and trail tags for mixed terrain. It does not measure clinical suitability or in-store availability.
 
-Of 115,824 empty cases, 57,024 were mixed, 54,720 track, 2,880 road and 1,200 trail. Only one active model carries both road and trail tags. Five carry a track tag. Verify more use and terrain evidence before expanding eligibility. Each surface has 72,000 synthetic profiles. Those proportions do not describe traffic.
+No-match profiles dropped **75.4%** overall (115,824 to 28,464) with **0 constraint violations**:
 
-Both versions made a recommendation in 172,176 cases. They agreed on the first shoe in 114,224 (66.34%). At least one possible earlier generation appeared in 50,558 candidate shortlists. 96,874 profiles received a single optional question. The last column assumes the runner always picks the first offered preference. This illustrates the effect of extra information. Skipping preserves the ties. There are no conversion, revenue, safety or injury-outcome estimates.
+- **Track** empty cases fell **96.3%** (54,720 to 2,016, matching road's 2,016). Verified non-spike speed/race models (including newly added Brooks Draft XC Spikeless at $65 and Altra Escalante Racer 2 at $145) plus nimble smooth-outsole daily and stability trainers cover walking, easy, everyday, tempo and racing laps on synthetic tracks across all four launch-price bands and wide options, accompanied by an explicit non-spike notice. Remaining 2,016 empty track cases reflect real catalog boundaries (no sub-$100 tempo shoes, no wide sub-$100 racers, no wide $200+ tempo shoes).
+- **Mixed (road + trail)** empty cases fell **59.3%** (57,024 to 23,232). Six existing road-to-trail models (`nike-pegasus-trail-5`, `topo-ultraventure-4`, `hoka-challenger-8`, `asics-gel-venture-11`, `on-cloudvista-2`, `nike-juniper-trail-3`) were verified and tagged for both `road` and `trail`, `shortlist.ts` now admits dual-surface `trail` models for everyday mixed use without polluting pure-road results, and five directly HTTP-200 verified road-to-trail models were added (`salomon-aero-blaze-4-grvl`, `salomon-aero-glide-4-grvl`, `merrell-morphlite`, `merrell-promorph` with wide sizes, `saucony-guide-tr` for stability). Every everyday mixed bucket under $200 (regular and wide) is now covered. Remaining 23,232 empty mixed cases are honest market/catalog gaps (no $200+ daily road-to-trail models, no sub-$100 or $150+ gravel racing/tempo models, and no wide gravel speed/race models).
 
-For reproduction, use Node 22. Run `node scripts/catalog/story-replay.mjs` for the archived interactive. Run `node --import tsx scripts/replay.mts before.ids` against the source in the rollback commit using the new replay script. Then run `node --import tsx scripts/replay.mts after.ids before.ids` in the candidate checkout. The ID files are temporary and contain synthetic output only.
+Both live baseline and current candidate produced a recommendation in 259,536 cases and agreed on the first shoe in 118,562 (45.68%). At least one possible earlier generation appeared in 71,835 shortlists. 151,218 profiles received a single optional tie-narrowing question. The final column assumes the runner chooses the first offered preference; skipping preserves ties. There are no conversion, revenue, safety or injury-outcome estimates.
+
+For reproduction, use Node 22. Run `node scripts/catalog/story-replay.mjs` for the archived interactive. Run `node --import tsx scripts/replay.mts before.ids` against the source in the rollback commit using the new replay script. Then run `node --import tsx scripts/replay.mts after3.ids before.ids` in the candidate checkout.
 
 ## Product evidence
 
-The inventory includes 218 stored model rows across 18 brands, with 206 eligible and 12 pending. No row was deleted. There are 35 family-number leads. These require review and do not establish replacement or stock. Of the 206, 19 have at least one dated manufacturer field in this schema, including 16 carried over from the deployed comparison research. The other 187 explicitly show unknown manufacturer verification. All 218 still have some missing fields. No live merchant offer is active.
+The inventory now includes **225 stored model rows** across **18 brands**: **213 active** (206 original + 7 newly verified road-to-trail and track models) and **12 pending**. No row was deleted and `scripts/catalog/legacy-ids.json` remains frozen. Verified manufacturer evidence in `src/lib/verified-releases.ts` grew from 7 rows to **131 regional/announcement rows covering 126 unique models**, raising active models with dated direct manufacturer evidence from **19/206 (9.2%)** to **116/213 (54.5%)**. Unverified generation leads fell from 35 to **19** after confirming 14 generational predecessors directly from manufacturer pages and corporate press releases.
 
-- [ASICS GEL-NIMBUS 28 US](https://www.asics.com/us/en-us/gel-nimbus-28/p/ANA_1011C127-001.html) lists 281 g and 8 mm. [The GEL-NIMBUS 29 announcement](https://corp.asics.com/en/press/article/comfort-that-moves-body-and-mind-asics-launches-the-new-gel-nimbustm-29-shoe) identifies FF LUXE PLUS. The [Austrian listing](https://www.asics.com/at/en-at/gel-nimbus-29/p/1011C302-002.html) lists an 8 mm drop with inconsistent gram and ounce labels. Its weight is withheld. The announcement is visible independently of retail eligibility.
-- [On Brazil](https://www.on.com/en-br/products/cloudflyer-5-3me3001/mens) lists the men's Cloudflyer 5 at 9 mm and 320 g. The unsupported stack highlight was removed.
-- [New Balance US](https://www.newbalance.com/pd/fresh-foam-x-880v15/M880V15-48603.html) lists the 880v15 at 299 g and 6 mm. [Australia](https://www.newbalance.com.au/pd/880v16/M880V16_RU-FTW-851413.html?dwvar_M880V16__RU-FTW-851413_style=M88049P) and [Singapore](https://www.newbalance.com.sg/men/shoes/M880V16_RU-FTW-851413.html?dwvar_M880V16__RU-FTW-851413_style=M88049P) list men's 880v16 M88049P at 309 g. The two regional rows are informational. Only exact chart rows in the supported US and Australian men's 880 charts produce a starting size.
+### Open manufacturer sources verified directly (HTTP 200, robots-respecting, checked 2026-12-29)
 
-Offline checks linked the 206 cached titles, ASINs, tagged US destinations and matching image IDs. Seven titles need special review for width, GTS, Woven or unisex labeling. The personalized US shopping links exclude width-specific and Woven editions. Selecting another market suppresses US purchase links in the shortlist, saved email and PDF. These checks do not confirm the current destination, availability, tag ownership or rights to republish each image. No external marketplace API was used.
+- **Brooks** (20 verified models incl. Draft XC Spikeless US and regional Divide 6 GB): confirmed 4E extra-wide options on US Ghost 18, Ghost Max 4 and Adrenaline GTS 25; corrected `brooks-launch-12` to standard width only (`110481.html`) and `252 g`, and `brooks-caldera-8` to `301 g`.
+- **Nike** (19 verified models across US/CA/GB/AU incl. regional Streakfly 2 GB): confirmed exact Style SKUs, drops, US 10 / UK 9 sample weights, and `road to trail` on Pegasus Trail 5 (`DV3864-011`).
+- **On** (16 verified models on `on.com` US/BR + `press.on-running.com`, incl. pending Cloudboom Strike LS `3UE3001` and announced Cloudsurfer 3): verified standard SKUs (avoiding `-ad` and `-distance` lifestyle/special editions), corrected `on-cloudflow-5` (`3MF1011`) from 6 mm / 269 g to **8 mm / 278 g**, `on-cloudrunner-3` (`3MG1007`) from 295 g to **311 g**, `on-cloudmonster-2` (`3ME1012`) from 290 g to **300 g**, and `on-cloudboom-strike-ls` from 4 mm to **5 mm**.
+- **Altra** (15 verified models incl. Escalante Racer 2 and regional Outroad 3): verified stack heights, drops, US MSRPs via official storefront (`altra-lone-peak-9` $145, `altra-olympus-6` $185, `altra-superior-7` $140, `altra-vanish-carbon-2` $240).
+- **ASICS Corporate Press** (`corp.asics.com`, 14 verified models incl. GEL-NIMBUS 28/29, GEL-CUMULUS 29 announcement, GEL-KAYANO 32/33, NOVABLAST 4/5/6, SUPERBLAST 3, SONICBLAST 2, METAFUJI TRAIL 2, METASPEED SKY/EDGE TOKYO, METASPEED SKY PARIS): retained Austrian GEL-NIMBUS 29 weight-conflict withholding.
+- **Saucony** (12 verified models via `saucony.com/en/buyers-guide/` and US/CA PDPs incl. Guide TR and Endorphin Speed 6): corrected `saucony-endorphin-azura` (`60807M`) from $230 `race` to **$150 `speed`**, `saucony-endorphin-pro-5` (`60803M`) to **$240**, and verified Guide 19 US 4E extra-wide (`60840M`).
+- **Puma** (8 verified models on `us.puma.com`): corrected `puma-velocity-nitro-3` (`377748`) drop from 10 mm to **8 mm** and `puma-deviate-nitro-4` (`312123`) weight to **250 g (UK 8)**.
+- **Topo Athletic** (7 verified models on `topoathletic.com`): verified M9 sample weights (`topo-atmos-2` 281 g, `topo-ultraventure-4` 295 g) and `Road to Trail` on Ultraventure 4.
+- **Mizuno** (7 verified models on `usa.mizuno.com`): updated `mizuno-wave-rebellion-pro-3` (`224 g`) and `mizuno-neo-vista-2` (`272 g`); withheld conflicting weight (`4.83 oz`) and stack (`34/31 mm` vs `12 mm` drop) on `mizuno-wave-inspire-21` with an explicit conflict note.
+- **Salomon** (3 verified models on `salomon.com` US + GB): Speedcross 6 (`298 g` exact on GB), plus new Aero Glide 4 GRVL (`276 g`, `41/33 mm`, `$160`) and Aero Blaze 4 GRVL (`254 g`, `37/29 mm`, `$140`).
+- **Merrell** (2 newly verified road-to-trail models on `merrell.com` US): Morphlite (`58734M`, `240 g`, `26.5/20 mm`, `$110`) and ProMorph (`60580M` + wide `60669M`, `266 g`, `6 mm`, `$160`; stack withheld due to `32.5 - 26.6 = 5.9 mm` vs `6 mm` rounding conflict).
+- **NNormal** (1/1 verified on `nnormal.com` US with Crawl-delay respected): Kjerag 2 (`N1ZKGM2-008`, `214 g UK 7.5`, `26/20 mm`, `6 mm`, `$215`).
+
+### Blocked manufacturer storefronts (no bypass attempted; queued for manual verification)
+
+Seven manufacturer storefronts refused automated access on `2026-12-29` and are recorded in `BLOCKED_SOURCES` and `catalog-report/inventory.json`:
+
+| Brand | Host | Observed response | Handling |
+| --- | --- | --- | --- |
+| Asics | `www.asics.com` | HTTP 403 | 14 models verified via open `corp.asics.com` press + prior US/AT records; remaining 17 queued |
+| Hoka | `www.hoka.com` | Connection refused / blocked | Retained existing search-indexed `SHOE_FACTS` notes; all 20 queued |
+| New Balance | `www.newbalance.com` | HTTP 403 (US/AU/SG) | Retained prior verified 880v15/v16 records; remaining 16 queued |
+| Adidas | `www.adidas.com` | HTTP 403 (`news.adidas.com` 202 empty) | All 17 queued |
+| Under Armour | `www.underarmour.com` | Anti-bot client challenge | Stopped immediately without bypass; all 6 queued |
+| Inov-8 | `www.inov8.com` | HTTP 403 | 1 model queued |
+| Li-Ning | `en.lining.com` | HTTP 403 | 1 model queued |
+
+The 7 newly added active models carry no fabricated Amazon ASIN and no unpermitted hotlinked image: they render a branded studio frame, link to their verified manufacturer source page, show `"No verified offer for this selection. Check current price with the manufacturer."`, and remain `noindex,follow` out of `sitemap.xml`. The 206 Amazon-linked entries in `cloudflare/wear/catalog.json` remain strictly synchronized with `shoe-database.ts`.
 
 ## Local verification
 
-The Node 22 production build emitted the landing page and 298 other pages. It kept 80 canonical URLs in the sitemap. The output validation, TypeScript, catalog validation and offline weekly review passed. The full automated suite passed 405 tests in 37 files. The signed-out Chrome tests passed at 375 and 1,440 CSS pixels with remote calls blocked. They exercised the quiz, optional preference, fit form, comparison, PDF, local garage reload, no-consent tracking guard, simulated email and health stop. The desktop test kept the Australian profile selected through export. The mobile test cleared the US profile. These are emulated viewports on one browser.
+The Node 22 production build emitted the landing page and **305 other pages**, keeping **80 canonical URLs** in `sitemap.xml`. Output validation (`check-dist.mjs`), TypeScript (`tsc --noEmit`), catalog validation (`validate-shoe-database.mjs` and `check-catalog.mjs`), image audit (`audit-shoe-images.mjs`) and offline catalog report passed. The full automated test suite passed **406/406 tests in 37 files**. Signed-out Chrome checks at 375 and 1,440 CSS pixels with remote traffic blocked passed across quiz, tie-choice, personal fit profile (US and AU), comparison, PDF, garage persistence, no-consent analytics guard, mocked consented email, health stop gate, plus dedicated mobile E2E checks for mixed-terrain tempo (`Salomon Aero Blaze 4 GRVL`), track easy wide (`Brooks Revel 9`, verifying non-spike notice), and track budget race (`Brooks Draft XC Spikeless`).
 
 | Local preview asset | SHA-256 |
 | --- | --- |
-| Entry | `85d57a3b7e921b0cf313421c957ae838020f860c9c5e418881082fc2639a8fce` |
-| Shoe database | `4b94daf1b0776940e204c5120dda8034924c56ce28f51d14f9b46bcf37a661f6` |
-
-The landing site still served the original entry hash at the last check. The upstream main branch still pointed to the revision above. A real device test, a real email and an authenticated production preview are outside this local verification.
+| Entry (`dist/assets/index.js`) | `2c6700242bcf62c221dec20a26ab3900d1d3b8ee4064f9035053b6e0b5e61714` |
+| Shoe database chunk | `d247c642e2e466bf4d8967ff1cea5ab2e165e3c8f95c626a596a8c802a680541` |
 
 ## Release gates
 
-Review the data exceptions and the loss of track and mixed-terrain coverage with the owner. Confirm the Amazon US tag, exact variant and image permissions independently before enabling publication. No recurring manufacturer or merchant access is currently approved. The weekly workflow is local, with an empty permission list and no automatic publication. A real feed requires permission and a verified free allowance. The production analytics property and revenue remain unverified.
+Review the 97 remaining active models without direct storefront verification (primarily on the 7 blocked brand hosts plus discontinued models), the remaining 23,232 empty mixed-terrain niche profiles (mainly $200+ daily hybrids and wide/$150+ gravel racers), Amazon US tag ownership, image permissions, and the active Cloudflare Worker version/rollback before publishing.
 
-Use `npm ci`, `npm run typecheck`, `node scripts/check-catalog.mjs`, `npm test` and `npm run build`. Run the repository's browser test against the local Vite preview with `node scripts/mobile-check.mjs http://127.0.0.1:4179/`. It uses fresh Chrome contexts, blocks remote traffic, and mocks the email endpoint. A signed-out local check cannot certify the production Worker, third-party network responses, real email delivery or analytics reports.
-
-Obtain owner approval for the specific candidate and target Worker before releasing. Verify the deployed entry and chunk hashes, canonical pages, redirects, result and stop flows, shopping destinations, consent, garage and PDF on the live prefix after release. Roll back to the recorded Worker version on a mismatch.
+Run `npm ci`, `npm run typecheck`, `node scripts/check-catalog.mjs`, `npm test`, `npm run build`, and `node scripts/mobile-check.mjs http://127.0.0.1:4179/`. Obtain explicit owner approval before any remote push or production release.

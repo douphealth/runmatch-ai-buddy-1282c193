@@ -1,4 +1,4 @@
-import { catalogRecord, releases } from './catalog';
+import { BLOCKED_SOURCES, catalogRecord, releases } from './catalog';
 /**
  * Content model for the methodology page. Rendered by the React page and by the
  * build-time prerenderer from this one structure, and computed from the real
@@ -127,10 +127,10 @@ export function getMethodologySections(): Section[] {
     },
     {
       id:'release-notes',
-      heading:'Regional listings and announcements',
+      heading:'Regional listings, verified sources and blocked storefronts',
       blocks:[
-        {type:'p',text:'These examples show why we track model families separately from shopping links. The GEL-NIMBUS 29 announcement confirms FF LUXE PLUS. We have withheld its weight because the Austrian page gives conflicting units. The US 880v15 and two regional 880v16 listings can coexist. None of these pages confirms your size is in stock.'},
-        {type:'links',items:releases.map(row=>{
+        {type:'p',text:`We track model families and regional manufacturer evidence separately from shopping links. Direct product-page or corporate press-release evidence now covers ${withSource} of ${total} active models across accessible manufacturer sites. ${BLOCKED_SOURCES.length} brand storefronts (${BLOCKED_SOURCES.map(b=>b.brand).join(', ')}) returned HTTP 403 or an anti-bot challenge; we do not bypass access controls and keep unverified entries queued for manual review. Conflicting manufacturer units (such as the Austrian GEL-NIMBUS 29 and US Wave Inspire 21) have disputed values withheld.`},
+        {type:'links',items:releases.slice(0,12).map(row=>{
           const f=Object.values(row.fields).find(v=>v.url)!;
           return {label:[row.brand,row.family,row.version,row.market??'announcement',row.sku].filter(Boolean).join(' '),href:f.url!,note:'Manufacturer · checked '+f.checked};
         })},

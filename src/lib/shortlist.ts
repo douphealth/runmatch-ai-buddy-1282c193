@@ -61,7 +61,9 @@ function fitsRole(shoe: Shoe, answers: QuizAnswers): boolean {
   if (answers.terrain === 'trail') return true;
   const cautious = hasReportedInjury(answers);
   const roles = cautious ? RUNNING_ROLES.easy : RUNNING_ROLES[answers.paceGoal] ?? RUNNING_ROLES.moderate;
-  if (!roles.includes(shoe.category)) return false;
+  // Road-to-trail shoes that keep category 'trail' still suit everyday mixed-surface use when tagged for both road and trail.
+  const mixedRoadTrail = answers.terrain === 'mixed' && shoe.category === 'trail' && shoe.terrain.includes('road') && shoe.terrain.includes('trail') && roles.includes('hybrid');
+  if (!roles.includes(shoe.category) && !mixedRoadTrail) return false;
   // Support shoes are offered to people who asked for support, not as a surprise.
   return shoe.category !== 'stability' || answers.pronation === 'overpronation';
 }
@@ -153,6 +155,7 @@ export function compute(answers: QuizAnswers, inventory:Shoe[]=shoeDatabase): Sh
     notes.push(`No ${asked} shoe in our list fits your other answers as well as the first pick.`);
   }
   if (surface === 'trail' && answers.pronation === 'overpronation') notes.push('We list no trail shoe with built-in side support, so that answer did not change the result.');
+  if (surface === 'track') notes.push('No track spikes are listed. Picks are non-spike running shoes suited to smooth synthetic tracks; for spiked events, check a specialist track spike.');
 
   const walking = answers.paceGoal === 'walk';
   const picks: ShortlistPick[] = [{ scored: first, role: 'first', label: 'Start with this one', difference: '', chooseIf: '' }];

@@ -4,5 +4,5 @@
  * Amazon caches). src/lib/shoe-stats.test.ts fails the test run if they drift
  * from shoe-database.ts: update them whenever shoes are added or removed.
  */
-export const SHOE_COUNT = 206;
+export const SHOE_COUNT = 213;
 export const BRAND_COUNT = 18;

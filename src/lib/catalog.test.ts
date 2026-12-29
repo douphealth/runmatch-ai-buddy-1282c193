@@ -1,5 +1,5 @@
 import {describe,it,expect,vi,afterEach} from 'vitest';
-import {catalogRecord,exactOffer,fresh,releases,startingSize,validateVariants,variantFor,allowsVariant,type Offer} from './catalog';
+import {BLOCKED_SOURCES,catalogRecord,exactOffer,fresh,releases,startingSize,validateVariants,variantFor,allowsVariant,type Offer} from './catalog';
 import {getNewerVersion,parseModel} from './shoe-insights';
 import {buildShortlist,buildRotation,compute} from './shortlist';
 import {allShoesIncludingHidden as all,shoeDatabase as active,isBuyable} from './shoe-database';
@@ -76,12 +76,34 @@ describe('fit and compatibility',()=>{
     vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-29T15:00Z'));
     const fitProfile={width:'extra-wide',market:'US',sex:'men',widthMM:110,sizeUS:9,heelHold:true} as const;
     const a={...road,fitProfile};
-    expect(buildShortlist(a).picks.map(p=>p.scored.shoe.id)).toEqual(['nb-880-v15']);
+    const widePicks=buildShortlist(a).picks.map(p=>p.scored.shoe.id);
+    expect(widePicks).toContain('nb-880-v15');
+    expect(widePicks.every(id=>variantFor(id,fitProfile)?.fields.widths?.value.includes('extra-wide'))).toBe(true);
     expect(buildShortlist(a).notes.join(' ')).toContain('heel');
     expect(buildShortlist({...a,fitProfile:{...fitProfile,market:'SG'}}).picks).toHaveLength(0);
     expect(encodeAnswers({...a,injuries:['numb-feet']})).toBe(encodeAnswers(road));
     expect(buildRotation({...road,injuries:['red-flag']})).toEqual({primary:null,speed:null,longRun:null});
     expect(assess({model:'x',km:1,category:'Daily EVA',date:0,estimated:false,link:'',unit:'km',weekly:0,wear:'worn'}).level).toBe('RED');
+  });
+  it('covers verified mixed-terrain and non-spike track profiles without violating constraints',()=>{
+    const mixedBudgetWide=buildShortlist({...road,terrain:'mixed',paceGoal:'easy',budget:['under-100'],footType:'wide'});
+    expect(mixedBudgetWide.picks.map(p=>p.scored.shoe.id)).toContain('asics-gel-venture-11');
+    const mixedTempo=buildShortlist({...road,terrain:'mixed',paceGoal:'tempo',budget:['100-150']});
+    expect(mixedTempo.picks.length).toBeGreaterThanOrEqual(1);
+    expect(mixedTempo.picks.every(p=>p.scored.shoe.terrain.includes('road') && p.scored.shoe.terrain.includes('trail') && p.scored.shoe.category==='speed')).toBe(true);
+    const mixedStability=buildShortlist({...road,terrain:'mixed',paceGoal:'moderate',pronation:'overpronation',budget:['150-200']});
+    expect(mixedStability.picks.map(p=>p.scored.shoe.id)).toContain('saucony-guide-tr');
+    const trackEasyWide=buildShortlist({...road,terrain:'track',paceGoal:'easy',footType:'wide',budget:['under-100']});
+    expect(trackEasyWide.picks.length).toBeGreaterThanOrEqual(1);
+    expect(trackEasyWide.picks.every(p=>p.scored.shoe.terrain.includes('track') && p.scored.shoe.widthOptions && !['speed','race'].includes(p.scored.shoe.category))).toBe(true);
+    expect(trackEasyWide.notes.join(' ')).toContain('No track spikes');
+    const trackRaceBudget=buildShortlist({...road,terrain:'track',paceGoal:'race',budget:['under-100']});
+    expect(trackRaceBudget.picks.map(p=>p.scored.shoe.id)).toEqual(['brooks-draft-xc-spikeless']);
+    const inspire21=releases.find(r=>r.id==='mizuno-wave-inspire-21')!;
+    expect(inspire21.fields.weight).toBeUndefined();
+    expect(inspire21.fields.stack).toBeUndefined();
+    expect(inspire21.conflict).toMatch(/withheld/i);
+    expect(BLOCKED_SOURCES.length).toBeGreaterThanOrEqual(7);
   });
 });
 describe('review-only source adapters',()=>{

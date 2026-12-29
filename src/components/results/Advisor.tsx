@@ -15,10 +15,10 @@ export function EvidenceNote({shoe,fit={}}:{shoe:Shoe;fit?:FitProfile}) {
     <p>{fit.market && fit.market!=='other'?fit.market:'Local market'} · Stock and live price unknown. US launch MSRP only.</p>
     {fit.sex && !variantFor(shoe.id,fit) && <p>Exact {fit.sex}’s regional variant unverified. Any listed source below is for its stated market only.</p>}
     {newer && <p><strong>{successors.some(r=>r.id===newer.id)?'Successor announced.':'Possible later model.'}</strong> Check the local release of {newer.model}. If both fit, compare current prices.</p>}
-    {successors.map(r=><Release key={r.id+r.market} row={r} fit={fit}/>)}
+    {successors.map(r=><Release key={[r.id,r.market,r.sex,r.sku].join('|')} row={r} fit={fit}/>)}
     {sources.length ? <details>
       <summary className="cursor-pointer py-2 font-semibold text-foreground">Partial manufacturer data · {sources.map(r=>Object.values(r.fields).find(v=>v.url)?.checked).sort().at(-1)}</summary>
-      {sources.map(r=><Release row={r} key={r.id+r.market} fit={fit}/>)}
+      {sources.map(r=><Release row={r} key={[r.id,r.market,r.sex,r.sku].join('|')} fit={fit}/>)}
       <p>Unlisted fields and sample sizes are unverified. Other figures are catalog references. Cushioning is editorial.</p>
     </details>:<p>Manufacturer verification unknown. Catalog figures are indicative. {shoe.sourceURL && <a className="underline" href={shoe.sourceURL} rel="noreferrer" target="_blank">Check with {shoe.brand}</a>}</p>}
   </div>;
@@ -63,7 +63,7 @@ export function Profile({fit,save,current}:{fit:FitProfile;save:(f:FitProfile)=>
       }}>
       <p className="sm:col-span-2">These details stay on this page. Shared links reopen the original quiz. We use your usual size to check known exclusions, never to guess a conversion.</p>
       <label>Shopping market<select name="market" defaultValue={fit.market}><option value="">Unspecified</option>
-        <option value="US">United States</option><option value="AU">Australia</option><option value="SG">Singapore</option>
+        <option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="SG">Singapore</option>
         <option value="AT">Austria</option><option value="BR">Brazil</option><option value="other">Other market</option></select></label>
       <label>Size chart<select name="sex" defaultValue={fit.sex}><option value="">Unspecified</option><option value="men">Men’s</option><option value="women">Women’s</option><option value="unisex">Unisex</option></select></label>
       <label>Usual US size {known && 'in '+known.model}<input type="number" step=".5" min="1" max="22" name="size" defaultValue={fit.sizeUS}/></label>

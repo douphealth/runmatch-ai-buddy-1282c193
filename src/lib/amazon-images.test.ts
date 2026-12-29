@@ -47,14 +47,19 @@ describe('Amazon listing photos', () => {
     }
   });
 
-  it('are never invented: a shoe Amazon does not list is hidden from the app, not shown with a stand-in', () => {
-    const hidden = allShoesIncludingHidden.filter((s) => !isBuyable(s));
-    expect(hidden.length).toBeGreaterThan(0);
-    for (const s of hidden) {
-      expect(shoeDatabase.some((x) => x.id === s.id), `${s.id} must not be in the app`).toBe(false);
+  it('are never invented: shoes without a verified Amazon listing render no fabricated photo', () => {
+    const unlinked = allShoesIncludingHidden.filter((s) => !isBuyable(s));
+    expect(unlinked.length).toBeGreaterThan(0);
+    for (const s of unlinked) {
       expect(asins[s.id]?.asin ?? null, `${s.id}`).toBeNull();
+      expect(getAmazonListingImage(s), `${s.id}`).toBeNull();
+      if (shoeDatabase.some((x) => x.id === s.id)) {
+        expect(resolveShoePhoto(s), `${s.id} must fall back to studio frame`).toBeNull();
+      }
     }
-    for (const s of shoeDatabase) expect(resolveShoePhoto(s)?.source, `${s.id} needs its listing photo`).toBe('amazon');
+    for (const s of shoeDatabase.filter((x) => isBuyable(x))) {
+      expect(resolveShoePhoto(s)?.source, `${s.id} needs its listing photo`).toBe('amazon');
+    }
   });
 
   it('are ignored once the ASIN behind them changes', async () => {

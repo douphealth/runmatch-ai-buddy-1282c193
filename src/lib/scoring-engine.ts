@@ -162,7 +162,11 @@ function paceMatch(userPace: string, shoe: Shoe, userTerrain: string): number {
   // On trail there is no "daily vs speed" trail category: a trail shoe IS the daily shoe, and for tempo/race it is the quick one.
   // Without this a trail runner at a moderate pace scored every trail shoe 0.5 and a road-to-trail hybrid 1.0.
   const category: Shoe['category'] =
-    userTerrain === 'trail' && shoe.category === 'trail' ? (userPace === 'tempo' || userPace === 'race' ? 'speed' : 'daily') : shoe.category;
+    userTerrain === 'trail' && shoe.category === 'trail'
+      ? (userPace === 'tempo' || userPace === 'race' ? 'speed' : 'daily')
+      : userTerrain === 'mixed' && shoe.category === 'trail' && shoe.terrain.includes('road') && shoe.terrain.includes('trail')
+        ? 'hybrid'
+        : shoe.category;
   switch (userPace) {
     case 'walk': return category === 'daily' || category === 'stability' ? 1 : category === 'max-cushion' ? 0.9 : category === 'hybrid' ? 0.8 : category === 'trail' ? 0.6 : 0.1;
     case 'easy': return category === 'daily' || category === 'max-cushion' || category === 'stability' ? 1 : category === 'trail' ? 0.7 : 0.3;

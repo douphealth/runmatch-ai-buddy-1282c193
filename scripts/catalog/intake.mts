@@ -63,10 +63,13 @@ export async function inspect(url:string, prior:Stored, permissions:Permit[], re
 }
 
 // A release lead is an exception to verify, never a replacement applied by a parser.
-export function leads(records:Variant[]){
-  return records.flatMap(a=>records.filter(b=>a.id!==b.id && a.family.toLowerCase()===b.family.toLowerCase() &&
+export function leads(records:Variant[], verified:Variant[]=[]){
+  const known=new Set([...records,...verified].filter(r=>r.fields.predecessor?.url).map(r=>`${r.fields.predecessor!.value}->${r.id}`));
+  return records.flatMap(a=>records.filter(b=>a.id!==b.id &&
+    a.family.toLowerCase()===b.family.toLowerCase() &&
     a.brand===b.brand && a.edition===b.edition && a.sex===b.sex && a.market===b.market &&
     a.version && b.version && Number(b.version)>Number(a.version))
     .sort((x,y)=>Number(x.version)-Number(y.version)).slice(0,1)
+    .filter(b=>!known.has(`${a.id}->${b.id}`))
     .map(b=>({from:a.id,to:b.id,market:b.market,status:'verify generation and market'})));
 }

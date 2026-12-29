@@ -1,7 +1,9 @@
 import type { Shoe } from './shoe-database';
 import { FACTS_CHECKED, SHOE_FACTS } from './shoe-facts';
+import { BLOCKED_SOURCES, verifiedReleases } from './verified-releases';
 
-export type Market = 'US'|'AT'|'AU'|'SG'|'BR'|'other';
+export { BLOCKED_SOURCES };
+export type Market = 'US'|'GB'|'CA'|'AT'|'AU'|'SG'|'BR'|'other';
 export type Sex = 'men'|'women'|'unisex';
 export type Width = 'standard'|'wide'|'extra-wide'|'narrow';
 export type Lifecycle = 'announced'|'current'|'previous'|'discontinued'|'unknown';
@@ -36,7 +38,7 @@ export function exactOffer(offer:Offer, row:Variant, fit:FitProfile, now=Date.no
     offer.sex===fit.sex && offer.market===row.market && row.market===fit.market &&
     offer.width===fit.width && offer.sizeUS===fit.sizeUS && offer.inStock && !!offer.retailer &&
     /^https:\/\//.test(offer.url) && offer.amount>0 && Number.isFinite(offer.amount) &&
-    ({US:'USD',BR:'BRL',AT:'EUR',AU:'AUD',SG:'SGD',other:''})[offer.market]===offer.currency &&
+    ({US:'USD',GB:'GBP',CA:'CAD',BR:'BRL',AT:'EUR',AU:'AUD',SG:'SGD',other:''})[offer.market]===offer.currency &&
     !!offer.currency && fresh(offer.checked,1,now);
 }
 export function identify(model:string) {
@@ -47,36 +49,9 @@ export function identify(model:string) {
 function attributed<T>(value:T, url:string, checked='2026-12-29'):Evidence<T> {
   return { value, url, checked, kind:'manufacturer' };
 }
-const asicsPress='https://corp.asics.com/en/press/article/comfort-that-moves-body-and-mind-asics-launches-the-new-gel-nimbustm-29-shoe';
-const at='https://www.asics.com/at/en-at/gel-nimbus-29/p/1011C302-002.html';
-const us28='https://www.asics.com/us/en-us/gel-nimbus-28/p/ANA_1011C127-001.html';
-const on='https://www.on.com/en-br/products/cloudflyer-5-3me3001/mens';
 const us15='https://www.newbalance.com/pd/fresh-foam-x-880v15/M880V15-48603.html';
 const au='https://www.newbalance.com.au/pd/880v16/M880V16_RU-FTW-851413.html?dwvar_M880V16__RU-FTW-851413_style=M88049P';
-const sg='https://www.newbalance.com.sg/men/shoes/M880V16_RU-FTW-851413.html?dwvar_M880V16__RU-FTW-851413_style=M88049P';
-const mass=(grams:number,url:string)=>attributed({grams,sex:'men' as const,sample:null},url);
-const nb={schema:1,brand:'New Balance',family:'880',sex:'men',edition:null} as const;
-const nimbus={schema:1,brand:'Asics',family:'Gel-Nimbus',edition:null} as const;
-export const releases:Variant[]=[
-  {...nimbus,id:'asics-gel-nimbus-28',version:'28',market:'US',sex:'men',sku:'1011C127-001',
-    fields:{dropMM:attributed(8,us28),weight:mass(281,us28),foam:attributed(['FF BLAST PLUS'],us28)}},
-  {...nimbus,id:'asics-gel-nimbus-29',version:'29',market:null,sex:null,sku:null,
-    fields:{lifecycle:attributed('announced',asicsPress),predecessor:attributed('asics-gel-nimbus-28',asicsPress),foam:attributed(['FF LUXE PLUS'],asicsPress)}},
-  {...nimbus,id:'asics-gel-nimbus-29',version:'29',market:'AT',sex:'men',sku:'1011C302-002',
-    fields:{lifecycle:attributed('current',at),dropMM:attributed(8,at),foam:attributed(['FF LUXE PLUS'],at),widths:attributed(['standard'],at)},
-    conflict:'Manufacturer gram and ounce labels disagree. Weight withheld.'},
-  {schema:1,id:'on-cloudflyer-5',brand:'On',family:'Cloudflyer',version:'5',market:'BR',sex:'men',sku:'3ME3001',edition:null,
-    fields:{dropMM:attributed(9,on),weight:mass(320,on)}},
-  {...nb,id:'nb-880-v15',version:'15',market:'US',sku:'M880F15',
-    fields:{dropMM:attributed(6,us15),weight:mass(299,us15),foam:attributed(['Fresh Foam X'],us15),
-      widths:attributed(['narrow','standard','wide','extra-wide'],us15),sizeChart:attributed(us15,us15)}},
-  {...nb,id:'nb-880-v16',version:'16',market:'AU',sku:'M88049P',
-    fields:{lifecycle:attributed('current',au),predecessor:attributed('nb-880-v15',au),weight:mass(309,au),
-      foam:attributed(['Fresh Foam X'],au),widths:attributed(['standard','wide','extra-wide'],au),sizeChart:attributed(au,au)}},
-  {...nb,id:'nb-880-v16',version:'16',market:'SG',sku:'M88049P',
-    fields:{lifecycle:attributed('current',sg),predecessor:attributed('nb-880-v15',sg),weight:mass(309,sg),
-      foam:attributed(['Fresh Foam X'],sg),widths:attributed(['wide'],sg)}},
-];
+export const releases:Variant[]=verifiedReleases;
 
 export function catalogRecord(s:Shoe):Variant {
   const f=SHOE_FACTS[s.id];

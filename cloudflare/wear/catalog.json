@@ -54,7 +54,8 @@
   "weight_g": 195,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 250,
   "price_type": "list_price_at_last_check",
@@ -128,7 +129,8 @@
   "weight_g": 238,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 130,
   "price_type": "list_price_at_last_check",
@@ -204,7 +206,8 @@
   "weight_g": 255,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 160,
   "price_type": "list_price_at_last_check",
@@ -278,7 +281,8 @@
   "weight_g": 224,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 150,
   "price_type": "list_price_at_last_check",
@@ -352,7 +356,8 @@
   "weight_g": 303,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 65,
   "price_type": "list_price_at_last_check",
@@ -540,7 +545,8 @@
   "weight_g": 275,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 140,
   "price_type": "list_price_at_last_check",
@@ -557,7 +563,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0GGLNPGQ3/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "altra-experience-flow-3",
@@ -577,7 +583,8 @@
   "weight_g": 246,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 145,
   "price_type": "list_price_at_last_check",
@@ -594,7 +601,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FD2MR73D/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "altra-fwd-via-2",
@@ -632,7 +639,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FD2SWR8Y/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "altra-lone-peak-8",
@@ -669,7 +676,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0C4M5V586/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "altra-lone-peak-9",
@@ -691,7 +698,7 @@
   "terrain": [
    "trail"
   ],
-  "price": 140,
+  "price": 145,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -705,7 +712,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D482FL2D/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "altra-olympus-6",
@@ -727,7 +734,7 @@
   "terrain": [
    "trail"
   ],
-  "price": 175,
+  "price": 185,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -741,7 +748,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0CPRPKJQ9/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "altra-paradigm-8",
@@ -778,7 +785,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DMBWBV67/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "altra-provision-8",
@@ -815,7 +822,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D481GX2P/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "altra-superior-7",
@@ -837,7 +844,7 @@
   "terrain": [
    "trail"
   ],
-  "price": 130,
+  "price": 140,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -851,7 +858,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DN2763P2/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "altra-timp-6",
@@ -887,7 +894,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FD2NMW3D/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "altra-torin-7",
@@ -924,7 +931,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0BK2MG4Y2/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "altra-torin-9",
@@ -944,7 +951,8 @@
   "weight_g": 269,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 160,
   "price_type": "list_price_at_last_check",
@@ -961,7 +969,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0GGJVT6DB/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "altra-vanish-carbon-2",
@@ -983,7 +991,7 @@
   "terrain": [
    "road"
   ],
-  "price": 260,
+  "price": 240,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -999,7 +1007,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DT2172BK/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "asics-dynablast-5",
@@ -1057,7 +1065,8 @@
   "weight_g": 275,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 70,
   "price_type": "list_price_at_last_check",
@@ -1095,7 +1104,8 @@
   "weight_g": 275,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 145,
   "price_type": "list_price_at_last_check",
@@ -1188,7 +1198,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DPLQN2YT/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/running-shoes/asics-mens-gel-kayano-32/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "asics-gel-kayano-33",
@@ -1208,7 +1218,8 @@
   "weight_g": 298,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 170,
   "price_type": "list_price_at_last_check",
@@ -1226,7 +1237,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0GY9RKJ3X/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "asics-gel-nimbus-28",
@@ -1263,7 +1274,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FTP5CNR5/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/asics-gel-nimbus-28/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "asics-gel-pulse-17",
@@ -1283,7 +1294,8 @@
   "weight_g": 275,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 100,
   "price_type": "list_price_at_last_check",
@@ -1321,6 +1333,7 @@
   "weight_g": 326,
   "wide_available": true,
   "terrain": [
+   "road",
    "trail"
   ],
   "price": 80,
@@ -1396,7 +1409,8 @@
   "weight_g": 278,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 115,
   "price_type": "list_price_at_last_check",
@@ -1434,7 +1448,8 @@
   "weight_g": 252,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 150,
   "price_type": "list_price_at_last_check",
@@ -1472,7 +1487,8 @@
   "weight_g": 242,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 170,
   "price_type": "list_price_at_last_check",
@@ -1510,7 +1526,8 @@
   "weight_g": 196,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 180,
   "price_type": "list_price_at_last_check",
@@ -1601,7 +1618,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0HCW71G7H/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "asics-metaspeed-edge-tokyo",
@@ -1639,7 +1656,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DPLVJG1J/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "asics-metaspeed-sky-tokyo",
@@ -1659,7 +1676,8 @@
   "weight_g": 170,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 270,
   "price_type": "list_price_at_last_check",
@@ -1677,7 +1695,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DPLTGPM1/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "asics-noosa-tri-16",
@@ -1697,7 +1715,8 @@
   "weight_g": 215,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 135,
   "price_type": "list_price_at_last_check",
@@ -1751,7 +1770,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0CFNC9NXX/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/asics-novablast-4/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "asics-novablast-5",
@@ -1771,7 +1790,8 @@
   "weight_g": 255,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 150,
   "price_type": "list_price_at_last_check",
@@ -1788,7 +1808,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F63XNLMY/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/asics-novablast-5/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "asics-novablast-6",
@@ -1808,7 +1828,8 @@
   "weight_g": 253,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 155,
   "price_type": "list_price_at_last_check",
@@ -1826,7 +1847,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0GZS4NZC1/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "asics-sonicblast",
@@ -1884,7 +1905,8 @@
   "weight_g": 241,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 190,
   "price_type": "list_price_at_last_check",
@@ -1901,7 +1923,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0H8G7ZLQ2/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "asics-superblast-2",
@@ -1921,7 +1943,8 @@
   "weight_g": 245,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 200,
   "price_type": "list_price_at_last_check",
@@ -1959,7 +1982,8 @@
   "weight_g": 239,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 200,
   "price_type": "list_price_at_last_check",
@@ -1976,7 +2000,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0H952CNWP/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/asics-superblast-3/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "asics-trabuco-14",
@@ -2033,7 +2057,8 @@
   "weight_g": 260,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 80,
   "price_type": "list_price_at_last_check",
@@ -2071,7 +2096,8 @@
   "weight_g": 300,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 155,
   "price_type": "list_price_at_last_check",
@@ -2089,7 +2115,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DM3DL995/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-caldera-8",
@@ -2106,7 +2132,7 @@
   "stack_heel_mm": 39,
   "stack_forefoot_mm": 33,
   "drop_mm": 6,
-  "weight_g": 309,
+  "weight_g": 301,
   "wide_available": false,
   "terrain": [
    "trail"
@@ -2126,7 +2152,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DYLLFRSS/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-cascadia-18",
@@ -2164,7 +2190,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0CPMGNQZF/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-cascadia-20",
@@ -2201,7 +2227,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0G1HT6NX6/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-catamount-4",
@@ -2237,7 +2263,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D6RC2YSY/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-ghost-17",
@@ -2274,7 +2300,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DDFDKNH5/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/brooks-ghost-17/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-ghost-18",
@@ -2294,7 +2320,8 @@
   "weight_g": 289,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 150,
   "price_type": "list_price_at_last_check",
@@ -2313,7 +2340,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FP79W5FR/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-ghost-max-4",
@@ -2352,7 +2379,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FY3L1PTQ/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-glycerin-22",
@@ -2390,7 +2417,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D2Z182PF/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-glycerin-23",
@@ -2429,7 +2456,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F5N9WKQT/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-glycerin-gts-22",
@@ -2467,7 +2494,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D38G6GPJ/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-glycerin-max-2",
@@ -2504,7 +2531,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F5NC98LY/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/brooks-glycerin-max-2/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-hyperion-elite-4",
@@ -2561,7 +2588,8 @@
   "weight_g": 192,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 275,
   "price_type": "list_price_at_last_check",
@@ -2579,7 +2607,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0G88K45X7/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-hyperion-max-2",
@@ -2599,7 +2627,8 @@
   "weight_g": 261,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 180,
   "price_type": "list_price_at_last_check",
@@ -2616,7 +2645,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D3J8M7BW/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-hyperion-max-3",
@@ -2636,7 +2665,8 @@
   "weight_g": 281,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 200,
   "price_type": "list_price_at_last_check",
@@ -2654,7 +2684,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DM3MLZBV/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-hyperion-max-4",
@@ -2692,7 +2722,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FZXMFYDM/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-launch-12",
@@ -2709,10 +2739,11 @@
   "stack_heel_mm": 35,
   "stack_forefoot_mm": 27,
   "drop_mm": 8,
-  "weight_g": 249,
-  "wide_available": true,
+  "weight_g": 252,
+  "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 120,
   "price_type": "list_price_at_last_check",
@@ -2729,7 +2760,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F5NPLXJZ/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-revel-9",
@@ -2749,7 +2780,8 @@
   "weight_g": 269,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 100,
   "price_type": "list_price_at_last_check",
@@ -2766,7 +2798,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FZXKBJF2/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "brooks-trace-3",
@@ -2823,7 +2855,8 @@
   "weight_g": 284,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 155,
   "price_type": "list_price_at_last_check",
@@ -2899,6 +2932,7 @@
   "weight_g": 275,
   "wide_available": true,
   "terrain": [
+   "road",
    "trail"
   ],
   "price": 155,
@@ -2935,7 +2969,8 @@
   "weight_g": 278,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 155,
   "price_type": "list_price_at_last_check",
@@ -3087,7 +3122,8 @@
   "weight_g": 235,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 140,
   "price_type": "list_price_at_last_check",
@@ -3125,7 +3161,8 @@
   "weight_g": 241,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 145,
   "price_type": "list_price_at_last_check",
@@ -3200,7 +3237,8 @@
   "weight_g": 252,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 190,
   "price_type": "list_price_at_last_check",
@@ -3237,7 +3275,8 @@
   "weight_g": 228,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 125,
   "price_type": "list_price_at_last_check",
@@ -3679,7 +3718,7 @@
   "stack_heel_mm": null,
   "stack_forefoot_mm": null,
   "drop_mm": 8,
-  "weight_g": 265,
+  "weight_g": 272,
   "wide_available": false,
   "terrain": [
    "road"
@@ -3700,7 +3739,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FBH7QD87/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "mizuno-neo-vista-3",
@@ -3738,7 +3777,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FZMG6VSD/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "mizuno-neo-zen-2",
@@ -3758,7 +3797,8 @@
   "weight_g": 241,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 160,
   "price_type": "list_price_at_last_check",
@@ -3775,7 +3815,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F9Z3KRHF/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "mizuno-wave-horizon-7",
@@ -3850,7 +3890,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D462SWQL/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "mizuno-wave-inspire-22",
@@ -3870,7 +3910,8 @@
   "weight_g": 294,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 150,
   "price_type": "list_price_at_last_check",
@@ -3887,7 +3928,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F9Z433KY/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "mizuno-wave-rebellion-pro-3",
@@ -3904,10 +3945,11 @@
   "stack_heel_mm": 39.5,
   "stack_forefoot_mm": 35.5,
   "drop_mm": 4,
-  "weight_g": 218,
+  "weight_g": 224,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 250,
   "price_type": "list_price_at_last_check",
@@ -3925,7 +3967,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DMQQR3XV/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "mizuno-wave-rider-30",
@@ -3945,7 +3987,8 @@
   "weight_g": 265,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 150,
   "price_type": "list_price_at_last_check",
@@ -3963,7 +4006,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FZMF5K6Y/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nb-1080-v14",
@@ -4020,7 +4063,8 @@
   "weight_g": 261,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 170,
   "price_type": "list_price_at_last_check",
@@ -4058,7 +4102,8 @@
   "weight_g": 259,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 85,
   "price_type": "list_price_at_last_check",
@@ -4134,7 +4179,8 @@
   "weight_g": 299,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 140,
   "price_type": "list_price_at_last_check",
@@ -4152,7 +4198,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D2BRYN8R/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nb-arishi-v4",
@@ -4172,7 +4218,8 @@
   "weight_g": 246,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 70,
   "price_type": "list_price_at_last_check",
@@ -4209,7 +4256,8 @@
   "weight_g": 261,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 200,
   "price_type": "list_price_at_last_check",
@@ -4507,7 +4555,8 @@
   "weight_g": 225,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 140,
   "price_type": "list_price_at_last_check",
@@ -4635,7 +4684,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0GZLVVH2C/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-downshifter-14",
@@ -4673,7 +4722,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FQMWLLF7/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-journey-run",
@@ -4711,7 +4760,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DJGBZNPH/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-juniper-trail-3",
@@ -4731,6 +4780,7 @@
   "weight_g": 305,
   "wide_available": false,
   "terrain": [
+   "road",
    "trail"
   ],
   "price": 90,
@@ -4783,7 +4833,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F4M97YMM/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-pegasus-41",
@@ -4841,7 +4891,8 @@
   "weight_g": 297,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 145,
   "price_type": "list_price_at_last_check",
@@ -4859,7 +4910,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FRN9QWPD/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/nike-pegasus-42/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-pegasus-plus",
@@ -4879,7 +4930,8 @@
   "weight_g": 244,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 180,
   "price_type": "list_price_at_last_check",
@@ -4897,7 +4949,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DLYCSJQX/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-pegasus-premium",
@@ -4917,7 +4969,8 @@
   "weight_g": 309,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 220,
   "price_type": "list_price_at_last_check",
@@ -4934,7 +4987,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FSB99ZNN/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/nike-pegasus-premium/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-pegasus-trail-5",
@@ -4954,6 +5007,7 @@
   "weight_g": 286,
   "wide_available": true,
   "terrain": [
+   "road",
    "trail"
   ],
   "price": 150,
@@ -4971,7 +5025,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D1YD98G8/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-pegasus-turbo",
@@ -5029,7 +5083,8 @@
   "weight_g": 295,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 85,
   "price_type": "list_price_at_last_check",
@@ -5046,7 +5101,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D9446XKC/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-revolution-8",
@@ -5066,7 +5121,8 @@
   "weight_g": 270,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 70,
   "price_type": "list_price_at_last_check",
@@ -5084,7 +5140,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DPHXKMHV/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-streakfly",
@@ -5142,7 +5198,8 @@
   "weight_g": 298,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 145,
   "price_type": "list_price_at_last_check",
@@ -5160,7 +5217,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FDW9N4N3/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-structure-plus",
@@ -5197,7 +5254,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FFNXSNZM/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-vaporfly-3",
@@ -5254,7 +5311,8 @@
   "weight_g": 184,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 270,
   "price_type": "list_price_at_last_check",
@@ -5272,7 +5330,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F71K7MNM/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-vomero-18",
@@ -5311,7 +5369,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F2G4568B/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-vomero-plus",
@@ -5348,7 +5406,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F2WKSGDF/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/nike-vomero-plus/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-wildhorse-10",
@@ -5385,7 +5443,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0GPX87RDV/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-winflo-12",
@@ -5424,7 +5482,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FQMT87DF/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nike-zegama-2",
@@ -5481,7 +5539,8 @@
   "weight_g": 244,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 170,
   "price_type": "list_price_at_last_check",
@@ -5499,7 +5558,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DCZVSHVV/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "nnormal-kjerag-2",
@@ -5521,7 +5580,7 @@
   "terrain": [
    "trail"
   ],
-  "price": 195,
+  "price": 215,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -5537,7 +5596,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FKBVMQJ2/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-05-04"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudboom-max",
@@ -5557,7 +5616,8 @@
   "weight_g": 296,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 230,
   "price_type": "list_price_at_last_check",
@@ -5574,7 +5634,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FPGC32JX/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudboom-strike",
@@ -5611,7 +5671,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FGHTP4TS/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudflow-5",
@@ -5627,11 +5687,12 @@
   "cushioning_1_10": 7,
   "stack_heel_mm": 34,
   "stack_forefoot_mm": 28,
-  "drop_mm": 6,
-  "weight_g": 269,
+  "drop_mm": 8,
+  "weight_g": 278,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 180,
   "price_type": "list_price_at_last_check",
@@ -5648,7 +5709,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D31W2K9N/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudflyer-5",
@@ -5685,7 +5746,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0CN943NXF/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudmonster-2",
@@ -5702,7 +5763,7 @@
   "stack_heel_mm": null,
   "stack_forefoot_mm": null,
   "drop_mm": 6,
-  "weight_g": 290,
+  "weight_g": 300,
   "wide_available": false,
   "terrain": [
    "road"
@@ -5723,7 +5784,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D31VYBZ3/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudmonster-3",
@@ -5762,7 +5823,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F7D7G58H/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudrunner-3",
@@ -5779,10 +5840,11 @@
   "stack_heel_mm": 37,
   "stack_forefoot_mm": 29,
   "drop_mm": 8,
-  "weight_g": 295,
+  "weight_g": 311,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 160,
   "price_type": "list_price_at_last_check",
@@ -5799,7 +5861,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F7D7VZV1/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudstratus-3",
@@ -5836,7 +5898,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0CN91HLQY/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudsurfer-2",
@@ -5856,7 +5918,8 @@
   "weight_g": 260,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 160,
   "price_type": "list_price_at_last_check",
@@ -5873,7 +5936,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DM2Q76LX/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/on-cloudsurfer-2/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudsurfer-max",
@@ -5911,7 +5974,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DM2M8WLT/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudsurfer-next",
@@ -5948,7 +6011,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0CN8ZXPJW/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudsurfer-trail-2",
@@ -5984,7 +6047,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DM2LQ2PD/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudswift-4",
@@ -6021,7 +6084,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D31SBR63/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudultra-3",
@@ -6057,7 +6120,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FKB9CQGZ/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "on-cloudvista-2",
@@ -6077,6 +6140,7 @@
   "weight_g": 309,
   "wide_available": true,
   "terrain": [
+   "road",
    "trail"
   ],
   "price": 150,
@@ -6113,7 +6177,8 @@
   "weight_g": 177,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 250,
   "price_type": "list_price_at_last_check",
@@ -6129,7 +6194,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0GPWZTHCW/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/puma-deviate-elite-4/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "puma-deviate-nitro-4",
@@ -6146,10 +6211,11 @@
   "stack_heel_mm": 38,
   "stack_forefoot_mm": 30,
   "drop_mm": 8,
-  "weight_g": 245,
+  "weight_g": 250,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 170,
   "price_type": "list_price_at_last_check",
@@ -6166,7 +6232,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0GD2VV11K/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "puma-deviate-nitro-elite-2",
@@ -6277,7 +6343,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0H1WPZ1N4/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "puma-foreverrun-nitro-2",
@@ -6297,7 +6363,8 @@
   "weight_g": 283,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 150,
   "price_type": "list_price_at_last_check",
@@ -6314,7 +6381,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FT4455QN/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "puma-magmax-2",
@@ -6351,7 +6418,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0GD2LHJ1K/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/puma-magmax-2/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "puma-magnify-nitro-3",
@@ -6389,7 +6456,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FT4T4VGG/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "puma-velocity-nitro-3",
@@ -6405,7 +6472,7 @@
   "cushioning_1_10": 7,
   "stack_heel_mm": null,
   "stack_forefoot_mm": null,
-  "drop_mm": 10,
+  "drop_mm": 8,
   "weight_g": 270,
   "wide_available": false,
   "terrain": [
@@ -6426,7 +6493,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0CV9RWGWT/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "puma-velocity-nitro-5",
@@ -6446,7 +6513,8 @@
   "weight_g": 244,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 140,
   "price_type": "list_price_at_last_check",
@@ -6464,7 +6532,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0GP2CFMSC/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "salomon-speedcross-6",
@@ -6501,7 +6569,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0CQMYZXFG/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "salomon-thundercross",
@@ -6544,8 +6612,8 @@
   "brand": "Saucony",
   "model": "Endorphin Azura",
   "version": "2025",
-  "category": "race",
-  "source_category": "race",
+  "category": "tempo",
+  "source_category": "speed",
   "stability": "neutral",
   "midsole_foam": "PWRRUN HG",
   "foam_class": "peba",
@@ -6557,9 +6625,10 @@
   "weight_g": 240,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
-  "price": 230,
+  "price": 150,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -6574,7 +6643,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F9LJB74R/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/saucony-endorphin-azura/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "saucony-endorphin-pro-4",
@@ -6611,7 +6680,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DJWP1CX7/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "saucony-endorphin-pro-5",
@@ -6631,9 +6700,10 @@
   "weight_g": 212,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
-  "price": 230,
+  "price": 240,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -6648,7 +6718,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F9LGW7L4/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "saucony-endorphin-speed-5",
@@ -6668,7 +6738,8 @@
   "weight_g": 232,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 180,
   "price_type": "list_price_at_last_check",
@@ -6686,7 +6757,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DJWNZG91/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "saucony-endorphin-trainer",
@@ -6744,7 +6815,8 @@
   "weight_g": 278,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 150,
   "price_type": "list_price_at_last_check",
@@ -6762,7 +6834,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F9LJFCT9/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "saucony-hurricane-26",
@@ -6782,7 +6854,8 @@
   "weight_g": 262,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 170,
   "price_type": "list_price_at_last_check",
@@ -6799,7 +6872,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FYT2VFJ4/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "saucony-kinvara-15",
@@ -6819,7 +6892,8 @@
   "weight_g": 200,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 120,
   "price_type": "list_price_at_last_check",
@@ -6857,7 +6931,8 @@
   "weight_g": 206,
   "wide_available": false,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 130,
   "price_type": "list_price_at_last_check",
@@ -6874,7 +6949,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DJWPHF9D/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "saucony-omni-22",
@@ -6984,7 +7059,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FY7SXH6C/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "saucony-ride-19",
@@ -7004,7 +7079,8 @@
   "weight_g": 255,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 145,
   "price_type": "list_price_at_last_check",
@@ -7021,7 +7097,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F9LKXQC5/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/saucony-ride-19/",
-  "last_verified_date": "2026-12-25"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "saucony-tempus-2",
@@ -7134,7 +7210,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FYTGCXSB/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "topo-atmos-2",
@@ -7151,7 +7227,7 @@
   "stack_heel_mm": 40,
   "stack_forefoot_mm": 35,
   "drop_mm": 5,
-  "weight_g": 276,
+  "weight_g": 281,
   "wide_available": true,
   "terrain": [
    "road"
@@ -7171,7 +7247,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FGRRVTJD/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "topo-cyclone-2",
@@ -7191,7 +7267,8 @@
   "weight_g": 196,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 150,
   "price_type": "list_price_at_last_check",
@@ -7230,7 +7307,8 @@
   "weight_g": 196,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 155,
   "price_type": "list_price_at_last_check",
@@ -7247,7 +7325,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FGRHWNY8/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "topo-mtn-racer-3",
@@ -7305,7 +7383,8 @@
   "weight_g": 264,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 150,
   "price_type": "list_price_at_last_check",
@@ -7322,7 +7401,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DTF699QG/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "topo-specter-2",
@@ -7342,7 +7421,8 @@
   "weight_g": 232,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 165,
   "price_type": "list_price_at_last_check",
@@ -7359,7 +7439,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FGRX7V68/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "topo-terraventure-5",
@@ -7395,7 +7475,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FGRHZ2HW/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "topo-ultrafly-6",
@@ -7415,7 +7495,8 @@
   "weight_g": 272,
   "wide_available": true,
   "terrain": [
-   "road"
+   "road",
+   "track"
   ],
   "price": 150,
   "price_type": "list_price_at_last_check",
@@ -7432,7 +7513,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FGRVJMMN/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "topo-ultraventure-4",
@@ -7449,9 +7530,10 @@
   "stack_heel_mm": 35,
   "stack_forefoot_mm": 30,
   "drop_mm": 5,
-  "weight_g": 285,
+  "weight_g": 295,
   "wide_available": true,
   "terrain": [
+   "road",
    "trail"
   ],
   "price": 150,
@@ -7468,7 +7550,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D7NSK6W2/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-29"
  },
  {
   "sku": "ua-charged-assert-10",
