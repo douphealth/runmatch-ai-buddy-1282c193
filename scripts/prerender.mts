@@ -1,6 +1,9 @@
 /**
  * Build-time pre-renderer.
  *
+ * Every page is React's own output, so the first thing a visitor sees is the finished page and the browser only
+ * attaches to it (src/main.tsx). prerender-seo.ts supplies the head tags and the words each page must contain.
+ *
  * Writes real, unique, crawlable HTML for:
  *   - the landing page              dist/index.html
  *   - ~45 canonical result pages    dist/results/{slug}/index.html
@@ -35,8 +38,8 @@ const __dirname = dirname(__filename);
 const ROOT = resolve(__dirname, '..');
 const DIST = resolve(ROOT, 'dist');
 
-/** Marks a page whose #root holds React's own HTML, so src/main.tsx hydrates it instead of re-rendering. */
-const HYDRATE_ATTR = 'data-hydrate="app"';
+/** Marks a page whose #root holds React's own HTML and for which address, so src/main.tsx hydrates it instead of re-rendering. */
+const hydrateAttr = (path: string) => `data-hydrate="/${path}"`;
 
 /** Strip everything page-specific from the Vite-built template; per-page values are injected instead. */
 function injectIntoTemplate(template: string, page: PrerenderedPage, hydrate = false): string {
@@ -65,10 +68,14 @@ function injectIntoTemplate(template: string, page: PrerenderedPage, hydrate = f
   if (hydrate) {
     const rootTag = '<div id="root"><!--PRERENDER_ROOT-->';
     if (!html.includes(rootTag)) throw new Error('index.html: expected <div id="root"><!--PRERENDER_ROOT--> to hydrate');
-    html = html.replace(rootTag, () => `<div id="root" ${HYDRATE_ATTR}>${page.bodyHtml}`);
+    html = html.replace(rootTag, () => `<div id="root" ${hydrateAttr(page.path)}>${page.bodyHtml}`);
   } else {
     html = html.replace('<!--PRERENDER_ROOT-->', () => page.bodyHtml);
   }
+  // The Worker adds <base href="/shoe-finder/">, so a bare "#part" would lead to the start page: name the page in full.
+  html = html.replace('href="#main-content"', () => `href="/${page.path && page.path + '/'}#main-content"`);
+  const bare = html.match(/<a\b[^>]*\shref="#[^"]*"/);
+  if (bare) throw new Error(`/${page.path}: ${bare[0]} would lead to the start page; use JumpLink`);
   return html;
 }
 
@@ -83,6 +90,10 @@ async function writePage(template: string, page: PrerenderedPage, hydrate = fals
   await writeFile(resolve(outDir, 'index.html'), html, 'utf-8');
 }
 
+/** Text of a piece of HTML, for comparing two versions of the same heading. */
+const plain = (html: string) =>
+  html.replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, '').replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+
 const escapeXml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 
@@ -92,6 +103,9 @@ function buildSitemap(urls: string[]): string {
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</urlset>\n`;
 }
+
+/** Stand-alone articles: public/stories/<slug>/index.html */
+const STORY_SLUGS = ['59-running-shoes'];
 
 async function main() {
   if (!existsSync(DIST)) {
@@ -147,13 +161,24 @@ async function main() {
     if (!landing.bodyHtml.includes(needle)) throw new Error(`[prerender] landing render is missing "${needle}"`);
   }
 
-  for (const page of pages) await writePage(template, page);
+  // The same for every other page. The summary from prerender-seo.ts is the list of words that must survive: a page
+  // whose h1 is missing, or that shows a loading or "not found" screen, stops the build.
+  for (const page of pages) {
+    const html = await renderAppHtml(`/${page.path}/`);
+    const h1 = plain((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) ?? [])[1] ?? '');
+    const want = plain((page.bodyHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) ?? [])[1] ?? '').replace(/ \(\d{4}\)$/, '');
+    if (!h1 || h1.replace(/ \(\d{4}\)$/, '') !== want) throw new Error(`[prerender] ${page.path}: h1 is "${h1}", expected "${want}"`);
+    if (/Loading page|\$RC\(/.test(html)) throw new Error(`[prerender] ${page.path}: rendered as a loading screen`);
+    page.bodyHtml = html;
+  }
+
+  for (const page of pages) await writePage(template, page, true);
   await writePage(template, landing, true);
 
   const indexable = [landing, ...pages].filter((p) => p.indexable);
   const noindexed = pages.filter((p) => !p.indexable);
 
-  await writeFile(resolve(DIST, 'sitemap.xml'), buildSitemap(indexable.map((p) => p.url)), 'utf-8');
+  await writeFile(resolve(DIST, 'sitemap.xml'), buildSitemap([...indexable.map((p) => p.url), ...STORY_SLUGS.map((s) => `${appUrl()}stories/${s}/`)]), 'utf-8');
   await writeFile(
     resolve(DIST, 'robots.txt'),
     `User-agent: *\nAllow: /\nSitemap: ${appUrl()}sitemap.xml\n`,
@@ -169,6 +194,7 @@ async function main() {
     categorySlugs: allCategorySlugs(),
     comparisonSlugs: allComparisonSlugs(),
     canonicalResultSlugs: [...CANONICAL_SLUGS],
+    storySlugs: STORY_SLUGS,
   };
   await writeFile(resolve(DIST, 'route-manifest.json'), JSON.stringify(manifest), 'utf-8');
 

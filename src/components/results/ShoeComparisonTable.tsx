@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import Shop from './Shop';
 import { fitWord, type ScoredShoe } from '@/lib/scoring-engine';
 import ShoeImage from './ShoeImage';
@@ -34,10 +35,10 @@ const ShoeComparisonTable = ({ shoes, labels }: ShoeComparisonTableProps) => {
             <th className="text-left py-3 px-2 text-muted-foreground font-medium uppercase tracking-wider text-[10px]">Spec</th>
             {shoes.slice(0, 5).map((s) => (
               <th scope="col" key={s.shoe.id} className="text-center py-3 px-2">
-                <div className="flex flex-col items-center gap-1">
+                <Link to={`/shoes/${s.shoe.id}/`} className="flex min-h-11 flex-col items-center justify-center gap-1 underline-offset-4 hover:text-primary hover:underline">
                   <span className="font-bold text-[11px] leading-tight">{s.shoe.brand}</span>
-                  <span className="text-muted-foreground text-[10px]">{s.shoe.model}</span>
-                </div>
+                  <span className="text-muted-foreground text-[10px] underline underline-offset-4">{s.shoe.model}</span>
+                </Link>
               </th>
             ))}
           </tr>

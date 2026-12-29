@@ -1,13 +1,15 @@
 import { lazy, Suspense, useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getQuizSteps, QuizAnswers, defaultAnswers, generateSlug, encodeAnswers } from '@/lib/quiz-data';
+import { getQuizSteps, quizSteps, QuizAnswers, defaultAnswers, generateSlug, encodeAnswers } from '@/lib/quiz-data';
 import SeoHead from '@/components/SeoHead';
 import { landingSeo } from '@/lib/landing-seo';
 import QuizHero from '@/components/quiz/QuizHero';
 import { track } from '@/lib/analytics';
 import { setHealthAnswers, clearHealthAnswers } from '@/lib/private-answers';
 import { saveProgress, loadProgress, clearProgress } from '@/lib/quiz-progress';
+import { takeArticleStart } from '@/lib/article-start';
 import { whenPageSettles } from '@/lib/page-timing';
+import { useQuizHistory } from '@/lib/quiz-history';
 
 // The quiz screens are their own chunk (animation library, shoe picker); see QuizFlow.tsx.
 const loadQuizFlow = () => import('@/components/quiz/QuizFlow');
@@ -27,6 +29,10 @@ const Index = () => {
   // The newest answers, for the auto-advance timer that fires shortly after a tap.
   const latest = useRef(answers);
   latest.current = answers;
+  // The question that a link from an article has already answered. It is passed over once; Back still shows it.
+  const answered = useRef<string | null>(null);
+  const show = useCallback((step: number) => setCurrentStep(Math.min(step, getQuizSteps(latest.current).length - 1)), []);
+  const { begin, forward, back, leaveOld } = useQuizHistory(show);
 
   useEffect(() => { track.quizView(); }, []);
 
@@ -66,8 +72,15 @@ const Index = () => {
     // Choices are counted, not reported. Only the slider and the optional lists send their value, as before.
     const reportsValue = step.type !== 'single' && step.id !== 'injuries';
     track.quizStep(step.trackIndex, step.id, reportsValue ? now[step.id as keyof QuizAnswers] as string | number | string[] : undefined);
-    if (currentStep < list.length - 1) {
-      setCurrentStep(currentStep + 1);
+    let next = currentStep + 1;
+    if (list[next]?.id === answered.current) {
+      const given = list[next];
+      track.quizStep(given.trackIndex, given.id, given.type === 'single' ? undefined : now[given.id as keyof QuizAnswers] as number);
+      answered.current = null;
+      next += 1;
+    }
+    if (next < list.length) {
+      forward(next);
       return;
     }
     // People who only walk are not asked for a race distance; the address and the engine use "mixed".
@@ -81,10 +94,10 @@ const Index = () => {
     });
     clearProgress();
     navigate(`/results/${slug}?d=${encodeURIComponent(encodeAnswers(final))}`);
-  }, [currentStep, navigate]);
+  }, [currentStep, navigate, forward]);
 
   const handleBack = () => {
-    setCurrentStep(prev => Math.max(-1, prev - 1));
+    back(Math.max(-1, currentStep - 1));
   };
 
   const handleMultiSelect = useCallback((stepId: string, value: string) => {
@@ -112,10 +125,29 @@ const Index = () => {
   const handleStart = useCallback(() => {
     quizStartedAt.current = Date.now();
     clearHealthAnswers();
+    answered.current = null;
     setAnswers(defaultAnswers);
     track.quizStart();
-    setCurrentStep(0);
-  }, []);
+    begin();
+    forward(0);
+  }, [begin, forward]);
+
+  // Someone who tapped an answer in an article goes straight to the next open question. An effect, not the first
+  // render, because the landing page is pre-rendered and React must attach to the same HTML.
+  useEffect(() => {
+    const start = takeArticleStart();
+    if (!start) { leaveOld(); return; }
+    handleStart();
+    setAnswers({ ...defaultAnswers, ...start.answers });
+    if (!start.id) return;
+    const first = quizSteps[0];
+    if (start.id === first.id) {
+      track.quizStep(first.trackIndex, first.id);
+      forward(1);
+    } else {
+      answered.current = start.id;
+    }
+  }, [handleStart, forward, leaveOld]);
 
   const handleResume = useCallback(() => {
     const p = loadProgress();
@@ -128,8 +160,10 @@ const Index = () => {
     // Health answers are never saved, so someone who had passed that question answers it again.
     const list = getQuizSteps(restored);
     const saved = Math.max(0, list.findIndex((s) => s.id === p.step));
-    setCurrentStep(Math.min(saved, list.findIndex((s) => s.id === 'injuries')));
-  }, [handleStart]);
+    latest.current = restored;
+    begin();
+    forward(Math.min(saved, list.findIndex((s) => s.id === 'injuries')));
+  }, [handleStart, begin, forward]);
 
   const handleRestart = useCallback(() => {
     clearProgress();

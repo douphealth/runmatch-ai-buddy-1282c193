@@ -41,7 +41,7 @@ const ResearchSources = () => {
                   href={s.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1.5 font-medium"
+                  className="inline-flex min-h-11 items-center gap-1 text-xs text-primary hover:underline font-medium"
                 >
                   {s.type === 'study' ? 'View on PubMed' : 'View source'} <ExternalLink className="w-3 h-3" />
                 </a>

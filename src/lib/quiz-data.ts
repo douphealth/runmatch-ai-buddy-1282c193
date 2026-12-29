@@ -28,7 +28,7 @@ export const quizSteps: QuizStep[] = [
     id: 'terrain',
     trackIndex: 4,
     title: 'Where will you use them?',
-    subtitle: 'Pick the surface you are on most often. This counts more than any other answer.',
+    subtitle: 'Pick the surface you are on most often.',
     type: 'single',
     image: '/images/step-terrain.webp',
     options: [

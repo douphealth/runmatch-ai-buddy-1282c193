@@ -32,7 +32,7 @@ export const ANALYTICS_HOSTS = ['gearuptofit.com', 'www.gearuptofit.com'];
  * way a crawler should re-fetch; do NOT make it "today" on every build, because
  * search engines learn to ignore lastmod values that change without the content.
  */
-export const CONTENT_REVISION_DATE = '2026-12-23';
+export const CONTENT_REVISION_DATE = '2026-12-25';
 
 /** Build the absolute public URL for an app path, always with a trailing slash. */
 export function appUrl(path = ''): string {

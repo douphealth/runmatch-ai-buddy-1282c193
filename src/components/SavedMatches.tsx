@@ -49,14 +49,14 @@ const SavedMatches = () => {
                   removeMatch(m.slug);
                 }}
                 aria-label={`Remove ${m.label}`}
-                className="absolute top-1.5 right-1.5 w-9 h-9 rounded-full bg-background/60 border border-border/60 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-primary/40 transition"
+                className="absolute top-1.5 right-1.5 w-11 h-11 rounded-full bg-background/60 border border-border/60 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-primary/40 transition"
               >
                 <X className="w-3 h-3" />
               </button>
               <Link
                 to={m.url}
                 onClick={() => track.ctaClick('saved_match_open', 'home_saved_matches')}
-                className="block pr-6"
+                className="block pr-9"
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs uppercase tracking-wider text-muted-foreground">

@@ -2,13 +2,14 @@ import Shop from '@/components/results/Shop';
 import { getPriceTier } from '@/lib/price-tier';
 import { useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowRight, ExternalLink, CheckCircle, Star, ChevronRight, Sparkles, Tag } from 'lucide-react';
 import { getBrand, getBrandShoes, BRANDS } from '@/lib/brands';
 import { getAmazonLinkForShoe, getAmazonListingNote } from '@/lib/amazon-link';
 import BrandBuyButton from '@/components/results/BrandBuyButton';
 import { brandSeo } from '@/lib/entity-seo';
 import SeoHead from '@/components/SeoHead';
+import PageFooter from '@/components/PageFooter';
+import JumpLink from '@/components/JumpLink';
 import NotFound from '@/pages/NotFound';
 import ShoeImage from '@/components/results/ShoeImage';
 import AffiliateDisclosure from '@/components/results/AffiliateDisclosure';
@@ -18,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { track } from '@/lib/analytics';
+import { useTopOnArrival } from '@/lib/use-top-on-arrival';
 
 const BrandLanding = () => {
   const { brand: brandSlug } = useParams<{ brand: string }>();
@@ -25,31 +27,31 @@ const BrandLanding = () => {
 
   useEffect(() => {
     if (brand) track.ctaClick('brand_view', brand.slug);
-    window.scrollTo(0, 0);
   }, [brand]);
+  useTopOnArrival(brand);
 
   const shoes = useMemo(() => (brand ? getBrandShoes(brand, 8) : []), [brand]);
 
   if (!brand) return <NotFound />;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <main id="main-content" className="min-h-screen bg-background text-foreground">
       <SeoHead seo={brandSeo(brand)} />
 
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="container mx-auto px-4 pt-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
-          <li><Link to="/" className="hover:text-foreground transition">Shoe Finder</Link></li>
-          <ChevronRight className="w-3.5 h-3.5" />
+          <li><Link to="/" className="-my-3.5 inline-block py-3.5 hover:text-foreground transition">Shoe Finder</Link></li>
+          <li aria-hidden="true"><ChevronRight className="w-3.5 h-3.5" /></li>
           <li><span className="text-muted-foreground/70">Brands</span></li>
-          <ChevronRight className="w-3.5 h-3.5" />
+          <li aria-hidden="true"><ChevronRight className="w-3.5 h-3.5" /></li>
           <li className="text-foreground font-medium" aria-current="page">{brand.name}</li>
         </ol>
       </nav>
 
       {/* Hero */}
       <section className="container mx-auto px-4 pt-8 pb-12">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl">
+        <div className="max-w-3xl">
           <Badge className="mb-4 bg-primary/10 text-primary border-primary/20">
             <Sparkles className="w-3.5 h-3.5 mr-1.5" />
             {shoes.length} {brand.name} shoes · data reviewed 2026
@@ -69,11 +71,11 @@ const BrandLanding = () => {
                 Take the free AI quiz <ArrowRight className="ml-2 w-4 h-4" />
               </Button>
             </Link>
-            <a href="#picks">
+            <JumpLink to="picks">
               <Button size="lg" variant="outline">See top picks ↓</Button>
-            </a>
+            </JumpLink>
           </div>
-        </motion.div>
+        </div>
         <div className="mt-8"><TrustBar variant="compact" /></div>
         <div className="mt-4"><AffiliateDisclosure /></div>
       </section>
@@ -90,12 +92,8 @@ const BrandLanding = () => {
             {shoes.map((s, i) => {
               const url = getAmazonLinkForShoe(s.id, s.brand, s.model, s.amazonASIN);
               return (
-                <motion.article
+                <article
                   key={s.id}
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-40px' }}
-                  transition={{ delay: i * 0.04 }}
                   className="group rounded-2xl border border-border/60 bg-card/40 backdrop-blur p-5 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 transition-all"
                 >
                   <div className="flex items-start justify-between mb-3">
@@ -103,7 +101,7 @@ const BrandLanding = () => {
                     <span className="text-sm font-semibold text-primary" title="Launch MSRP, not a live price">{getPriceTier(s.priceUSD).range}</span>
                   </div>
                   <ShoeImage brand={s.brand} model={s.model} imageURL={s.imageURL} amazonASIN={s.amazonASIN} size="md" interactive={false} />
-                  <Link to={`/shoes/${s.id}`} className="block mt-4 hover:text-primary transition">
+                  <Link to={`/shoes/${s.id}/`} className="block mt-1 -mb-3 py-3 hover:text-primary transition">
                     <h3 className="text-lg font-bold leading-tight">{s.brand} {s.model}</h3>
                   </Link>
                   <p className="text-xs text-muted-foreground mt-1 uppercase tracking-wide">{s.category} · {s.weightGrams}g · {s.dropMM}mm drop</p>
@@ -116,7 +114,7 @@ const BrandLanding = () => {
                     ))}
                   </ul>
                   <Shop shoe={s} placement="brand"/>
-                </motion.article>
+                </article>
               );
             })}
           </div>
@@ -164,15 +162,17 @@ const BrandLanding = () => {
           {BRANDS.filter(b => b.slug !== brand.slug).map(b => (
             <Link
               key={b.slug}
-              to={`/best-running-shoes/brand/${b.slug}`}
-              className="px-4 py-2 rounded-full bg-card/40 border border-border/60 hover:border-primary/40 text-sm transition"
+              to={`/best-running-shoes/brand/${b.slug}/`}
+              className="inline-flex min-h-11 items-center px-4 rounded-full bg-card/40 border border-border/60 hover:border-primary/40 text-sm transition"
             >
               {b.name}
             </Link>
           ))}
         </div>
       </section>
-    </div>
+
+      <PageFooter />
+    </main>
   );
 };
 

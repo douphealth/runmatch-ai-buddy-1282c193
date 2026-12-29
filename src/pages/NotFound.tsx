@@ -25,9 +25,9 @@ const NotFound = () => {
         <p className="mb-6 text-xl text-muted-foreground">This shoe-finder page was not found.</p>
         <div className="grid gap-3 text-primary underline">
           <Link to="/">Take the running shoe finder quiz</Link>
-          <Link to="/methodology">How we score shoes</Link>
+          <Link to="/methodology/">How we score shoes</Link>
           {CATEGORIES.slice(0, 3).map((c) => (
-            <Link key={c.slug} to={`/best-running-shoes/${c.slug}`}>{c.h1}</Link>
+            <Link key={c.slug} to={`/best-running-shoes/${c.slug}/`}>{c.h1}</Link>
           ))}
           <a href="https://gearuptofit.com/">Visit GearUpToFit home</a>
           <a href="https://gearuptofit.com/review/best-running-shoes/">Read the best running shoes guide</a>

@@ -1,3 +1,4 @@
+import JumpLink from '@/components/JumpLink';
 import { Gauge } from 'lucide-react';
 import type { QuizAnswers } from '@/lib/quiz-data';
 import { resolveShoeId, shoeDatabase, type Shoe } from '@/lib/shoe-database';
@@ -75,11 +76,11 @@ const WearCheckCard = ({ answers, topMatch }: WearCheckCardProps) => {
 
       {wear.tier !== 'green' && topMatch && (
         <p className="text-sm mt-2">
-          <a href="#top-match" className="text-primary font-semibold hover:underline">
+          <JumpLink to="top-match" className="text-primary font-semibold hover:underline">
             {sameShoe
               ? `Your first pick is the same shoe: a fresh pair keeps the ride you know.`
               : `See your first pick, the ${topMatch.brand} ${topMatch.model}.`}
-          </a>
+          </JumpLink>
         </p>
       )}
 

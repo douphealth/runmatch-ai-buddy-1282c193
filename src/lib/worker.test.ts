@@ -78,3 +78,13 @@ describe('cachePolicy', () => {
     expect(cachePolicy('/route-manifest.json', 'application/json')).toBeNull();
   });
 });
+
+describe('stories', () => {
+  const m = { shoeIds: ['x'], shoeAliases: {}, brandSlugs: [], categorySlugs: [], comparisonSlugs: [], storySlugs: ['59-running-shoes'] };
+  it('serves published stories and refuses unknown ones', () => {
+    expect(classifyPath('/stories/59-running-shoes/', m)).toBe('page');
+    expect(classifyPath('/stories/59-running-shoes/share.png', m)).toBe('asset');
+    expect(classifyPath('/stories/nope/', m)).toBe('not-found');
+    expect(classifyPath('/stories/59-running-shoes/', { ...m, storySlugs: undefined })).toBe('not-found');
+  });
+});

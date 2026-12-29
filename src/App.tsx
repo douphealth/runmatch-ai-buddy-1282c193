@@ -8,13 +8,34 @@ import { track } from "@/lib/analytics";
 
 // Lazy-loaded secondary routes — keep the initial bundle lean.
 // The landing Index page stays eager since it's the primary entry.
-const RunMatchResult = lazy(() => import("./pages/RunMatchResult.tsx"));
-const CategoryLanding = lazy(() => import("./pages/CategoryLanding.tsx"));
-const BrandLanding = lazy(() => import("./pages/BrandLanding.tsx"));
-const ShoeComparison = lazy(() => import("./pages/ShoeComparison.tsx"));
-const ShoeDetail = lazy(() => import("./pages/ShoeDetail.tsx"));
-const Methodology = lazy(() => import("./pages/Methodology.tsx"));
-const NotFound = lazy(() => import("./pages/NotFound.tsx"));
+const load = {
+  result: () => import("./pages/RunMatchResult.tsx"),
+  category: () => import("./pages/CategoryLanding.tsx"),
+  brand: () => import("./pages/BrandLanding.tsx"),
+  compare: () => import("./pages/ShoeComparison.tsx"),
+  shoe: () => import("./pages/ShoeDetail.tsx"),
+  methodology: () => import("./pages/Methodology.tsx"),
+  notFound: () => import("./pages/NotFound.tsx"),
+};
+const RunMatchResult = lazy(load.result);
+const CategoryLanding = lazy(load.category);
+const BrandLanding = lazy(load.brand);
+const ShoeComparison = lazy(load.compare);
+const ShoeDetail = lazy(load.shoe);
+const Methodology = lazy(load.methodology);
+const NotFound = lazy(load.notFound);
+
+/** Downloads the code of the page at this path (without the /shoe-finder prefix), so it can be drawn at once. */
+export const loadRoute = (path: string): Promise<unknown> => {
+  if (path === "/") return Promise.resolve();
+  if (/^\/(results|app\/runmatch)\//.test(path)) return load.result();
+  if (path.startsWith("/best-running-shoes/brand/")) return load.brand();
+  if (path.startsWith("/best-running-shoes/")) return load.category();
+  if (path.startsWith("/compare/")) return load.compare();
+  if (path.startsWith("/shoes/")) return load.shoe();
+  if (path === "/methodology") return load.methodology();
+  return load.notFound();
+};
 
 // Toasts are only raised after a click (copy link, email sign-up), so the toast
 // library loads after the first paint instead of in the entry bundle.

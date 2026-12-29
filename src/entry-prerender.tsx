@@ -3,7 +3,8 @@
  * to the browser). It renders the real app for a URL, waiting for every lazy
  * chunk, so the HTML the visitor first sees is the finished page rather than a
  * plain-text stand-in that React then swaps out. src/main.tsx hydrates this
- * HTML instead of re-rendering it.
+ * HTML instead of re-rendering it. The landing page, the comparisons, shoes, brands,
+ * categories, results and the methodology page all go through here.
  *
  * Paths are rendered root-relative ("/images/...", "/results/..."): that is
  * right on the app's own host, and the gearuptofit.com Worker rewrites them to
@@ -35,6 +36,8 @@ export function renderAppHtml(url: string): Promise<string> {
         </StaticRouter>
       </HelmetProvider>,
       {
+        // Large lazy pages would otherwise be sent as a "Loading" screen plus a hidden copy that a script swaps in.
+        progressiveChunkSize: Number.MAX_SAFE_INTEGER,
         // Wait for every Suspense boundary (lazy sections) so the HTML is complete.
         onAllReady() {
           stream.pipe(sink);

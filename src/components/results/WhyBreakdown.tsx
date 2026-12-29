@@ -49,7 +49,7 @@ const WhyBreakdown = ({ scored, defaultOpen = false }: WhyBreakdownProps) => {
             })}
           </ul>
           <p className="mt-2 text-[11px] text-muted-foreground">
-            We add these up to rank the shoes. Close results are a tie. <Link to="/methodology" className="underline hover:text-primary">See the methodology</Link>.
+            We add these up to rank the shoes. Close results are a tie, and that <a href="/shoe-finder/stories/59-running-shoes/" className="underline hover:text-primary">happens often</a>. <Link to="/methodology/" className="underline hover:text-primary">See the methodology</Link>.
           </p>
         </div>
 
@@ -69,7 +69,7 @@ const WhyBreakdown = ({ scored, defaultOpen = false }: WhyBreakdownProps) => {
           )}
           {newerVersion && (
             <p className="mt-2 text-xs text-muted-foreground">
-              Newer version: <Link className="underline hover:text-primary" to={`/shoes/${newerVersion.id}`}>{newerVersion.brand} {newerVersion.model}</Link>.
+              Newer version: <Link className="underline hover:text-primary" to={`/shoes/${newerVersion.id}/`}>{newerVersion.brand} {newerVersion.model}</Link>.
             </p>
           )}
         </div>

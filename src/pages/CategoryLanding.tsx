@@ -2,13 +2,14 @@ import Shop from '@/components/results/Shop';
 import { getPriceTier } from '@/lib/price-tier';
 import { useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowRight, ExternalLink, CheckCircle, Star, ChevronRight, Sparkles, Award } from 'lucide-react';
 import { getCategory, getCategoryShoes, CATEGORIES } from '@/lib/categories';
 import { getAmazonLinkForShoe, getAmazonListingNote } from '@/lib/amazon-link';
 import BrandBuyButton from '@/components/results/BrandBuyButton';
 import { categorySeo } from '@/lib/entity-seo';
 import SeoHead from '@/components/SeoHead';
+import PageFooter from '@/components/PageFooter';
+import JumpLink from '@/components/JumpLink';
 import NotFound from '@/pages/NotFound';
 import ShoeImage from '@/components/results/ShoeImage';
 import AffiliateDisclosure from '@/components/results/AffiliateDisclosure';
@@ -18,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { track } from '@/lib/analytics';
+import { useTopOnArrival } from '@/lib/use-top-on-arrival';
 
 const CategoryLanding = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -25,31 +27,31 @@ const CategoryLanding = () => {
 
   useEffect(() => {
     if (cat) track.ctaClick('category_view', cat.slug);
-    window.scrollTo(0, 0);
   }, [cat]);
+  useTopOnArrival(cat);
 
   const shoes = useMemo(() => (cat ? getCategoryShoes(cat, 8) : []), [cat]);
 
   if (!cat) return <NotFound />;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <main id="main-content" className="min-h-screen bg-background text-foreground">
       <SeoHead seo={categorySeo(cat)} />
 
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="container mx-auto px-4 pt-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
-          <li><Link to="/" className="hover:text-foreground transition">Shoe Finder</Link></li>
-          <ChevronRight className="w-3.5 h-3.5" />
+          <li><Link to="/" className="-my-3.5 inline-block py-3.5 hover:text-foreground transition">Shoe Finder</Link></li>
+          <li aria-hidden="true"><ChevronRight className="w-3.5 h-3.5" /></li>
           <li><span className="text-muted-foreground/70">Best Running Shoes</span></li>
-          <ChevronRight className="w-3.5 h-3.5" />
+          <li aria-hidden="true"><ChevronRight className="w-3.5 h-3.5" /></li>
           <li className="text-foreground font-medium" aria-current="page">{cat.h1}</li>
         </ol>
       </nav>
 
       {/* Hero */}
       <section className="container mx-auto px-4 pt-8 pb-12">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl">
+        <div className="max-w-3xl">
           <Badge className="mb-4 bg-primary/10 text-primary border-primary/20">
             <Sparkles className="w-3.5 h-3.5 mr-1.5" />
             Data reviewed 2026 · Specs explained
@@ -64,11 +66,11 @@ const CategoryLanding = () => {
                 Take the free AI quiz <ArrowRight className="ml-2 w-4 h-4" />
               </Button>
             </Link>
-            <a href="#picks">
+            <JumpLink to="picks">
               <Button size="lg" variant="outline">See top picks ↓</Button>
-            </a>
+            </JumpLink>
           </div>
-        </motion.div>
+        </div>
         <div className="mt-8"><TrustBar variant="compact" /></div>
         <div className="mt-4"><AffiliateDisclosure /></div>
       </section>
@@ -82,12 +84,8 @@ const CategoryLanding = () => {
           {shoes.map((s, i) => {
             const url = getAmazonLinkForShoe(s.id, s.brand, s.model, s.amazonASIN);
             return (
-              <motion.article
+              <article
                 key={s.id}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-40px' }}
-                transition={{ delay: i * 0.04 }}
                 className="group rounded-2xl border border-border/60 bg-card/40 backdrop-blur p-5 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 transition-all"
               >
                 <div className="flex items-start justify-between mb-3">
@@ -95,7 +93,7 @@ const CategoryLanding = () => {
                   <span className="text-sm font-semibold text-primary" title="Launch MSRP, not a live price">{getPriceTier(s.priceUSD).range}</span>
                 </div>
                 <ShoeImage brand={s.brand} model={s.model} imageURL={s.imageURL} amazonASIN={s.amazonASIN} size="md" interactive={false} />
-                <Link to={`/shoes/${s.id}`} className="block mt-4 hover:text-primary transition">
+                <Link to={`/shoes/${s.id}/`} className="block mt-1 -mb-3 py-3 hover:text-primary transition">
                   <h3 className="text-lg font-bold leading-tight">{s.brand} {s.model}</h3>
                 </Link>
                 <p className="text-xs text-muted-foreground mt-1 uppercase tracking-wide">{s.category} · {s.weightGrams}g · {s.dropMM}mm drop</p>
@@ -108,7 +106,7 @@ const CategoryLanding = () => {
                   ))}
                 </ul>
                 <Shop shoe={s} placement="CategoryLanding"/>
-              </motion.article>
+              </article>
             );
           })}
         </div>
@@ -175,13 +173,15 @@ const CategoryLanding = () => {
         <h2 className="text-xl font-semibold mb-4">Explore more categories</h2>
         <div className="flex flex-wrap gap-2">
           {CATEGORIES.filter(c => c.slug !== cat.slug).map(c => (
-            <Link key={c.slug} to={`/best-running-shoes/${c.slug}`} className="px-4 py-2 rounded-full bg-card/40 border border-border/60 hover:border-primary/40 text-sm transition">
+            <Link key={c.slug} to={`/best-running-shoes/${c.slug}/`} className="inline-flex min-h-11 items-center px-4 rounded-full bg-card/40 border border-border/60 hover:border-primary/40 text-sm transition">
               {c.h1.replace(' (2026)', '').replace('Best ', '')}
             </Link>
           ))}
         </div>
       </section>
-    </div>
+
+      <PageFooter />
+    </main>
   );
 };
 

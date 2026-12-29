@@ -336,7 +336,7 @@ const RunMatchResult = () => {
     <div className="min-h-screen overflow-x-clip bg-gradient-dark pb-32">
       {seo && <SeoHead seo={seo} />}
 
-      <header className="sticky top-0 z-20 glass-strong px-3 py-2">
+      <header className="sticky top-0 z-20 glass-strong px-3 py-2 [@media(max-height:480px)]:static">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2">
           <Link to="/" className="flex min-h-11 items-center gap-2 pr-2 text-sm font-medium text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" aria-hidden />
@@ -572,7 +572,7 @@ const RunMatchResult = () => {
           <AffiliateDisclosure variant="footer" />
           <MedicalDisclaimer variant="compact" />
           <p className="text-xs text-muted-foreground">
-            Shoe data last reviewed {SHOE_DATABASE_LAST_UPDATED_LABEL} · <Link to="/methodology" className="underline underline-offset-4 hover:text-primary">How we score shoes</Link> · Built by{' '}
+            Shoe data last reviewed {SHOE_DATABASE_LAST_UPDATED_LABEL} · <Link to="/methodology/" className="underline underline-offset-4 hover:text-primary">How we score shoes</Link> · Built by{' '}
             <a href="https://gearuptofit.com/about-us/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-primary">GearUpToFit</a>
           </p>
         </footer>

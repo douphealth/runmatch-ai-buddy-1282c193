@@ -4,16 +4,32 @@
  * Each pair generates a dedicated SEO landing page at
  * /compare/:slug (slug format: "{shoe-a-id}-vs-{shoe-b-id}").
  *
- * These target high-intent commercial keywords ("nike pegasus vs brooks
- * ghost", etc.) and convert browsers via the Shoe Finder quiz CTA.
+ * A pair earns a page only when people search for it and both shoes are in our
+ * data. The words on the page come from comparison-answer.ts; the figures and
+ * their sources are in shoe-facts.ts and docs/CATALOG.md.
  */
 import { shoeDatabase, Shoe } from './shoe-database';
 
 export interface ComparisonPair {
   a: string; // shoe id
   b: string; // shoe id
-  /** Optional override headline. If omitted, generated from the two shoes. */
+  /** One short line for the hub cards and the shoe pages. */
   angle?: string;
+  /** For two different shoes: a reason the figures do not show, from the maker. Completes "Buy the … if you want …". */
+  wants?: { a?: string; b?: string };
+  /** For two versions of one shoe line: what the maker changed, in our words, from the maker's own page. */
+  update?: UpdateNote;
+}
+
+export interface UpdateNote {
+  /** Completes "What really changed is …". */
+  key: string;
+  /** Completes "… only if …": the reason to pay for the new one. */
+  newFor: string;
+  /** Lines for the "What changed" list that the figures alone do not show. */
+  changes: string[];
+  /** Set only where the figures cannot tell (a missing weight or foam). */
+  big?: boolean;
 }
 
 export const COMPARISONS: ComparisonPair[] = [
@@ -28,15 +44,107 @@ export const COMPARISONS: ComparisonPair[] = [
   { a: 'asics-superblast-3', b: 'hoka-mach-6', angle: 'Lightweight super trainers compared' },
   { a: 'asics-gel-kayano-32', b: 'brooks-adrenaline-gts-25', angle: 'Stability classics for overpronators' },
   { a: 'hoka-speedgoat-6', b: 'brooks-cascadia-20', angle: 'Trail kings: cushion vs grip' },
-  { a: 'salomon-speedcross-6', b: 'hoka-speedgoat-6', angle: 'Technical trail showdown' },
+  { a: 'salomon-speedcross-6', b: 'hoka-speedgoat-6', angle: 'Technical trail showdown', wants: { a: 'grip in mud and on soft ground' } },
   { a: 'nb-1080-v14', b: 'hoka-bondi-9', angle: 'Plush daily trainers' },
   { a: 'saucony-ride-19', b: 'brooks-ghost-17', angle: 'Smooth daily trainer head-to-head' },
-  { a: 'asics-novablast-5', b: 'asics-novablast-4', angle: 'Novablast 5 vs Novablast 4: should you upgrade?' },
-  { a: 'nike-pegasus-41', b: 'nike-pegasus-premium', angle: 'Pegasus 41 vs Pegasus Premium' },
+  {
+    a: 'asics-novablast-5',
+    b: 'asics-novablast-4',
+    angle: 'Novablast 5 vs Novablast 4: should you upgrade?',
+    update: {
+      key: 'the foam, now FF BLAST MAX, and the upper',
+      newFor: 'you want the newer foam, which ASICS made to feel bouncier',
+      changes: [
+        'Foam: ASICS moved the whole midsole to FF BLAST MAX and says it bounces back more than the foam before it.',
+        'Upper: a jacquard mesh replaces the woven upper of the 4, to let more air through.',
+      ],
+      big: true,
+    },
+  },
+  { a: 'nike-pegasus-41', b: 'nike-pegasus-premium', angle: 'Pegasus 41 vs Pegasus Premium', wants: { b: "ZoomX, the foam of Nike's race shoes, in an everyday shoe" } },
   { a: 'adidas-boston-13', b: 'adidas-adios-pro-4', angle: 'Boston vs Adios Pro: tempo vs race' },
   { a: 'on-cloudsurfer-2', b: 'nike-pegasus-41', angle: 'On Cloudsurfer 2 vs Nike Pegasus 41' },
   { a: 'saucony-endorphin-pro-4', b: 'nike-vaporfly-3', angle: 'Endorphin Pro 4 vs Vaporfly 3' },
   { a: 'hoka-mach-6', b: 'saucony-kinvara-15', angle: 'Lightweight uptempo daily trainers' },
+  // Added 25 Dec 2026: pairs people search for most (US searches a month are in docs/CATALOG.md).
+  { a: 'hoka-bondi-9', b: 'hoka-clifton-10', angle: 'Most cushion or the lighter everyday Hoka?' },
+  {
+    a: 'hoka-mach-6',
+    b: 'hoka-mach-7',
+    angle: 'Is the Mach 7 worth it over the Mach 6?',
+    update: {
+      key: 'the outsole, which now has more rubber, and the upper',
+      newFor: 'grip and a longer-lasting outsole matter to you',
+      changes: [
+        'Outsole: Hoka added rubber for better grip and longer wear. That is also why the 7 is slightly heavier.',
+        'Upper: a new, more refined knit-look mesh.',
+      ],
+    },
+  },
+  {
+    a: 'nike-pegasus-41',
+    b: 'nike-pegasus-42',
+    angle: 'Is the Pegasus 42 worth it over the 41?',
+    update: {
+      key: 'the Air Zoom cushioning, now one curved unit along the whole foot instead of two separate ones, and a roomier forefoot',
+      newFor: 'you want more room for your toes',
+      changes: [
+        'Cushioning unit: the 42 has one curved Air Zoom unit along the whole foot. The 41 has two separate ones, under the heel and under the forefoot.',
+        'Room: Nike gave the 42 more space in the forefoot and around the toes.',
+      ],
+    },
+  },
+  { a: 'brooks-ghost-18', b: 'brooks-glycerin-23', angle: 'Everyday Ghost or softer Glycerin?' },
+  {
+    a: 'nb-1080-v14',
+    b: 'nb-1080-v15',
+    angle: 'Is the 1080 v15 worth it over the v14?',
+    update: {
+      key: 'the foam, now Infinion instead of Fresh Foam X, and the weight, which drops by 37 g per shoe',
+      newFor: 'you want a clearly lighter shoe',
+      changes: ['Foam: New Balance moved the 1080 from Fresh Foam X to a new foam called Infinion.'],
+    },
+  },
+  {
+    a: 'brooks-ghost-17',
+    b: 'brooks-ghost-18',
+    angle: 'Is the Ghost 18 worth it over the 17?',
+    update: {
+      key: 'the upper: a new air mesh, a softer tongue and a lower heel collar',
+      newFor: 'you want the softer tongue and the lower heel collar',
+      changes: ['Upper: a new air mesh, a softer flat-knit tongue and a lower heel collar.', 'Sockliner: a different one, OrthoLite X-60.'],
+    },
+  },
+  { a: 'adidas-boston-13', b: 'adidas-evo-sl', angle: 'Rods for fast days or the lighter all-rounder?' },
+  {
+    a: 'asics-novablast-5',
+    b: 'asics-novablast-6',
+    angle: 'Is the Novablast 6 worth it over the 5?',
+    update: {
+      key: 'a second foam, FF TURBO SQUARED, under the forefoot and grippier rubber at the front',
+      newFor: 'you want more bounce at toe-off',
+      changes: [
+        'Forefoot: a pod of FF TURBO SQUARED foam sits under the forefoot. ASICS says it returns more energy.',
+        'Outsole: ASICSGRIP rubber at the front for better traction.',
+        'Upper: refined to let more air through and to adapt to the foot.',
+      ],
+    },
+  },
+  { a: 'nike-vaporfly-4', b: 'nike-alphafly-3', angle: 'The lighter racer or the more cushioned one?', wants: { b: 'more cushion, with two Air Zoom units under the forefoot' } },
+  {
+    a: 'asics-gel-kayano-32',
+    b: 'asics-gel-kayano-33',
+    angle: 'Is the Kayano 33 worth it over the 32?',
+    update: {
+      key: 'the support system, now FLUIDSUPPORT instead of the 4D Guidance System, and a softer top layer of foam',
+      newFor: 'you want a softer shoe that still supports you',
+      changes: [
+        'Support: FLUIDSUPPORT replaces the 4D Guidance System. ASICS says it guides the foot from heel to toe-off.',
+        'Foam: a soft top layer of FF BLAST MAX over a layer of FF BLAST PLUS. The 32 uses FF BLAST PLUS.',
+        'Upper: a redesigned mesh that lets more air through.',
+      ],
+    },
+  },
 ];
 
 export function buildComparisonSlug(aId: string, bId: string): string {
@@ -54,8 +162,6 @@ export interface ResolvedComparison {
   slug: string;
   a: Shoe;
   b: Shoe;
-  title: string;
-  description: string;
   h1: string;
 }
 
@@ -71,47 +177,11 @@ export function getComparison(slug: string): ResolvedComparison | null {
     (p.a === parsed.aId && p.b === parsed.bId) ||
     (p.a === parsed.bId && p.b === parsed.aId),
   ) || { a: parsed.aId, b: parsed.bId };
-  const h1 = `${a.brand} ${a.model} vs ${b.brand} ${b.model} (2026)`;
-  // Keep the brand suffix only when it fits; never cut a title mid-word.
-  const versus = `${a.brand} ${a.model} vs ${b.brand} ${b.model}`;
-  const title = `${versus} | Shoe Finder`.length <= 60 ? `${versus} | Shoe Finder` : versus;
-  const description = `${versus}: structured specs, weight, drop, cushioning and which one fits your stride. Free AI quiz inside.`.slice(0, 160);
-  return { pair, slug: buildComparisonSlug(a.id, b.id), a, b, title, description, h1 };
-}
-
-/**
- * Plain-language "which one is better for what" bullets, derived only from the
- * two shoes' recorded specs. Shared by the comparison page and the prerenderer.
- */
-export function verdictFor(a: Shoe, b: Shoe): string[] {
-  const points: string[] = [];
-  if (a.weightGrams < b.weightGrams - 10) points.push(`${a.brand} ${a.model} is noticeably lighter — better for tempo and race-day.`);
-  else if (b.weightGrams < a.weightGrams - 10) points.push(`${b.brand} ${b.model} is noticeably lighter — better for tempo and race-day.`);
-  if (a.cushioning > b.cushioning + 1) points.push(`${a.brand} ${a.model} offers more cushioning — better for recovery and long runs.`);
-  else if (b.cushioning > a.cushioning + 1) points.push(`${b.brand} ${b.model} offers more cushioning — better for recovery and long runs.`);
-  if (a.priceUSD < b.priceUSD - 20) points.push(`${a.brand} ${a.model} has a $${b.priceUSD - a.priceUSD} lower MSRP.`);
-  else if (b.priceUSD < a.priceUSD - 20) points.push(`${b.brand} ${b.model} has a $${a.priceUSD - b.priceUSD} lower MSRP.`);
-  if (a.pronation.includes('overpronation') && !b.pronation.includes('overpronation')) points.push(`${a.brand} ${a.model} is listed with support for overpronation; ${b.brand} ${b.model} is not.`);
-  else if (b.pronation.includes('overpronation') && !a.pronation.includes('overpronation')) points.push(`${b.brand} ${b.model} is listed with support for overpronation; ${a.brand} ${a.model} is not.`);
-  if (points.length === 0) points.push('Both shoes are close on paper — the right pick comes down to fit and ride feel.');
-  return points;
+  return { pair, slug: buildComparisonSlug(a.id, b.id), a, b, h1: `${a.brand} ${a.model} vs ${b.brand} ${b.model}` };
 }
 
 export function getAllComparisons(): ResolvedComparison[] {
   return COMPARISONS
     .map(p => getComparison(buildComparisonSlug(p.a, p.b)))
     .filter((c): c is ResolvedComparison => c !== null);
-}
-
-/**
- * Which shoe "wins" each spec axis, for table highlighting.
- * Lower-is-better for weight; higher-is-better for cushioning.
- */
-export function compareSpecs(a: Shoe, b: Shoe) {
-  return {
-    weight: a.weightGrams === b.weightGrams ? null : a.weightGrams < b.weightGrams ? 'a' : 'b',
-    cushioning: a.cushioning === b.cushioning ? null : a.cushioning > b.cushioning ? 'a' : 'b',
-    price: a.priceUSD === b.priceUSD ? null : a.priceUSD < b.priceUSD ? 'a' : 'b',
-    drop: a.dropMM === b.dropMM ? null : null, // neutral
-  } as const;
 }

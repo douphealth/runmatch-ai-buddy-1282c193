@@ -68,14 +68,14 @@ const ResumeBanner = ({ onResume, onRestart }: { onResume: () => void; onRestart
       <p className="text-sm font-semibold">Resume your quiz?</p>
       <p className="text-xs text-muted-foreground">We saved your answers. Pick up where you left off.</p>
     </div>
-    <Button size="sm" onClick={onResume} className="bg-primary hover:bg-primary/90 h-9 px-3 text-xs">
+    <Button size="sm" onClick={onResume} className="bg-primary hover:bg-primary/90 h-11 px-4 text-xs">
       Resume <ArrowRight className="ml-1 w-3 h-3" />
     </Button>
     <button
       type="button"
       onClick={onRestart}
       aria-label="Discard and restart quiz"
-      className="text-muted-foreground hover:text-foreground transition p-1"
+      className="-mr-2 flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground transition"
     >
       <X className="w-4 h-4" />
     </button>
@@ -149,7 +149,9 @@ const QuizHero = ({ onStart, onResume, onRestart }: QuizHeroProps) => {
           {/* Heading */}
           <h1 className="text-[2rem] sm:text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight mb-4 md:mb-6 uppercase leading-[0.95] sm:leading-[0.9] break-words">
             Running Shoe Finder Quiz
-            <span className="block text-gradient mt-2 text-[1.5rem] sm:text-2xl md:text-4xl lg:text-5xl normal-case tracking-tight">
+            {/* The gradient is only painted inside the box, and the tight line height leaves the tails of "g" and ","
+                outside it. The padding makes room for them; the equal negative margin keeps the layout as it was. */}
+            <span className="block text-gradient mt-2 pb-[0.2em] -mb-[0.2em] text-[1.5rem] sm:text-2xl md:text-4xl lg:text-5xl normal-case tracking-tight">
               Find the Right Running Shoes for Your Feet, Mileage, Terrain and Budget
             </span>
           </h1>
@@ -198,7 +200,7 @@ const QuizHero = ({ onStart, onResume, onRestart }: QuizHeroProps) => {
               {canResume ? 'Start a new quiz' : 'Get My Match'}
               <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </Button>
-            <a className="block text-center text-sm font-semibold underline underline-offset-4 py-2" href="wear/">Already running in a pair? Check its remaining mileage</a>
+            <a className="flex min-h-11 items-center justify-center text-center text-sm font-semibold underline underline-offset-4" href="wear/">Already running in a pair? Check its remaining mileage</a>
 
             <div className="flex items-center justify-center gap-4 text-[10px] md:text-xs text-muted-foreground">
               <span className="flex items-center gap-1">🔒 No signup</span>

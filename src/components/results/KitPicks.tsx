@@ -1,5 +1,4 @@
 import { ShoppingCart } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { track } from '@/lib/analytics';
 import { toGearCard, type GearItem } from '@/lib/gear-catalog';
 import AffiliateDisclosure from './AffiliateDisclosure';
@@ -41,12 +40,8 @@ const KitPicks = ({
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
         {cards.map((g, i) => (
-          <motion.article
+          <article
             key={g.id}
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: Math.min(i, 3) * 0.05 }}
             className="rounded-xl border border-border/50 bg-card/40 p-3 md:p-4 flex flex-col"
           >
             <div className="rounded-lg bg-white aspect-square flex items-center justify-center overflow-hidden mb-3">
@@ -80,11 +75,11 @@ const KitPicks = ({
                   resultSlug,
                 })
               }
-              className="inline-flex items-center justify-center gap-1.5 w-full h-10 rounded-lg bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-all"
+              className="inline-flex items-center justify-center gap-1.5 w-full h-11 rounded-lg bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-all"
             >
               <ShoppingCart className="w-3.5 h-3.5" /> Check Current Price on Amazon
             </a>
-          </motion.article>
+          </article>
         ))}
       </div>
       <div className="mt-4">

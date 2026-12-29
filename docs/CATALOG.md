@@ -49,6 +49,74 @@ node scripts/audit-shoe-images.mjs && npm test && npm run build
 
 Monthly: `node scripts/amazon-catalog.mjs status` (stock), `resolve --refresh --write` (moves a shoe to a better-stocked listing), `images --all`, `verify --fix` (clears dead ASINs so the button is hidden, never wrong), `node scripts/audit-asin-cache.mjs`.
 
+## Comparison pages: the pairs, the maker's figures and their sources (25 Dec 2026)
+
+**How a page is made.** The pairs are in `src/lib/comparisons.ts`. The words come from fixed rules in `src/lib/comparison-answer.ts`, which reads the maker's figures from `src/lib/shoe-facts.ts`. The React page, the pre-rendered HTML, the FAQ data and the title all use the same function, so they cannot say different things. Nothing on these pages claims a test, a run, a rating or a shop price.
+
+**What counts as a real difference** (constants at the top of `comparison-answer.ts`): more than 10 g when both weights are for the same size, 25 g when the sizes may differ, 3 mm of foam, 2 mm of drop, $10 of list price. Anything smaller is called small on the page.
+
+**Why weights are kept twice.** `weightGrams` in `shoe-database.ts` is on one common scale (about a men's US 9), because the quiz compares all shoes with each other. Makers publish other sizes (Nike a US 10, adidas a UK 8.5). `shoe-facts.ts` holds the maker's figure **with its size**, and only that one is shown on comparison pages.
+
+**Sources.** Each record in `shoe-facts.ts` names its source. `via: 'page'` = the maker's own page or press release was opened (Nike, Brooks, Saucony, Salomon, On, ASICS press releases). `via: 'search'` = the maker's site refuses automated requests (Hoka, New Balance, adidas, the ASICS shop) or has taken the page down (Pegasus 41, Vaporfly 3, 1080 v14, Kinvara 15, Novablast 4), so the figure was read from the search index of the maker's own domain. **Check those by eye in a normal browser when you next touch the record.** Every such record also carries `shop`: what Fleet Feet, a US running shop, prints for the same shoe on a page we opened. `shopConfirms()` compares the two, and the source line on the comparison page names only the figures that agree. The shop never replaces the maker's figure, and the page does not link to it. What could not be confirmed is left out and shows as "Not confirmed".
+
+**Wide sizes are kept in two places and must agree** (a test checks it): `wide` in `shoe-facts.ts` and `widthOptions` in `shoe-database.ts`. Only `wide: 'yes'` counts as wide in the quiz. `'unconfirmed'` is shown as "could not confirm" and never recommended to a wide foot.
+
+**The wear tracker has its own copy of the figures** in `cloudflare/wear/catalog.json`. A test fails when weight, price, width or drop there differs from `shoe-database.ts`.
+
+**Corrected in `shoe-database.ts` (maker's figure, old -> new):**
+
+| Shoe | Change |
+|---|---|
+| Pegasus 42 | price 140 -> 145 |
+| Bondi 9 | price 165 -> 175; source link pointed to another shoe |
+| Clifton 10 | weight 272 -> 278; exact source link |
+| Ghost 17 | weight 290 -> 286; foam DNA LOFT v2 -> v3; exact source link |
+| Adrenaline GTS 25 | foam DNA LOFT v2 -> v3 |
+| Glycerin Max 2 | weight 310 -> 320 |
+| EVO SL | drop 6.5 -> 6; foam DREAMSTRIKE+ -> LIGHTSTRIKE PRO |
+| Novablast 5 | weight 260 -> 255; foam FF BLAST PLUS -> FF BLAST MAX; exact source link |
+| Novablast 6 | weight 242 -> 253 |
+| Kayano 32 | weight 310 -> 300; price 160 -> 165 |
+| Kayano 33 | foam height 39/31 -> 40/32 mm |
+| Nimbus 28 | foam name without "ECO" |
+| Superblast 3 | weight 249 -> 239; foam FF TURBO PLUS -> FF LEAP; "Carbon plate" removed (ASICS names none) |
+| Vaporfly 4 | "Narrow to X-wide sizes" removed (not confirmed at Nike) |
+| Cloudsurfer 2 | foam name "Helion HF" -> "Helion foam" |
+| Kinvara 15 | weight 190 -> 200 |
+
+**Corrected later on 25 Dec 2026 (old -> new, where it was read):**
+
+| Shoe | Change | Source |
+|---|---|---|
+| Adrenaline GTS 25 | price 140 -> 155 (moves from the $100-150 to the $150-200 answer) | brooksrunning.com/en_us, product page 110454 |
+| Novablast 4, 5, 6 | wide sizes no -> yes | ASICS sells 1011B694, 1011B975 and 1011C242 (search index of asics.com); Novablast 6 2E also at Fleet Feet |
+| Cloudsurfer 2 | wide sizes no -> yes | on.com/en-us, "Cloudsurfer 2 Wide" 3MF3102 |
+| Boston 13, EVO SL | wide sizes yes -> not confirmed | none on adidas.com/us (search index); Fleet Feet sells D only |
+| Pegasus Premium, Vaporfly 4 | wide sizes yes -> not confirmed; prices 210 -> 220 and 260 -> 270 | nike.com, both product pages |
+| Glycerin Max 2 | wide sizes yes -> no; foam named DNA TUNED | brooksrunning.com/en_us, product page 110479: Medium only |
+| Speedcross 6 | wide sizes no -> yes; price 140 -> 150; source page replaced (404) | salomon.com/en-us, LG9212 and LG9372 |
+| Speedgoat 6 | wide sizes not confirmed -> yes | hoka.com/en/us lists "Speedgoat 6 Wide" (search index); often sold out |
+| Clifton 11 | weight 258 -> 283 | hoka.com 9.97 oz (search index), Fleet Feet 10 oz |
+| Clifton 10 | price 150 -> 155 | hoka.com (search index); Fleet Feet's sale prices are 20% and 25% off 155 |
+| Ride 19 | price 140 -> 145 | saucony.com/en, product page 60823M |
+| Guide 19 | weight 275 -> 278; foam height 35/29 -> 39/33 mm, so cushion 7 -> 8 by the rule above | saucony.com/en/buyers-guide |
+| Kinvara 16 | weight 198 -> 206; foam height 29/25 -> 28/24 mm | saucony.com/en/buyers-guide |
+| Endorphin Pro 5 | weight 206 -> 212 | saucony.com/en/buyers-guide |
+| Glycerin 23 | weight 303 -> 301 | brooksrunning.com/en_us, product page 110476 |
+| EVO SL 2 (hidden) | price 160 -> 150 | adidas news, Fleet Feet |
+| Novablast 5, 6 | list prices 150 and 155 added next to the launch prices 140 and 150 | asics.com/us (search index), Fleet Feet |
+| Ghost 17, Vaporfly 3, Alphafly 3, 1080 v14, Kinvara 15 | dead source links replaced or marked as removed | Brooks UK and Nike Canada still show theirs |
+
+**Newer models that are on sale but not in our data** (no verified Amazon listing, so no page): Alphafly 4, Glycerin Max 3, Adrenaline GTS 26, EVO SL 2, Gel-Nimbus 29, Cloudsurfer 3; Bondi 10 from 14 January 2027. They are named in the `successor` note of the older shoe, which now also shows on its shoe page and next to a quiz result.
+
+Seen, **not** changed: Nike's US 10 weights (the quiz keeps its own scale); the Pegasus 41 list price of $145 (Nike's US page is gone, Fleet Feet asks up to $140); 1 mm of foam height on the Novablast 4 and 6 and other weights and heights for the Boston 13 and EVO SL at Fleet Feet (the maker's figure stays); the story `public/stories/59-running-shoes/`, which is dated 23 Dec 2026 and keeps the data its numbers were counted from.
+
+**The ten pairs added, with US searches a month (Google Ads, Nov 2026):** Bondi 9 / Clifton 10 1,600 · Mach 6 / 7 880 · Pegasus 41 / 42 560 · Ghost 18 / Glycerin 23 480 · 1080 v14 / v15 390 · Ghost 17 / 18 320 · Boston 13 / EVO SL 260 to 320 · Novablast 5 / 6 210 · Vaporfly 4 / Alphafly 3 170 · Kayano 32 / 33 140.
+
+**Left out on purpose:** Adrenaline GTS 25 / 24 (1,000) and Nimbus 27 / 28 (140), because the older shoe is not in the data and needs a verified Amazon listing first; EVO SL / EVO SL EXO, because our own review already answers it (the EVO SL pages link to it).
+
+**Adding a pair:** both shoes must be buyable, both need a record in `shoe-facts.ts`, and two versions of one shoe need an `update` note with what the maker changed. `src/lib/comparison-answer.test.ts` checks the rest.
+
 ## Limits worth knowing
 
 * An Amazon ASIN is a **colour and size**, not a model. Stock on that exact variation can change; the listing page still lets the buyer pick another size or colour. `status` shows which ones are out of stock right now.

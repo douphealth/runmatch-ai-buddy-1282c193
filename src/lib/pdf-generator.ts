@@ -398,20 +398,53 @@ async function blobToImg(blob: Blob): Promise<Img | null> {
   return { data, format: blob.type.includes('png') ? 'PNG' : 'JPEG' };
 }
 
-/** A photo that has not arrived in this time is left out, so one stalled request cannot hold up the report. */
+/** One try for one photo. A stalled request is dropped after this and tried again. */
 const PHOTO_TIMEOUT_MS = 8500;
+const PHOTO_TRIES = 3;
+/** All photos together. What has not arrived by then gets the labelled placeholder, so the report always comes. */
+const PHOTOS_TOTAL_MS = 30000;
+/**
+ * Photos loaded at the same time. Asking for all of them at once made them share a slow phone connection, so
+ * most ran into the time limit together. A few at a time (in report order, first pick first) each get through.
+ */
+const PHOTOS_AT_ONCE = 4;
 
-async function defaultFetch(url: string): Promise<Blob | null> {
-  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), PHOTO_TIMEOUT_MS) : undefined;
-  try {
-    const r = await fetch(url, { signal: ctrl?.signal, referrerPolicy: "no-referrer" });
-    return r.ok ? await r.blob() : null;
-  } catch {
+function photoFetcher(): (url: string) => Promise<Blob | null> {
+  const deadline = Date.now() + PHOTOS_TOTAL_MS;
+  const waiting: (() => void)[] = [];
+  let active = 0;
+
+  const load = async (url: string): Promise<Blob | null> => {
+    for (let left = PHOTO_TRIES; left > 0; left--) {
+      const ms = Math.min(PHOTO_TIMEOUT_MS, deadline - Date.now());
+      if (ms <= 0) return null;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const r = await fetch(url, { signal: ctrl.signal, referrerPolicy: 'no-referrer' });
+        if (r.ok) return await r.blob();
+        if (r.status < 500 && r.status !== 429) return null; // the photo is gone: asking again will not help
+      } catch {
+        /* stalled or dropped connection: try again */
+      } finally {
+        clearTimeout(timer);
+      }
+      if (left > 1) await new Promise((next) => setTimeout(next, 400));
+    }
     return null;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+  };
+
+  return async (url) => {
+    if (active >= PHOTOS_AT_ONCE) await new Promise<void>((go) => waiting.push(go));
+    else active++;
+    try {
+      return await load(url);
+    } finally {
+      const next = waiting.shift(); // hands its place to the next photo
+      if (next) next();
+      else active--;
+    }
+  };
 }
 
 /**
@@ -460,13 +493,19 @@ function photoFrame(d: Doc, x: number, y: number, w: number, h: number, img: Img
     text(d, 'Photo not available', x + 3, y + h - 4.7, { ...center, size: 6, color: C.muted });
     return;
   }
+  // Gear (not a shoe) gets its brand and name, no sneaker outline.
+  if (!spec) {
+    text(d, shoe.brand.toUpperCase(), x, y + h * 0.34, { size: 6.6, bold: true, color: C.red, align: 'center', maxW: w });
+    text(d, shoe.model, x + 3, y + h * 0.34 + 4, { size: 9, bold: true, color: C.ink, align: 'center', maxW: w - 6, maxLines: 1 });
+    text(d, 'Photo not available', x, y + h - 5.4, { size: 6.2, color: C.faint, align: 'center', maxW: w });
+    return;
+  }
   // Placeholder: a plain sneaker outline and an honest caption. We would rather show
   // this than a photo of a different shoe. Brand and model are always printed next to it.
-  const roomy = h >= 32;
   const sw = Math.min(w * 0.6, h * 1.5);
   const sh = sw * 0.5;
   const sx = x + (w - sw) / 2;
-  const sy = y + (roomy ? h * 0.2 : (h - sh) / 2 - 2);
+  const sy = y + (h - sh) / 2 - 2;
   const pts: [number, number][] = [[0.08, 0.2], [0.3, 0.1], [0.46, 0.3], [0.78, 0.5], [0.97, 0.72], [0.97, 0.9], [0.05, 0.9], [0.03, 0.55]];
   fill(d, [232, 235, 241]);
   stroke(d, C.faint, 0.35);
@@ -474,10 +513,6 @@ function photoFrame(d: Doc, x: number, y: number, w: number, h: number, img: Img
   d.lines(rel, sx + pts[0][0] * sw, sy + pts[0][1] * sh, [1, 1], 'FD', true);
   stroke(d, C.faint, 0.6);
   d.line(sx + 0.05 * sw, sy + 0.9 * sh, sx + 0.97 * sw, sy + 0.9 * sh);
-  if (roomy) {
-    text(d, shoe.brand.toUpperCase(), x, y + h * 0.58, { size: 6.6, bold: true, color: C.red, align: 'center', maxW: w });
-    text(d, shoe.model, x + 3, y + h * 0.58 + 4, { size: 9, bold: true, color: C.ink, align: 'center', maxW: w - 6, maxLines: 1 });
-  }
   text(d, 'Photo not available', x, y + h - 5.4, { size: 6.2, color: C.faint, align: 'center', maxW: w });
 }
 
@@ -657,7 +692,7 @@ export async function buildResultsPDF(
   data: PDFData,
   options: BuildOptions = {},
 ): Promise<{ doc: jsPDF; stats: { pages: number; photos: number; buyButtons: number; shownShoeIds: string[] } }> {
-  const get = options.fetchImage ?? defaultFetch;
+  const get = options.fetchImage ?? photoFetcher();
   const { answers, recommendation: rec, rotation } = data;
   const shortlist = buildShortlist(answers);
   if (shortlist.stop) throw new Error('No shoe report: these answers call for a clinician first.');

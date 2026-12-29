@@ -22,13 +22,15 @@ import { getRecommendedArticles } from './article-links';
 import { getSafetyNotice } from './safety';
 import { getAmazonLinkForShoe } from './amazon-link';
 import { getPriceTier, SHOE_DATABASE_LAST_UPDATED_LABEL } from './price-tier';
-import { brandSeo, categorySeo, comparisonFaqs, comparisonSeo, shoeFaqs, shoeSeo, type PageSeo } from './entity-seo';
+import { brandSeo, categorySeo, comparisonSeo, shoeFaqs, shoeSeo, type PageSeo } from './entity-seo';
 import { landingSeo } from './landing-seo';
 import { methodologySeo, resultSeo } from './page-seo';
 import { LANDING_FAQS, LANDING_H1, RELATED_GUIDES } from './landing-content';
 import { BRANDS, getBrandShoes, type BrandDef } from './brands';
 import { CATEGORIES, getCategoryShoes, type CategoryDef } from './categories';
-import { getAllComparisons, compareSpecs, verdictFor, type ResolvedComparison } from './comparisons';
+import { getAllComparisons, type ResolvedComparison } from './comparisons';
+import { COMPARISON_TABLE_NOTE, comparisonAnswer, comparisonFaqs, relatedComparisons, type AnswerLine } from './comparison-answer';
+import { factsFor, hasWide, toOz, weightOf } from './shoe-facts';
 import { shoeDatabase, type Shoe } from './shoe-database';
 import { getAlternatives, getRelatedComparisons, getSameBrand, describeUseCase, getShoeById } from './shoe-detail';
 import { getManufacturerSourceURL } from './shoe-sources';
@@ -126,6 +128,13 @@ function amazonLink(shoe: Shoe): string {
 }
 
 const shoeLink = (s: Shoe) => `<a href="${appUrl(`shoes/${s.id}`)}">${e(s.brand)} ${e(s.model)}</a>`;
+
+/** Our own articles about a shoe, when there are any. */
+function reviewLinks(s: Shoe): string {
+  const f = factsFor(s);
+  const links = [...(f?.review ? [{ label: `${s.brand} ${s.model} review`, url: f.review }] : []), ...(f?.alsoRead ? [f.alsoRead] : [])];
+  return links.length ? `<p>Read more: ${links.map((l) => `<a href="${e(l.url)}">${e(l.label)}</a>`).join(' · ')}</p>` : '';
+}
 
 const specLine = (s: Shoe) =>
   `${s.cushioning}/10 cushioning · ${s.dropMM} mm drop · ${s.weightGrams} g · ${getPriceTier(s.priceUSD).label} (${getPriceTier(s.priceUSD).range})`;
@@ -408,42 +417,42 @@ export function buildCategoryPage(cat: CategoryDef): PrerenderedPage {
 export function buildComparisonPage(c: ResolvedComparison): PrerenderedPage {
   const seo = comparisonSeo(c);
   const { a, b } = c;
-  const w = compareSpecs(a, b);
-  const mark = (side: 'a' | 'b', win: 'a' | 'b' | null) => (win === side ? ' ✓' : '');
-  const row = (label: string, av: string, bv: string, win: 'a' | 'b' | null = null) =>
-    `<tr><th scope="row">${e(label)}</th><td>${e(av)}${mark('a', win)}</td><td>${e(bv)}${mark('b', win)}</td></tr>`;
+  const x = comparisonAnswer(c);
+  const href = (to: string) => (/^https?:/.test(to) ? to : appUrl(to));
+  const ul = (items: string[]) => `<ul>${items.map((t) => `<li>${e(t)}</li>`).join('')}</ul>`;
+  const lines = (items: AnswerLine[]) => `<ul>${items.map((n) => `<li>${e(n.text)}${n.link ? ` <a href="${e(href(n.link.to))}">${e(n.link.label)}</a>` : ''}</li>`).join('')}</ul>`;
+  const buy = (s: Shoe) => {
+    const url = getAmazonLinkForShoe(s.id, s.brand, s.model, s.amazonASIN);
+    return url ? `<a href="${e(url)}" rel="noopener noreferrer sponsored" target="_blank">${e(s.brand)} ${e(s.model)} on Amazon</a>` : '';
+  };
   const body = main(`
     ${crumbs([{ name: TOOL_NAME, href: appUrl() }, { name: c.h1 }])}
-    <h1>${e(a.brand)} ${e(a.model)} vs ${e(b.brand)} ${e(b.model)}</h1>
-    ${c.pair.angle ? `<p>${e(c.pair.angle)}.</p>` : ''}
-    ${quizCta('Find your match with the free quiz')}
-    <h2>Spec-by-spec comparison</h2>
+    <h1>${e(c.h1)}</h1>
+    <h2>The short answer</h2>
+    ${x.short.map((t, i) => (i ? `<p>${e(t)}</p>` : `<p><strong>${e(t)}</strong></p>`)).join('\n    ')}
+    <p>Affiliate links: as an Amazon Associate, ${e(BRAND_NAME)} earns from qualifying purchases, at no extra cost to you. Rankings never depend on commission.</p>
+    <p>Check price and sizes: ${[buy(a), buy(b)].filter(Boolean).join(' · ')}</p>
+    ${x.notes.length ? `<h2>Good to know first</h2>\n    ${lines(x.notes)}` : ''}
+    <h2>${e(x.differentTitle)}</h2>
+    ${ul(x.different)}
+    ${x.same.length ? `<h2>What stays the same</h2>\n    ${ul(x.same)}` : ''}
+    <h2>How that should feel</h2>
+    ${ul(x.feel)}
+    <h2>Side by side</h2>
     <table>
       <thead><tr><th>Spec</th><th>${shoeLink(a)}</th><th>${shoeLink(b)}</th></tr></thead>
       <tbody>
-        ${row("Weight (men's US 9)", `${a.weightGrams} g`, `${b.weightGrams} g`, w.weight)}
-        ${row('Cushioning (our 1–10 scale)', `${a.cushioning}/10`, `${b.cushioning}/10`, w.cushioning)}
-        ${row('Heel-to-toe drop', `${a.dropMM} mm`, `${b.dropMM} mm`)}
-        ${row('MSRP', getPriceTier(a.priceUSD).range, getPriceTier(b.priceUSD).range, w.price)}
-        ${row('Category', a.category, b.category)}
-        ${row('Terrain', a.terrain.join(', '), b.terrain.join(', '))}
-        ${row('Support listed for', a.pronation.join(', '), b.pronation.join(', '))}
-        ${row('Wide widths', a.widthOptions ? 'Yes' : 'No', b.widthOptions ? 'Yes' : 'No')}
-        ${row('Best distances', a.bestDistances.join(', '), b.bestDistances.join(', '))}
+        ${x.rows.map((r) => `<tr><th scope="row">${e(r.label)}</th><td>${e(r.a)}${r.win === 'a' ? ' ✓' : ''}</td><td>${e(r.b)}${r.win === 'b' ? ' ✓' : ''}</td></tr>`).join('\n        ')}
       </tbody>
     </table>
-    <h2>The verdict</h2>
-    <ul>${verdictFor(a, b).map((v) => `<li>${e(v)}</li>`).join('')}</ul>
-    <h2>Who should think twice</h2>
-    <h3>${e(a.brand)} ${e(a.model)}</h3>
-    <ul>${(getWatchOuts(a, undefined, 3).length ? getWatchOuts(a, undefined, 3) : ['Nothing stands out in the specs we track.']).map((x) => `<li>${e(x)}</li>`).join('')}</ul>
-    <h3>${e(b.brand)} ${e(b.model)}</h3>
-    <ul>${(getWatchOuts(b, undefined, 3).length ? getWatchOuts(b, undefined, 3) : ['Nothing stands out in the specs we track.']).map((x) => `<li>${e(x)}</li>`).join('')}</ul>
-    <p>${amazonLink(a).trim()} ${amazonLink(b).trim()}</p>
+    <p>${e(COMPARISON_TABLE_NOTE)} Sources: ${x.sources.map((s) => (s.url ? `<a href="${e(s.url)}" rel="noopener nofollow">${e(s.label)}</a>` : e(s.label)) + (s.note ? ` (${e(s.note)})` : '')).join(', ')}.</p>
+    ${x.neither.length ? `<h2>Skip both if</h2>\n    ${lines(x.neither)}` : ''}
     <h2>Frequently asked questions</h2>
     ${faqsHtml(comparisonFaqs(c))}
-    <h2>More comparisons</h2>
-    <ul>${getAllComparisons().filter((o) => o.slug !== c.slug).slice(0, 6).map((o) => `<li><a href="${appUrl(`compare/${o.slug}`)}">${e(o.a.brand)} ${e(o.a.model)} vs ${e(o.b.brand)} ${e(o.b.model)}</a></li>`).join('')}</ul>
+    ${x.reviews.length ? `<h2>Read more before you buy</h2>\n    <ul>${x.reviews.map((r) => `<li><a href="${e(r.to)}">${e(r.label)}</a></li>`).join('')}</ul>` : ''}
+    ${quizCta('Still not sure? Take the free quiz (10 questions · about a minute)')}
+    <h2>Related comparisons</h2>
+    <ul>${relatedComparisons(c).map((o) => `<li><a href="${appUrl(`compare/${o.slug}`)}">${e(o.h1)}</a></li>`).join('')}</ul>
     ${DISCLOSURE}
     ${MEDICAL}`);
   return { path: `compare/${c.slug}`, url: seo.canonical, title: seo.title, description: seo.description, robots: seo.robots, indexable: seo.indexable, headTags: renderHeadTags(seo), bodyHtml: body };
@@ -453,6 +462,7 @@ export function buildShoePage(shoe: Shoe): PrerenderedPage {
   const useCase = describeUseCase(shoe);
   const seo = shoeSeo(shoe, useCase);
   const newer = getNewerVersion(shoe);
+  const next = factsFor(shoe)?.successor;
   const watch = getWatchOuts(shoe, undefined, 4);
   const alternatives = getAlternatives(shoe, 4);
   const sameBrand = getSameBrand(shoe, 4);
@@ -465,19 +475,20 @@ export function buildShoePage(shoe: Shoe): PrerenderedPage {
     ${crumbs([{ name: TOOL_NAME, href: appUrl() }, ...(brandDef ? [{ name: brandDef.name, href: appUrl(`best-running-shoes/brand/${brandDef.slug}`) }] : []), { name: shoe.model }])}
     <h1>${e(shoe.brand)} ${e(shoe.model)} (${shoe.year})</h1>
     <p>${e(useCase)}. ${e(shoe.highlights.join(' · '))}.</p>
-    ${newer ? `<p><strong>Older model:</strong> it has been replaced by the <a href="${appUrl(`shoes/${newer.id}`)}">${e(newer.brand)} ${e(newer.model)}</a>, so sizes may be hard to find.</p>` : ''}
+    ${newer ? `<p><strong>Older model:</strong> it has been replaced by the <a href="${appUrl(`shoes/${newer.id}`)}">${e(newer.brand)} ${e(newer.model)}</a>, so sizes may be hard to find.</p>` : next ? `<p><strong>Newer model:</strong> ${e(next.text)}.${next.review ? ` <a href="${e(next.review)}">Read our review</a>` : ''}</p>` : ''}
     <h2>Specs</h2>
     <ul>
-      <li>Weight: ${shoe.weightGrams} g (men's sample)</li>
+      <li>Weight: ${weightOf(shoe).grams} g / ${toOz(weightOf(shoe).grams)} oz (${e(weightOf(shoe).size)})</li>
       <li>Heel-to-toe drop: ${shoe.dropMM} mm</li>
       <li>Cushioning: ${shoe.cushioning}/10 (our own scale)</li>
       <li>Terrain: ${e(shoe.terrain.join(', '))}</li>
       <li>Support listed for: ${e(shoe.pronation.join(', '))}</li>
-      <li>Wide widths: ${shoe.widthOptions ? 'yes' : 'not listed'}</li>
+      <li>Wide widths: ${{ true: 'yes', false: 'not listed', null: 'not confirmed' }[String(hasWide(shoe)) as 'true' | 'false' | 'null']}</li>
       <li>Launch price: ${getPriceTier(shoe.priceUSD).range} (${e(getPriceTier(shoe.priceUSD).label)})</li>
     </ul>
     <p>Spec source: ${source}. Shoe data last reviewed ${e(SHOE_DATABASE_LAST_UPDATED_LABEL)}.</p>
     <p>${amazonLink(shoe).trim()}</p>
+    ${reviewLinks(shoe)}
     ${quizCta('See if it matches your answers')}
     <h2>Who should think twice</h2>
     <ul>${(watch.length ? watch : ['Nothing stands out in the specs we track, but fit is personal, so try it on if you can.']).map((w) => `<li>${e(w)}</li>`).join('')}</ul>

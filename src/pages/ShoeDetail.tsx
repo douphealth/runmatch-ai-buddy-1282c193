@@ -2,7 +2,6 @@ import Shop from '@/components/results/Shop';
 import { getPriceTier } from '@/lib/price-tier';
 import { useEffect, useMemo } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   ArrowRight, ExternalLink, CheckCircle, ChevronRight, Sparkles,
   Gauge, Scale, Ruler, MapPin, Tag, Award, Footprints, AlertTriangle,
@@ -16,9 +15,12 @@ import BrandBuyButton from '@/components/results/BrandBuyButton';
 import KitPicks from '@/components/results/KitPicks';
 import { selectGearForShoe } from '@/lib/gear-catalog';
 import { shoeSeo, shoeFaqs } from '@/lib/entity-seo';
+import { BRANDS } from '@/lib/brands';
 import { getNewerVersion, getWatchOuts } from '@/lib/shoe-insights';
 import { getManufacturerSourceURL } from '@/lib/shoe-sources';
+import { factsFor, hasWide, weightOf, withConfirmedWidth } from '@/lib/shoe-facts';
 import SeoHead from '@/components/SeoHead';
+import PageFooter from '@/components/PageFooter';
 import NotFound from '@/pages/NotFound';
 import ShoeImage from '@/components/results/ShoeImage';
 import AffiliateDisclosure from '@/components/results/AffiliateDisclosure';
@@ -27,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { track } from '@/lib/analytics';
+import { useTopOnArrival } from '@/lib/use-top-on-arrival';
 
 const ShoeDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -34,8 +37,8 @@ const ShoeDetail = () => {
 
   useEffect(() => {
     if (shoe) track.ctaClick('shoe_view', shoe.id);
-    window.scrollTo(0, 0);
   }, [shoe]);
+  useTopOnArrival(shoe);
 
   const alternatives = useMemo(() => (shoe ? getAlternatives(shoe, 4) : []), [shoe]);
   const sameBrand = useMemo(() => (shoe ? getSameBrand(shoe, 4) : []), [shoe]);
@@ -49,9 +52,13 @@ const ShoeDetail = () => {
   const faqs = shoeFaqs(shoe, useCase);
   const watchOuts = getWatchOuts(shoe, undefined, 4);
   const newer = getNewerVersion(shoe);
+  const wide = hasWide(shoe);
+  const facts = factsFor(shoe);
+  const next = newer ? undefined : facts?.successor;
+  const reads = [...(facts?.review ? [{ label: `${shoe.brand} ${shoe.model} review`, url: facts.review }] : []), ...(facts?.alsoRead ? [facts.alsoRead] : [])];
 
   const specs: { icon: typeof Gauge; label: string; value: string }[] = [
-    { icon: Scale, label: 'Weight', value: `${shoe.weightGrams}g` },
+    { icon: Scale, label: 'Weight', value: `${weightOf(shoe).grams} g (${weightOf(shoe).size.replace("men's ", '')})` },
     { icon: Ruler, label: 'Drop', value: `${shoe.dropMM}mm` },
     { icon: Gauge, label: 'Cushion', value: `${shoe.cushioning}/10` },
     { icon: MapPin, label: 'Terrain', value: shoe.terrain.join(' / ') },
@@ -59,17 +66,21 @@ const ShoeDetail = () => {
     { icon: Footprints, label: 'Support listed', value: shoe.pronation.join(', ') },
   ];
 
+  // Only ten brands have a page of their own; a link for the others ended on "page not found".
+  const brandDef = BRANDS.find((b) => b.name.toLowerCase() === shoe.brand.toLowerCase());
+  const brandPage = brandDef && `/best-running-shoes/brand/${brandDef.slug}/`;
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <main id="main-content" className="min-h-screen bg-background text-foreground">
       <SeoHead seo={shoeSeo(shoe, useCase)} />
 
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="container mx-auto px-4 pt-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
-          <li><Link to="/" className="hover:text-foreground transition">Shoe Finder</Link></li>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <li><Link to={`/best-running-shoes/brand/${shoe.brand.toLowerCase().replace(/\s+/g, '-')}`} className="hover:text-foreground transition">{shoe.brand}</Link></li>
-          <ChevronRight className="w-3.5 h-3.5" />
+          <li><Link to="/" className="-my-3.5 inline-block py-3.5 hover:text-foreground transition">Shoe Finder</Link></li>
+          <li aria-hidden="true"><ChevronRight className="w-3.5 h-3.5" /></li>
+          <li>{brandPage ? <Link to={brandPage} className="-my-3.5 inline-block py-3.5 hover:text-foreground transition">{shoe.brand}</Link> : shoe.brand}</li>
+          <li aria-hidden="true"><ChevronRight className="w-3.5 h-3.5" /></li>
           <li className="text-foreground font-medium" aria-current="page">{shoe.model}</li>
         </ol>
       </nav>
@@ -77,7 +88,7 @@ const ShoeDetail = () => {
       {/* Hero */}
       <section className="container mx-auto px-4 pt-6 pb-12">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
-          <motion.div className="min-w-0" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+          <div className="min-w-0">
             <Badge className="mb-3 bg-primary/10 text-primary border-primary/20">
               <Sparkles className="w-3.5 h-3.5 mr-1.5" />
               {shoe.year} model{newer ? ' · older model' : ''}
@@ -99,14 +110,14 @@ const ShoeDetail = () => {
               ))}
             </div>
             <div className="flex flex-wrap gap-3 mb-4">
-              <Shop shoe={shoe} placement="shoe-detail-hero"/>
+              <Shop shoe={withConfirmedWidth(shoe)} placement="shoe-detail-hero"/>
               <Link to="/">
                 <Button size="lg" variant="outline">Find your perfect match <ArrowRight className="ml-2 w-4 h-4" /></Button>
               </Link>
             </div>
             <AffiliateDisclosure />
             <div className="mt-6"><TrustBar variant="compact" /></div>
-          </motion.div>
+          </div>
 
           <div className="relative">
             <div className="rounded-3xl border border-border/60 bg-card/40 backdrop-blur p-6">
@@ -116,7 +127,7 @@ const ShoeDetail = () => {
               href={getManufacturerSourceURL(shoe)}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition"
+              className="inline-flex min-h-11 items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition"
             >
               {shoe.sourceURL
                 ? `Manufacturer spec page · checked ${shoe.lastVerified ?? 'recently'}`
@@ -128,8 +139,17 @@ const ShoeDetail = () => {
                 <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                 <span>
                   Older model. The newer{' '}
-                  <Link to={`/shoes/${newer.id}`} className="underline font-medium">{newer.brand} {newer.model}</Link>{' '}
+                  <Link to={`/shoes/${newer.id}/`} className="underline font-medium">{newer.brand} {newer.model}</Link>{' '}
                   has replaced it, so sizes of this one may be hard to find.
+                </span>
+              </p>
+            )}
+            {next && (
+              <p className="mt-3 flex items-start gap-2 text-sm text-warning">
+                <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span>
+                  Newer model. {next.text}.
+                  {next.review && <>{' '}<a href={next.review} className="underline font-medium">Read our review</a></>}
                 </span>
               </p>
             )}
@@ -155,7 +175,15 @@ const ShoeDetail = () => {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li><strong className="text-foreground">Best distances:</strong> {shoe.bestDistances.join(', ')}</li>
               <li><strong className="text-foreground">Use cases:</strong> {shoe.bestFor.join(', ')}</li>
-              <li><strong className="text-foreground">Width options:</strong> {shoe.widthOptions ? 'Standard + Wide' : 'Standard only'}</li>
+              {reads.length > 0 && (
+                <li>
+                  <strong className="text-foreground">Read more:</strong>{' '}
+                  {reads.map((r, i) => (
+                    <span key={r.url}>{i > 0 && ', '}<a href={r.url} className="underline hover:text-primary transition">{r.label}</a></span>
+                  ))}
+                </li>
+              )}
+              <li><strong className="text-foreground">Width options:</strong> {wide ? 'Standard + Wide' : wide === null ? 'Standard. We could not confirm a wide version' : 'Standard only'}</li>
             </ul>
           </div>
           <div className="rounded-2xl border border-border/60 bg-card/40 p-6 md:col-span-2">
@@ -192,7 +220,7 @@ const ShoeDetail = () => {
               return (
                 <Link
                   key={c.slug}
-                  to={`/compare/${c.slug}`}
+                  to={`/compare/${c.slug}/`}
                   className="group rounded-xl p-4 bg-card/40 border border-border/60 hover:border-primary/40 hover:bg-card/60 transition-all"
                 >
                   <div className="flex items-center justify-between mb-1.5">
@@ -217,7 +245,7 @@ const ShoeDetail = () => {
             {alternatives.map(s => (
               <Link
                 key={s.id}
-                to={`/shoes/${s.id}`}
+                to={`/shoes/${s.id}/`}
                 className="group rounded-2xl border border-border/60 bg-card/40 p-4 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5 transition-all"
               >
                 <ShoeImage brand={s.brand} model={s.model} imageURL={s.imageURL} amazonASIN={s.amazonASIN} size="sm" interactive={false} />
@@ -237,18 +265,20 @@ const ShoeDetail = () => {
             {sameBrand.map(s => (
               <Link
                 key={s.id}
-                to={`/shoes/${s.id}`}
-                className="px-4 py-2 rounded-full bg-card/40 border border-border/60 hover:border-primary/40 text-sm transition"
+                to={`/shoes/${s.id}/`}
+                className="inline-flex min-h-11 items-center px-4 rounded-full bg-card/40 border border-border/60 hover:border-primary/40 text-sm transition"
               >
                 {s.model}
               </Link>
             ))}
-            <Link
-              to={`/best-running-shoes/brand/${shoe.brand.toLowerCase().replace(/\s+/g, '-')}`}
-              className="px-4 py-2 rounded-full bg-primary/10 border border-primary/30 text-primary text-sm hover:bg-primary/20 transition"
-            >
-              See all {shoe.brand} →
-            </Link>
+            {brandPage && (
+              <Link
+                to={brandPage}
+                className="inline-flex min-h-11 items-center px-4 rounded-full bg-primary/10 border border-primary/30 text-primary text-sm hover:bg-primary/20 transition"
+              >
+                See all {shoe.brand} →
+              </Link>
+            )}
           </div>
         </section>
       )}
@@ -280,7 +310,9 @@ const ShoeDetail = () => {
           </Link>
         </div>
       </section>
-    </div>
+
+      <PageFooter />
+    </main>
   );
 };
 

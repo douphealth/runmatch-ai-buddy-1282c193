@@ -33,7 +33,7 @@ export const BRANDS: BrandDef[] = [
     intro: 'Nike pairs ZoomX PEBA foam with carbon plates in its race shoes (Vaporfly, Alphafly) and ReactX in its daily trainers (Pegasus, Vomero). These are our 2026 picks scored by the Shoe Finder.',
     signature: 'ZoomX foam + Flyknit upper',
     faqs: [
-      { question: 'Which Nike running shoe is best for beginners?', answer: 'The Nike Pegasus 41 is the most beginner-friendly Nike daily trainer — balanced 7/10 cushioning, 10mm drop, durable Cushlon midsole, and a wide enough toebox for most foot shapes.' },
+      { question: 'Which Nike running shoe is best for beginners?', answer: 'The Nike Pegasus 41 is the most beginner-friendly Nike daily trainer — balanced 7/10 cushioning, 10mm drop, ReactX foam midsole, and a wide enough toebox for most foot shapes.' },
       { question: 'Is the Nike Vaporfly worth it?', answer: `It can be, for race day. ${SUPER_SHOE_STATEMENT}` },
       { question: 'Do Nike running shoes run small?', answer: 'Most modern Nike runners (Pegasus, Vomero, Invincible) fit true to size with a slightly snug forefoot. The Alphafly and Vaporfly run true, but heel-lock lacing is recommended.' },
     ],
@@ -48,8 +48,8 @@ export const BRANDS: BrandDef[] = [
     signature: 'DNA LOFT v3 + GuideRails',
     faqs: [
       { question: 'Are Brooks shoes good for flat feet?', answer: 'They can be. The Brooks Adrenaline GTS and Glycerin GTS use GuideRails, raised sides that some people with flat feet find steadier. Flat feet do not need a support shoe by default: if a neutral shoe feels comfortable, it is a fine choice.' },
-      { question: 'What is the most cushioned Brooks shoe?', answer: 'The Brooks Glycerin Max with a 44mm stack of DNA Tuned foam is the brand\'s most cushioned daily trainer in 2026.' },
-      { question: 'Brooks Ghost vs Glycerin — which one?', answer: 'Ghost is the lighter, more versatile daily trainer (~284g). Glycerin is softer and more premium, ideal for long runs and recovery (~292g).' },
+      { question: 'What is the most cushioned Brooks shoe?', answer: 'The Glycerin Max line. Brooks lists 45 mm of DNA TUNED foam under the heel and 39 mm under the forefoot of the Glycerin Max 2, and it gets 10 out of 10 on our own cushion scale. Brooks already sells a Glycerin Max 3.' },
+      { question: 'Brooks Ghost vs Glycerin — which one?', answer: 'The Ghost is the simpler everyday shoe: Brooks lists the Ghost 18 at 289 g with a 10 mm drop. The Glycerin has more cushion for long and easy runs: the Glycerin 23 is listed at 301 g with an 8 mm drop.' },
     ],
   },
   {
@@ -61,7 +61,7 @@ export const BRANDS: BrandDef[] = [
     intro: 'Hoka built the max-cushion category. The Clifton and Bondi deliver plush rocker-geometry rides; the Mach and Rocket X line up for tempo and race day.',
     signature: 'Meta-Rocker geometry + max stack',
     faqs: [
-      { question: 'Hoka Clifton vs Bondi — which is more cushioned?', answer: 'The Bondi has a 39mm stack vs the Clifton 10\'s 42mm forefoot / 49mm heel — but the Clifton feels softer underfoot due to its updated CMEVA foam.' },
+      { question: 'Hoka Clifton vs Bondi — which is more cushioned?', answer: 'The Bondi. Hoka lists 43 mm of foam under the heel and 38 mm under the forefoot of the Bondi 9, against 42 and 34 mm in the Clifton 10. The Clifton 10 is the lighter one: 278 g against 297 g.' },
       { question: 'Are Hoka shoes good for plantar fasciitis?', answer: 'No shoe is proven to treat plantar fasciitis. Some people with heel pain like a soft, thick midsole such as the Bondi or Clifton. If your heel pain is severe, getting worse or has lasted more than two weeks, see a doctor, physiotherapist or podiatrist first.' },
       { question: 'Do Hoka shoes run small?', answer: 'Most Hoka models run true to size with a slightly narrow midfoot. Order the wide (2E) version if you have a wider forefoot.' },
     ],
@@ -117,7 +117,7 @@ export const BRANDS: BrandDef[] = [
     intro: 'Adidas combines Lightstrike Pro PEBA foam with Energy Rods to create some of the fastest race-day shoes in the world. The Boston and Supernova handle daily mileage.',
     signature: 'Lightstrike Pro + Energy Rods',
     faqs: [
-      { question: 'Adidas Adios Pro vs Boston — which is faster?', answer: 'Adios Pro 4 is the full carbon race shoe (~210g) used by elites for marathon PRs. Boston 13 is a workhorse super-trainer with the same foam but a more durable build for daily speed work.' },
+      { question: 'Adidas Adios Pro vs Boston — which is faster?', answer: 'The Adios Pro 4 is the race shoe: 200 g, with stiff rods in the midsole. The Boston 13 is the training partner for fast days: 253 g, with rods too.' },
       { question: 'Is the Adios Pro better than Vaporfly?', answer: 'Both win on different stride types. Adios Pro 4 favors heel/midfoot strikers with its Energy Rods system; Vaporfly 3 suits forefoot strikers with its single plate.' },
       { question: 'Do Adidas running shoes run small?', answer: 'Most Adidas runners fit true to size with a snug heel and slim midfoot. The Adizero line runs slightly short — consider a half size up.' },
     ],

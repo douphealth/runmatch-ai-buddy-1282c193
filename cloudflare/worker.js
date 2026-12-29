@@ -1,3 +1,4 @@
+import { planStop, sendPlan } from "./supplement-plan.js";
 import { reportEmail, guideEmail, PUBLIC_BASE, findPair } from './emails.js';
 export { reportEmail, guideEmail };
 import wear from "./wear/worker.js";
@@ -80,6 +81,8 @@ export function classifyPath(path, manifest) {
   const [root, a, b] = seg;
 
   if (seg.length === 1 && root === "methodology") return "page";
+  // Stand-alone articles in public/stories/ (plain HTML, not part of the app).
+  if (seg.length === 2 && root === "stories") return (manifest.storySlugs || []).includes(a) ? "page" : "not-found";
   if (seg.length === 2 && root === "results") return isValidResultSlug(a) ? "page" : "not-found";
   if (seg.length === 3 && root === "app" && a === "runmatch") return isValidResultSlug(b) ? "page" : "not-found";
   if (seg.length === 2 && root === "shoes") return manifest.shoeIds.includes(a) || a in manifest.shoeAliases ? "page" : "not-found";
@@ -264,6 +267,9 @@ async function loadManifest(origin, assets) {
 // secret BREVO_API_KEY and never reaches the browser.
 // ---------------------------------------------------------------------------
 const SUBSCRIBE_PATH = "/api/subscribe";
+// Supplement Match uses the same checks and the same key (see supplement-plan.js).
+const PLAN_PATH = "/api/supplement-plan";
+const PLAN_STOP_PATH = "/api/plan-stop";
 // Form source -> Brevo list id (lists in the GearUpToFit Brevo account).
 const LIST_BY_SOURCE = { quiz_gate: 3, exit_popup: 4, inline_hero: 3, footer: 5, blog_inline: 5 };
 const SHOE_CATEGORIES = new Set(["daily", "speed", "long_run", "trail", "stability", "max_cushion"]);
@@ -364,7 +370,7 @@ export async function sendEmail(apiKey, c, { subject, html, text }, tag) {
       method: "POST",
       headers: { "api-key": apiKey, "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({
-        sender: { name: "GearUpToFit · Shoe Finder", email: "info@gearuptofit.com" },
+        sender: { name: c.sender || "GearUpToFit · Shoe Finder", email: "info@gearuptofit.com" },
         to: [{ email: c.email, name: c.firstName || undefined }],
         subject,
         htmlContent: html,
@@ -429,7 +435,7 @@ function signupResponse(status, body, allow) {
   return new Response(body == null ? null : JSON.stringify(body), { status, headers });
 }
 
-export async function handleSubscribe(request, env, ctx, now = Date.now()) {
+export async function handleSubscribe(request, env, ctx, now = Date.now(), plan = false) {
   const originHeader = request.headers.get("origin");
   const allow = allowedOrigin(originHeader);
 
@@ -468,6 +474,10 @@ export async function handleSubscribe(request, env, ctx, now = Date.now()) {
     body = JSON.parse(raw);
   } catch {
     return signupResponse(400, { error: "Invalid request" }, allow);
+  }
+  if (plan) {
+    const r = await sendPlan(body, env, sendEmail);
+    return signupResponse(r.status, r.body, allow);
   }
   const c = buildContact(body, new Date(now).toISOString());
   if (c.error) return signupResponse(400, { error: c.error }, allow);
@@ -531,6 +541,8 @@ export default {
     else if (!env?.ASSETS) path = "/";
 
     if (path === SUBSCRIBE_PATH) return handleSubscribe(request, env, ctx);
+    if (path === PLAN_PATH) return handleSubscribe(request, env, ctx, Date.now(), true);
+    if (path === PLAN_STOP_PATH) return planStop(request, env);
 
     if (path === "/api/check" || path === "/api/catalog") return wear.fetch(request, {});
     if (path === "/wear") return Response.redirect(url.origin + PREFIX + "/wear/", 308);

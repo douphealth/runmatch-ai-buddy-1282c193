@@ -9,6 +9,7 @@ import { motion, MotionConfig } from 'framer-motion';
 import type { QuizAnswers, QuizStep } from '@/lib/quiz-data';
 import { getTriage } from '@/lib/safety';
 import { setHealthAnswers } from '@/lib/private-answers';
+import { isJump } from '@/lib/quiz-history';
 import QuizProgress from '@/components/quiz/QuizProgress';
 import QuizStepContent from '@/components/quiz/QuizStepContent';
 import QuizNavigation from '@/components/quiz/QuizNavigation';
@@ -40,9 +41,19 @@ const QuizFlow = ({ steps, currentStep, answers, canProceed, setAnswer, handleMu
   // link or from our statistics that this happened.
   const stop = step.id === 'injuries' && getTriage(answers).stop;
 
-  // Fetch the shoe picker (and with it the shoe database the result page also needs) while the runner answers.
+  // Fetch the shoe picker (and with it the shoe database), then the result page, while the runner answers: the last
+  // tap then shows the answer instead of a loading circle.
   useEffect(() => {
-    import('@/components/quiz/CurrentShoePicker').catch(() => { /* loaded again when its step opens */ });
+    import('@/components/quiz/CurrentShoePicker')
+      .then(() => import('@/pages/RunMatchResult'))
+      .catch(() => { /* loaded again when they are needed */ });
+  }, []);
+
+  // The phone's Back button closes the stop screen first. Its history entry is a copy of the question's own.
+  useEffect(() => {
+    const close = (e: PopStateEvent) => { if (!isJump(e)) setStopped(false); };
+    window.addEventListener('popstate', close);
+    return () => window.removeEventListener('popstate', close);
   }, []);
 
   // Each question starts at the top with its heading focused, so screen readers announce it and keyboards start there.
@@ -61,16 +72,23 @@ const QuizFlow = ({ steps, currentStep, answers, canProceed, setAnswer, handleMu
     window.clearTimeout(timer.current);
     if (stop) {
       setHealthAnswers(answers.injuries); // this tab only, so a saved result opened next still respects it
+      window.history.pushState(window.history.state, '');
       setStopped(true);
     } else handleNext();
   };
   const back = () => {
     window.clearTimeout(timer.current);
-    if (stopped) setStopped(false);
-    else handleBack();
+    if (stopped) {
+      setStopped(false);
+      window.history.back();
+    } else handleBack();
+  };
+  const restart = () => {
+    setStopped(false);
+    handleRestart();
   };
 
-  if (stopped) return <StopScreen answers={answers} onBack={back} onRestart={handleRestart} />;
+  if (stopped) return <StopScreen answers={answers} onBack={back} onRestart={restart} />;
 
   return (
     <MotionConfig reducedMotion="user">

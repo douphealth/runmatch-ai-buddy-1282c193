@@ -71,7 +71,7 @@ const ShoeDistance = ({ shoe, answers, setAnswer }: { shoe: Shoe } & CurrentShoe
               key={p}
               type="button"
               onClick={() => setKm(unit === 'km' ? value : miToKm(value))}
-              className="px-3 py-1 rounded-full border border-border/50 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground transition"
+              className="inline-flex min-h-11 items-center px-3.5 rounded-full border border-border/50 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground transition"
             >
               ~{value} {unit}
             </button>
@@ -146,7 +146,7 @@ const CurrentShoePicker = ({ answers, setAnswer }: CurrentShoePickerProps) => {
               setAnswer('currentShoeIssues', []);
               setAnswer('currentShoeKm', 0);
             }}
-            className="shrink-0 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground border border-border/50 rounded-full px-3 py-1.5"
+            className="shrink-0 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground border border-border/50 rounded-full min-h-11 px-3.5"
             aria-label={`Remove ${label(selected)}`}
           >
             <X className="w-3 h-3" /> Change

@@ -1,4 +1,5 @@
 import {useState,useRef} from 'react';
+import {flushSync} from 'react-dom';
 import {assess,life,type Pair} from '@/lib/garage';
 import type {Shoe} from '@/lib/shoe-database';
 import {assetPath} from '@/lib/asset-path';
@@ -9,11 +10,14 @@ export default function Garage({shoe}:{shoe?:Shoe}){
  const ref=useRef<HTMLDialogElement>(null);
  const [pairs,set]=useState<Pair[]>([]),[db,load]=useState<Shoe[]>([]),[error,warn]=useState('');
  const [draft,edit]=useState<Pair|null>(null);
+ // The dialog is empty until it is opened: every shoe card has one, and a closed copy would add a second "My Shoe Garage" heading to the page.
+ const [shown,show]=useState(false);
  function store(rows:Pair[]){
    try{localStorage.setItem(key,JSON.stringify(rows));set(rows);warn('');return true}
    catch{warn('Enable browser storage to save your garage.');return false}
  }
  function open(){
+   flushSync(()=>show(true));
    ref.current?.showModal();
    import('@/lib/shoe-database').then(m=>load(m.shoeDatabase)).catch(()=>warn('Autocomplete unavailable. Enter a model manually.'));
    try{
@@ -37,7 +41,7 @@ export default function Garage({shoe}:{shoe?:Shoe}){
    if(store([pair,...pairs.filter(p=>p!==draft&&p!==old)])){form.reset();edit(null)}
  }
  return <><button type="button" className="garage-btn" onClick={open}>{shoe?'Save to My Shoe Garage':'My Shoe Garage'}</button>
- <dialog ref={ref} aria-label="My Shoe Garage" className="garage" onClose={()=>edit(null)}>
+ <dialog ref={ref} aria-label="My Shoe Garage" className="garage" onClose={()=>{edit(null);show(false)}}>{shown&&<>
  <div className="flex items-center justify-between"><h2 className="font-bold text-xl">My Shoe Garage</h2><button type="button" className="p-3" onClick={()=>ref.current?.close()}>Close</button></div>
  <p className="text-sm text-muted-foreground">Saved on this browser only. Enter totals manually or estimate from the first of the purchase month.</p>
  <form key={draft?.model||'new'} onSubmit={save} className="grid gap-3 my-4 text-sm">
@@ -56,5 +60,5 @@ export default function Garage({shoe}:{shoe?:Shoe}){
  <p>{Math.round(a.remaining/(p.unit==='mi'?1.609344:1))} {p.unit} left · {a.due?'Projected replacement '+a.due:'Add weekly distance for timing'}</p>
  {a.level!=='GREEN'&&<a href={p.link||assetPath('/')} onClick={()=>ref.current?.close()} className="underline">{a.level==='RED'?'Time to retire from key runs':'Start breaking in a replacement'} · {p.link?'View shortlist':'Find matches'}</a>}
  <div className="flex gap-5 mt-2"><button onClick={()=>{edit(p);ref.current?.scrollTo(0,0)}}>Edit mileage</button><button onClick={()=>store(pairs.filter(x=>x!==p))}>Remove</button></div></article>})}
- </dialog></>
+ </>}</dialog></>
 }

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { Footprints, Camera, Sparkles } from 'lucide-react';
 import { resolveShoePhoto } from '@/lib/amazon-images';
 
@@ -11,7 +10,7 @@ interface ShoeImageProps {
   size?: 'sm' | 'md' | 'lg';
   className?: string;
   showSourceBadge?: boolean;
-  /** Disable hover/parallax interactions (useful inside dense grids/tables) */
+  /** Kept for the callers; the photo no longer moves under the pointer. */
   interactive?: boolean;
 }
 
@@ -77,17 +76,23 @@ const ShoeImage = ({
   size = 'md',
   className = '',
   showSourceBadge = false,
-  interactive = true,
 }: ShoeImageProps) => {
   const photo = resolveShoePhoto({ brand, model, imageURL: imageURL || '' });
   const [imgError, setImgError] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
-  // On a pre-rendered page the photo can finish loading before React attaches, and then onLoad never fires
-  // for it: check once on mount so it does not stay hidden behind the shimmer.
+  // On a pre-rendered page the photo can finish loading (or fail) before React attaches, and then onLoad and onError
+  // never fire for it. Check once on mount. A lazy photo that has not started yet can look "complete" too, so a
+  // possible failure is confirmed with a second request before the drawn frame takes its place.
   useEffect(() => {
     const img = imgRef.current;
-    if (img?.complete && img.naturalWidth > 0) setImgLoaded(true);
+    if (!img?.complete) return;
+    if (img.naturalWidth > 0) { setImgLoaded(true); return; }
+    const probe = new Image();
+    probe.referrerPolicy = 'no-referrer';
+    probe.onerror = () => setImgError(true);
+    probe.src = img.src;
+    return () => { probe.onerror = null; };
   }, []);
 
   const accent = brandAccent[brand] || 'from-primary/25 via-primary/10 to-transparent';
@@ -97,9 +102,7 @@ const ShoeImage = ({
   const effectiveSource = showRealImage ? photo.source : 'studio-frame';
 
   return (
-    <motion.div
-      whileHover={interactive ? { scale: 1.015 } : undefined}
-      transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+    <div
       className={`group relative w-full ${s.container} rounded-2xl overflow-hidden border border-border/40 ${className}`}
       style={{
         // Listing photos have a white background, so a plain white frame lets them fill the card without a visible box.
@@ -129,11 +132,11 @@ const ShoeImage = ({
 
       {showRealImage ? (
         <>
-          {/* Skeleton shimmer until the image is decoded */}
+          {/* Shimmer behind the photo until it is there. The photo itself is never hidden, so it shows without waiting for JavaScript. */}
           {!imgLoaded && (
             <div className="absolute inset-0 shimmer bg-gradient-to-br from-slate-200/40 to-slate-300/40" />
           )}
-          <motion.img
+          <img
             ref={imgRef}
             src={photo!.url}
             referrerPolicy="no-referrer"
@@ -142,26 +145,16 @@ const ShoeImage = ({
             decoding="async"
             onLoad={() => setImgLoaded(true)}
             onError={() => setImgError(true)}
-            initial={{ opacity: 0, scale: 0.94, y: 6 }}
-            animate={imgLoaded ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.94, y: 6 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            whileHover={interactive ? { scale: 1.05, rotate: -1.5, y: -4 } : undefined}
             className={`absolute inset-0 w-full h-full object-contain ${s.pad}`}
-            style={{
-              transition: 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
           />
         </>
       ) : (
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
-          <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 200 }}
+          <div
             className={`${s.icon} rounded-2xl bg-primary/15 border border-primary/30 flex items-center justify-center mb-2 backdrop-blur-sm`}
           >
             <Footprints className="w-1/2 h-1/2 text-primary" strokeWidth={1.5} />
-          </motion.div>
+          </div>
           <div className={`${s.brand} font-bold uppercase tracking-[0.2em] text-primary/90`}>{brand}</div>
           <div className={`${s.model} font-bold text-foreground leading-tight max-w-full px-2`}>{model}</div>
         </div>
@@ -175,10 +168,7 @@ const ShoeImage = ({
 
       {/* Source badge */}
       {showSourceBadge && (
-        <motion.div
-          initial={{ opacity: 0, y: -4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.4 }}
+        <div
           className={`absolute top-2 right-2 ${s.badge} font-bold uppercase tracking-wider rounded-md backdrop-blur-md flex items-center gap-1 z-10 shadow-sm ${
             effectiveSource === 'studio-frame'
               ? 'bg-secondary/80 text-muted-foreground border border-border/40'
@@ -197,9 +187,9 @@ const ShoeImage = ({
           ) : (
             <><Camera className="w-2.5 h-2.5" /> {effectiveSource === 'amazon' ? 'Amazon photo' : 'Real Photo'}</>
           )}
-        </motion.div>
+        </div>
       )}
-    </motion.div>
+    </div>
   );
 };
 

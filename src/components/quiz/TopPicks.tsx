@@ -23,7 +23,7 @@ const TopPicks = () => {
             <h2 id="top-picks-heading" className="text-2xl md:text-3xl font-display font-bold mb-1">Six shoes to start from</h2>
             <p className="text-muted-foreground text-sm md:text-base">One option for each kind of run, chosen by the same rules. For your own answer, take the quiz.</p>
           </div>
-          <Link to="/" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1">
+          <Link to="/" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="text-sm font-semibold text-primary hover:underline inline-flex min-h-11 items-center gap-1">
             Find my match <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -52,13 +52,13 @@ const TopPicks = () => {
                     target="_blank"
                     rel="noopener noreferrer sponsored"
                     onClick={() => track.affiliateClick({ shoeId: p.shoe.id, brand: p.shoe.brand, model: p.shoe.model, placement: 'landing_top_picks', position: i + 1, category: p.shoe.category })}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-10 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-11 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition"
                   >
                     <ShoppingCart className="w-4 h-4" /> Check Current Price on Amazon
                   </a>
                   <Link
-                    to={`/shoes/${p.shoe.id}`}
-                    className="inline-flex items-center justify-center h-10 px-3 rounded-lg border border-border/60 text-sm text-muted-foreground hover:text-foreground hover:border-primary/40 transition"
+                    to={`/shoes/${p.shoe.id}/`}
+                    className="inline-flex items-center justify-center h-11 px-3 rounded-lg border border-border/60 text-sm text-muted-foreground hover:text-foreground hover:border-primary/40 transition"
                   >
                     Details
                   </Link>

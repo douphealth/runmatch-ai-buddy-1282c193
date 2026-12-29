@@ -7,6 +7,7 @@
 import { Shoe, shoeDatabase } from './shoe-database';
 import type { QuizAnswers } from './quiz-data';
 import { getPriceTier } from './price-tier';
+import { factsFor } from './shoe-facts';
 
 // ---------------------------------------------------------------------------
 // Model families & newer versions
@@ -110,6 +111,10 @@ export function getWatchOuts(shoe: Shoe, answers?: QuizAnswers, limit = 4): stri
     if (answers.pronation === 'neutral' && shoe.category === 'stability')
       out.push('Adds side support that you said you do not need.');
   }
+
+  // A newer model that is not in our data yet (nothing to link to), after the notes about the runner's own answers.
+  const next = newer ? undefined : factsFor(shoe)?.successor;
+  if (next) out.push(`Newer model: ${next.text}.`);
 
   if (shoe.category === 'race' && !(answers && hasInjury(answers)))
     out.push('Race-day shoes usually wear out faster than daily trainers, so most runners save them for key workouts and races.');

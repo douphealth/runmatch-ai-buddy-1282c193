@@ -1,13 +1,15 @@
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { HelmetProvider } from "react-helmet-async";
-import App from "./App.tsx";
+import App, { loadRoute } from "./App.tsx";
 import "./index.css";
 import { initErrorMonitoring } from "./lib/error-monitoring";
 import { initAnalytics } from "./lib/analytics";
-import { purgeLegacyHealthData } from "./lib/private-answers";
+import { getHealthAnswers, purgeLegacyHealthData } from "./lib/private-answers";
+import { captureArticleStart } from "./lib/article-start";
 
 // First of all: old links and old saved data may hold health answers. Remove them before anything can read the URL.
 purgeLegacyHealthData();
+captureArticleStart();
 initAnalytics();
 initErrorMonitoring();
 
@@ -28,6 +30,16 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator && import.meta
   });
 }
 
+// The skip link names its page in full (see JumpLink), but this file may stand in for another address, and moving
+// about inside the app changes the address too. So move the focus here.
+document.addEventListener("click", (event) => {
+  const main = (event.target as Element | null)?.closest?.(".skip-to-content") && document.getElementById("main-content");
+  if (!main) return;
+  event.preventDefault();
+  main.tabIndex = -1;
+  main.focus();
+});
+
 const rootEl = document.getElementById("root")!;
 const app = (
   <HelmetProvider>
@@ -35,13 +47,17 @@ const app = (
   </HelmetProvider>
 );
 
-// The landing page's HTML is React's own output (scripts/prerender.mts), so React attaches to it in place:
-// no flash, no second layout. Only on the landing path: a host that answers unknown URLs with this same file
-// must not hydrate another route against it. Every other pre-rendered page is a crawler summary that React
-// replaces on mount.
-const appPath = window.location.pathname.replace(/^\/shoe-finder(?=\/|$)/, "") || "/";
-if (rootEl.dataset.hydrate === "app" && appPath === "/") {
+// Pre-rendered HTML is React's own output (scripts/prerender.mts), so React attaches to it in place: no flash, no
+// second layout. Only for the address it was rendered for: unknown URLs and rarer results are answered with the
+// landing page's file, and a personal result (?d=...) or a health answer in this tab changes what the page says.
+const at = (path: string) => path.replace(/^\/shoe-finder(?=\/|$)/, "").replace(/\/+$/, "") || "/";
+const params = new URLSearchParams(window.location.search);
+const personal = params.has("d") || params.has("pdf") || getHealthAnswers() !== null;
+const path = at(window.location.pathname);
+const rendered = rootEl.dataset.hydrate;
+if (rendered && at(rendered) === path && !(path.startsWith("/results/") && personal)) {
   hydrateRoot(rootEl, app);
 } else {
-  createRoot(rootEl).render(app);
+  // Load the page's code first and only then replace what is on the screen, so nobody sees a loading circle in between.
+  loadRoute(path).catch(() => { /* the lazy route tries again and reports the error */ }).finally(() => createRoot(rootEl).render(app));
 }

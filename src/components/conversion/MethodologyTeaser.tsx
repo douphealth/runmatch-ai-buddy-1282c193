@@ -35,9 +35,13 @@ const MethodologyTeaser = ({ className = '' }: { className?: string }) => {
         . The same answers always give the same ranking, and commission never changes it. Shoe data last reviewed{' '}
         {SHOE_DATABASE_LAST_UPDATED_LABEL}.
       </p>
-      <Link to="/methodology" className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline font-medium">
+      <Link to="/methodology/" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-primary hover:underline font-medium">
         Read the full methodology <ArrowRight className="w-3.5 h-3.5" />
       </Link>
+      <p className="mt-3 text-sm text-muted-foreground">
+        We also tested the quiz itself.{' '}
+        <a href="/shoe-finder/stories/59-running-shoes/" className="text-primary underline-offset-2 hover:underline font-medium">It found 59 right shoes for one runner</a>.
+      </p>
     </section>
   );
 };

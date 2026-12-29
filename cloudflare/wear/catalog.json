@@ -202,7 +202,7 @@
   "stack_forefoot_mm": null,
   "drop_mm": 6,
   "weight_g": 255,
-  "wide_available": true,
+  "wide_available": false,
   "terrain": [
    "road"
   ],
@@ -221,7 +221,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F6487PKR/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/adidas-adizero-boston-13/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "adidas-duramo-speed",
@@ -268,15 +268,15 @@
   "category": "daily",
   "source_category": "daily",
   "stability": "neutral",
-  "midsole_foam": "DREAMSTRIKE+",
-  "foam_class": "supercritical_tpu",
+  "midsole_foam": "LIGHTSTRIKE PRO",
+  "foam_class": "peba",
   "plated": false,
   "cushioning_1_10": 7,
   "stack_heel_mm": null,
   "stack_forefoot_mm": null,
-  "drop_mm": 6.5,
+  "drop_mm": 6,
   "weight_g": 224,
-  "wide_available": true,
+  "wide_available": false,
   "terrain": [
    "road"
   ],
@@ -289,13 +289,13 @@
    "beginner"
   ],
   "highlights": [
-   "DREAMSTRIKE+",
+   "LIGHTSTRIKE PRO",
    "Affordable",
    "Great first shoe"
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FG38CTV1/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/adidas-evo-sl/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "adidas-evo-sl-atr",
@@ -500,7 +500,7 @@
   "stack_heel_mm": 39,
   "stack_forefoot_mm": 29,
   "drop_mm": 10,
-  "weight_g": 323,
+  "weight_g": 292,
   "wide_available": false,
   "terrain": [
    "road"
@@ -516,11 +516,11 @@
   "highlights": [
    "39/29 mm stack",
    "10 mm drop",
-   "323 g"
+   "292 g"
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0CMS6SJ7V/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-23"
  },
  {
   "sku": "altra-escalante-5",
@@ -1168,12 +1168,12 @@
   "stack_heel_mm": null,
   "stack_forefoot_mm": null,
   "drop_mm": 8,
-  "weight_g": 310,
+  "weight_g": 300,
   "wide_available": true,
   "terrain": [
    "road"
   ],
-  "price": 160,
+  "price": 165,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -1188,7 +1188,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DPLQN2YT/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/running-shoes/asics-mens-gel-kayano-32/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "asics-gel-kayano-33",
@@ -1202,8 +1202,8 @@
   "foam_class": null,
   "plated": false,
   "cushioning_1_10": 8,
-  "stack_heel_mm": 39,
-  "stack_forefoot_mm": 31,
+  "stack_heel_mm": 40,
+  "stack_forefoot_mm": 32,
   "drop_mm": 8,
   "weight_g": 298,
   "wide_available": true,
@@ -1220,13 +1220,13 @@
    "wide-feet"
   ],
   "highlights": [
-   "39/31 mm stack",
+   "40/32 mm stack",
    "Stability support",
    "Narrow to X-wide sizes"
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0GY9RKJ3X/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "asics-gel-nimbus-28",
@@ -1236,7 +1236,7 @@
   "category": "daily",
   "source_category": "daily",
   "stability": "neutral",
-  "midsole_foam": "FF BLAST PLUS ECO",
+  "midsole_foam": "FF BLAST PLUS",
   "foam_class": "supercritical_tpu",
   "plated": false,
   "cushioning_1_10": 8,
@@ -1257,13 +1257,13 @@
    "long-run"
   ],
   "highlights": [
-   "FF BLAST PLUS ECO",
+   "FF BLAST PLUS",
    "PureGEL heel",
    "Plush comfort"
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FTP5CNR5/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/asics-gel-nimbus-28/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "asics-gel-pulse-17",
@@ -1732,7 +1732,7 @@
   "stack_forefoot_mm": null,
   "drop_mm": 8,
   "weight_g": 255,
-  "wide_available": false,
+  "wide_available": true,
   "terrain": [
    "road"
   ],
@@ -1751,7 +1751,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0CFNC9NXX/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/asics-novablast-4/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "asics-novablast-5",
@@ -1761,15 +1761,15 @@
   "category": "tempo",
   "source_category": "speed",
   "stability": "neutral",
-  "midsole_foam": "FF BLAST PLUS",
+  "midsole_foam": "FF BLAST MAX",
   "foam_class": "supercritical_tpu",
   "plated": false,
   "cushioning_1_10": 7,
   "stack_heel_mm": null,
   "stack_forefoot_mm": null,
   "drop_mm": 8,
-  "weight_g": 260,
-  "wide_available": false,
+  "weight_g": 255,
+  "wide_available": true,
   "terrain": [
    "road"
   ],
@@ -1782,13 +1782,13 @@
    "daily"
   ],
   "highlights": [
-   "FF BLAST PLUS",
+   "FF BLAST MAX",
    "Bouncy ride",
    "Tempo sessions"
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F63XNLMY/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/asics-novablast-5/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "asics-novablast-6",
@@ -1798,15 +1798,15 @@
   "category": "daily",
   "source_category": "daily",
   "stability": "neutral",
-  "midsole_foam": "Bouncy FF Blast Max",
+  "midsole_foam": "FF BLAST MAX",
   "foam_class": "supercritical_tpu",
   "plated": false,
   "cushioning_1_10": 8,
   "stack_heel_mm": null,
   "stack_forefoot_mm": null,
   "drop_mm": 8,
-  "weight_g": 242,
-  "wide_available": false,
+  "weight_g": 253,
+  "wide_available": true,
   "terrain": [
    "road"
   ],
@@ -1826,7 +1826,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0GZS4NZC1/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "asics-sonicblast",
@@ -1949,14 +1949,14 @@
   "category": "race",
   "source_category": "race",
   "stability": "neutral",
-  "midsole_foam": null,
+  "midsole_foam": "FF LEAP",
   "foam_class": "peba",
-  "plated": true,
+  "plated": false,
   "cushioning_1_10": 8,
-  "stack_heel_mm": null,
-  "stack_forefoot_mm": null,
+  "stack_heel_mm": 46.5,
+  "stack_forefoot_mm": 38.5,
   "drop_mm": 8,
-  "weight_g": 249,
+  "weight_g": 239,
   "wide_available": false,
   "terrain": [
    "road"
@@ -1970,13 +1970,13 @@
    "speed-work"
   ],
   "highlights": [
-   "FF TURBO PLUS",
-   "Carbon plate",
+   "FF LEAP foam",
+   "46.5/38.5 mm stack",
    "Super trainer"
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0H952CNWP/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/asics-superblast-3/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "asics-trabuco-14",
@@ -2061,7 +2061,7 @@
   "category": "daily",
   "source_category": "stability",
   "stability": "stability",
-  "midsole_foam": "DNA LOFT v2",
+  "midsole_foam": "DNA LOFT v3",
   "foam_class": "eva",
   "plated": false,
   "cushioning_1_10": 7,
@@ -2073,7 +2073,7 @@
   "terrain": [
    "road"
   ],
-  "price": 140,
+  "price": 155,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -2084,12 +2084,12 @@
   ],
   "highlights": [
    "GuideRails support",
-   "DNA LOFT v2",
+   "DNA LOFT v3",
    "Gold standard stability"
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DM3DL995/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "brooks-caldera-8",
@@ -2247,14 +2247,14 @@
   "category": "daily",
   "source_category": "daily",
   "stability": "neutral",
-  "midsole_foam": "DNA LOFT v2",
+  "midsole_foam": "DNA LOFT v3",
   "foam_class": "eva",
   "plated": false,
   "cushioning_1_10": 7,
   "stack_heel_mm": null,
   "stack_forefoot_mm": null,
   "drop_mm": 10,
-  "weight_g": 290,
+  "weight_g": 286,
   "wide_available": true,
   "terrain": [
    "road"
@@ -2268,13 +2268,13 @@
    "daily"
   ],
   "highlights": [
-   "DNA LOFT v2",
+   "DNA LOFT v3",
    "Smooth transitions",
    "Classic neutral"
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DDFDKNH5/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/brooks-ghost-17/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "brooks-ghost-18",
@@ -2407,7 +2407,7 @@
   "stack_heel_mm": 38,
   "stack_forefoot_mm": 30,
   "drop_mm": 8,
-  "weight_g": 303,
+  "weight_g": 301,
   "wide_available": true,
   "terrain": [
    "road"
@@ -2429,7 +2429,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F5N9WKQT/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "brooks-glycerin-gts-22",
@@ -2477,15 +2477,15 @@
   "category": "daily",
   "source_category": "max-cushion",
   "stability": "neutral",
-  "midsole_foam": "Nitrogen-infused foam",
+  "midsole_foam": "DNA TUNED",
   "foam_class": "supercritical_tpu",
   "plated": false,
   "cushioning_1_10": 10,
   "stack_heel_mm": null,
   "stack_forefoot_mm": null,
   "drop_mm": 6,
-  "weight_g": 310,
-  "wide_available": true,
+  "weight_g": 320,
+  "wide_available": false,
   "terrain": [
    "road"
   ],
@@ -2504,7 +2504,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F5NC98LY/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/brooks-glycerin-max-2/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "brooks-hyperion-elite-4",
@@ -2863,7 +2863,7 @@
   "terrain": [
    "road"
   ],
-  "price": 165,
+  "price": 175,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -2879,7 +2879,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D5G2Y6DD/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/hoka-bondi-9/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "hoka-challenger-8",
@@ -2932,12 +2932,12 @@
   "stack_heel_mm": null,
   "stack_forefoot_mm": null,
   "drop_mm": 8,
-  "weight_g": 272,
+  "weight_g": 278,
   "wide_available": true,
   "terrain": [
    "road"
   ],
-  "price": 150,
+  "price": 155,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -2954,7 +2954,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0D5FNNH7X/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/hoka-clifton-10/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "hoka-clifton-11",
@@ -2971,7 +2971,7 @@
   "stack_heel_mm": 42,
   "stack_forefoot_mm": 34,
   "drop_mm": 8,
-  "weight_g": 258,
+  "weight_g": 283,
   "wide_available": true,
   "terrain": [
    "road"
@@ -2992,7 +2992,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FXFBR6BV/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "hoka-gaviota-6",
@@ -4843,7 +4843,7 @@
   "terrain": [
    "road"
   ],
-  "price": 140,
+  "price": 145,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -4859,7 +4859,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FRN9QWPD/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/nike-pegasus-42/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "nike-pegasus-plus",
@@ -4915,11 +4915,11 @@
   "stack_forefoot_mm": null,
   "drop_mm": 10,
   "weight_g": 309,
-  "wide_available": true,
+  "wide_available": false,
   "terrain": [
    "road"
   ],
-  "price": 210,
+  "price": 220,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -4934,7 +4934,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0FSB99ZNN/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/nike-pegasus-premium/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "nike-pegasus-trail-5",
@@ -5252,11 +5252,11 @@
   "stack_forefoot_mm": 29,
   "drop_mm": 6,
   "weight_g": 184,
-  "wide_available": true,
+  "wide_available": false,
   "terrain": [
    "road"
   ],
-  "price": 260,
+  "price": 270,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -5268,11 +5268,11 @@
   "highlights": [
    "35/29 mm stack",
    "Carbon plate",
-   "Narrow to X-wide sizes"
+   "ZoomX foam"
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F71K7MNM/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "nike-vomero-18",
@@ -5344,7 +5344,7 @@
   "highlights": [
    "ZoomX midsole",
    "Max cushion",
-   "Injury-friendly"
+   "Soft landing"
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F2WKSGDF/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/nike-vomero-plus/",
@@ -5846,7 +5846,7 @@
   "category": "daily",
   "source_category": "daily",
   "stability": "neutral",
-  "midsole_foam": null,
+  "midsole_foam": "Helion",
   "foam_class": null,
   "plated": false,
   "cushioning_1_10": 7,
@@ -5854,7 +5854,7 @@
   "stack_forefoot_mm": null,
   "drop_mm": 9,
   "weight_g": 260,
-  "wide_available": false,
+  "wide_available": true,
   "terrain": [
    "road"
   ],
@@ -5868,12 +5868,12 @@
   ],
   "highlights": [
    "CloudTec Phase",
-   "Helion HF",
+   "Helion foam",
    "Swiss engineering"
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DM2Q76LX/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/on-cloudsurfer-2/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "on-cloudsurfer-max",
@@ -6482,11 +6482,11 @@
   "stack_forefoot_mm": null,
   "drop_mm": 10,
   "weight_g": 298,
-  "wide_available": false,
+  "wide_available": true,
   "terrain": [
    "trail"
   ],
-  "price": 140,
+  "price": 150,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -6501,7 +6501,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0CQMYZXFG/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "salomon-thundercross",
@@ -6628,7 +6628,7 @@
   "stack_heel_mm": null,
   "stack_forefoot_mm": null,
   "drop_mm": 8,
-  "weight_g": 206,
+  "weight_g": 212,
   "wide_available": false,
   "terrain": [
    "road"
@@ -6648,7 +6648,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F9LGW7L4/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "saucony-endorphin-speed-5",
@@ -6737,11 +6737,11 @@
   "midsole_foam": null,
   "foam_class": null,
   "plated": false,
-  "cushioning_1_10": 7,
-  "stack_heel_mm": 35,
-  "stack_forefoot_mm": 29,
+  "cushioning_1_10": 8,
+  "stack_heel_mm": 39,
+  "stack_forefoot_mm": 33,
   "drop_mm": 6,
-  "weight_g": 275,
+  "weight_g": 278,
   "wide_available": true,
   "terrain": [
    "road"
@@ -6756,13 +6756,13 @@
    "wide-feet"
   ],
   "highlights": [
-   "35/29 mm stack",
+   "39/33 mm stack",
    "Rocker geometry",
    "Narrow to X-wide sizes"
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F9LJFCT9/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "saucony-hurricane-26",
@@ -6816,7 +6816,7 @@
   "stack_heel_mm": null,
   "stack_forefoot_mm": null,
   "drop_mm": 4,
-  "weight_g": 190,
+  "weight_g": 200,
   "wide_available": false,
   "terrain": [
    "road"
@@ -6837,7 +6837,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0CM9ZND9R/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "saucony-kinvara-16",
@@ -6851,10 +6851,10 @@
   "foam_class": null,
   "plated": false,
   "cushioning_1_10": 5,
-  "stack_heel_mm": 29,
-  "stack_forefoot_mm": 25,
+  "stack_heel_mm": 28,
+  "stack_forefoot_mm": 24,
   "drop_mm": 4,
-  "weight_g": 198,
+  "weight_g": 206,
   "wide_available": false,
   "terrain": [
    "road"
@@ -6868,13 +6868,13 @@
    "tempo"
   ],
   "highlights": [
-   "29/25 mm stack",
+   "28/24 mm stack",
    "4 mm drop",
-   "Light at 198 g"
+   "Light at 206 g"
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0DJWPHF9D/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/best-running-shoes/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "saucony-omni-22",
@@ -7006,7 +7006,7 @@
   "terrain": [
    "road"
   ],
-  "price": 140,
+  "price": 145,
   "price_type": "list_price_at_last_check",
   "currency": "USD",
   "stock_status": "unknown",
@@ -7021,7 +7021,7 @@
   ],
   "affiliate_url": "https://www.amazon.com/dp/B0F9LKXQC5/?tag=papalex-gutf-20",
   "review_url": "https://gearuptofit.com/review/saucony-ride-19/",
-  "last_verified_date": "2026-10-19"
+  "last_verified_date": "2026-12-25"
  },
  {
   "sku": "saucony-tempus-2",

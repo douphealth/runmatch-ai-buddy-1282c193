@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { reportFileName } from './pdf-generator';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { budgetText, buildResultsPDF, fitSummary, getShoeActions, pdfSafe, pickByPriority, replacementWindow, type PDFData } from './pdf-generator';
@@ -188,6 +188,31 @@ describe('PDF report', () => {
     expect(stats.photos).toBe(0);
     expect(stats.pages).toBeGreaterThanOrEqual(6);
     expect(doc.getNumberOfPages()).toBe(stats.pages);
+  });
+
+  it('loads photos a few at a time and tries a dropped one again, so a weak connection does not empty the report', async () => {
+    const tries = new Map<string, number>();
+    let active = 0;
+    let most = 0;
+    vi.stubGlobal('fetch', async (url: string) => {
+      const n = (tries.get(url) ?? 0) + 1;
+      tries.set(url, n);
+      most = Math.max(most, ++active);
+      await new Promise((r) => setTimeout(r, 5));
+      active--;
+      if (n === 1) throw new TypeError('Failed to fetch');
+      const blob = await fetchFromDisk(url);
+      return { ok: !!blob, status: blob ? 200 : 404, blob: async () => blob };
+    });
+    try {
+      const { doc, stats } = await buildResultsPDF(dataFor(base()), { compress: false });
+      expect(stats.photos).toBe(stats.shownShoeIds.length);
+      expect(bytesOf(doc)).toContain('/Subtype /Image');
+      expect(most).toBeLessThanOrEqual(4);
+      expect(Math.max(...tries.values())).toBe(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('names downloads after the first recommended shoe without disclosing quiz answers', () => {

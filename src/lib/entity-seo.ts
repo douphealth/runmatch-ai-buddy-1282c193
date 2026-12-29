@@ -14,7 +14,9 @@
  */
 import { BRANDS, getBrandShoes, type BrandDef } from './brands';
 import { CATEGORIES, getCategoryShoes, type CategoryDef } from './categories';
-import { COMPARISONS, buildComparisonSlug, getAllComparisons, verdictFor, type ResolvedComparison } from './comparisons';
+import { COMPARISONS, buildComparisonSlug, getAllComparisons, type ResolvedComparison } from './comparisons';
+import { comparisonFaqs, comparisonMeta } from './comparison-answer';
+import { factsFor, hasWide, toOz, weightOf } from './shoe-facts';
 import { shoeDatabase, getShoeQualityState, type Shoe } from './shoe-database';
 import { hasShoePhoto, shoePhotoAbsoluteUrl } from './amazon-images';
 import { getWatchOuts, getNewerVersion } from './shoe-insights';
@@ -79,10 +81,7 @@ export const isCategoryIndexable = (cat: CategoryDef): boolean => getCategorySho
 /** Curated pairs only: the app will render ANY two shoes side by side, but only the curated list is meant to be indexed. */
 const curatedComparison = (c: ResolvedComparison) => COMPARISONS.find((p) => (p.a === c.a.id && p.b === c.b.id) || (p.a === c.b.id && p.b === c.a.id));
 
-/**
- * A comparison is only worth indexing when it is curated, both shoes have a
- * photo that really shows them, and each has a dedicated GearUpToFit review.
- */
+/** Only the curated list is indexed: pairs people search for, where both shoes are in our data. */
 export const isComparisonIndexable = (c: ResolvedComparison): boolean =>
   !!curatedComparison(c);
 
@@ -145,14 +144,7 @@ export function categorySeo(cat: CategoryDef): PageSeo {
   };
 }
 
-export function comparisonFaqs(c: ResolvedComparison): { question: string; answer: string }[] {
-  const { a, b } = c;
-  return [
-    { question: `Which is better: ${a.brand} ${a.model} or ${b.brand} ${b.model}?`, answer: verdictFor(a, b).join(' ') },
-    { question: `How do the ${a.brand} ${a.model} and ${b.brand} ${b.model} compare on price?`, answer: `The ${a.brand} ${a.model} has an MSRP of $${a.priceUSD} and the ${b.brand} ${b.model} has an MSRP of $${b.priceUSD}. Retail prices change, so check the current price before you buy.` },
-    { question: `What is the weight difference between the ${a.brand} ${a.model} and ${b.brand} ${b.model}?`, answer: `The ${a.brand} ${a.model} is listed at ${a.weightGrams} g and the ${b.brand} ${b.model} at ${b.weightGrams} g (men's US 9 reference).` },
-  ];
-}
+export { comparisonFaqs };
 
 export function comparisonSeo(c: ResolvedComparison): PageSeo {
   // A reversed URL (b-vs-a) of a curated pair canonicalises to the curated order.
@@ -160,9 +152,10 @@ export function comparisonSeo(c: ResolvedComparison): PageSeo {
   const canonical = appUrl(`compare/${curated ? buildComparisonSlug(curated.a, curated.b) : c.slug}`);
   const indexable = isComparisonIndexable(c);
   const ogImage = hasShoePhoto(c.a) ? shoeOgImage(c.a) : DEFAULT_OG_IMAGE;
+  const { title, description } = comparisonMeta(c);
   return {
-    title: c.title,
-    description: c.description,
+    title,
+    description,
     canonical,
     robots: robotsFor(indexable),
     indexable,
@@ -175,22 +168,26 @@ export function comparisonSeo(c: ResolvedComparison): PageSeo {
       ]),
       faqPage(comparisonFaqs(c)),
       shoeItemList(c.h1, [c.a, c.b]),
-      article(c.h1, c.description, canonical, ogImage),
+      article(c.h1, description, canonical, ogImage),
     ],
   };
 }
 
 export function shoeFaqs(shoe: Shoe, useCase: string): { question: string; answer: string }[] {
   const newer = getNewerVersion(shoe);
+  const next = factsFor(shoe)?.successor;
   const watch = getWatchOuts(shoe, undefined, 3);
+  const weight = weightOf(shoe);
+  const wide = hasWide(shoe);
   const faqs = [
     { question: `Who is the ${shoe.brand} ${shoe.model} best for?`, answer: `It is a ${useCase}. Its listed strengths are ${shoe.highlights.join(', ').toLowerCase()}.` },
-    { question: `How much does the ${shoe.brand} ${shoe.model} weigh?`, answer: `It is listed at about ${shoe.weightGrams} g (~${(shoe.weightGrams * 0.0353).toFixed(1)} oz) in a men's sample size.` },
+    { question: `How much does the ${shoe.brand} ${shoe.model} weigh?`, answer: `It is listed at about ${weight.grams} g (${toOz(weight.grams)} oz) in a ${weight.size === "men's sample" ? "men's sample size" : weight.size}.` },
     { question: `What is the heel-to-toe drop of the ${shoe.brand} ${shoe.model}?`, answer: `${shoe.dropMM} mm.${shoe.dropMM <= 4 ? ' A low drop can feel different if you are used to a higher one, so build up mileage gradually.' : ''}` },
-    { question: `Does the ${shoe.brand} ${shoe.model} come in wide sizes?`, answer: shoe.widthOptions ? `Wide widths are listed for the ${shoe.model}.` : `Only a standard width is listed in our data for the ${shoe.model}.` },
+    { question: `Does the ${shoe.brand} ${shoe.model} come in wide sizes?`, answer: wide === true ? `Yes, the ${shoe.model} is sold in wide sizes.` : wide === null ? `We could not confirm a wide ${shoe.model} on the ${shoe.brand} site, so check before you order.` : `Only a standard width is listed in our data for the ${shoe.model}.` },
     { question: `Who should think twice about the ${shoe.brand} ${shoe.model}?`, answer: watch.length > 0 ? watch.join(' ') : 'Nothing stands out in the specs we track, but fit is personal, so try it on if you can.' },
   ];
   if (newer) faqs.push({ question: `Is there a newer version of the ${shoe.brand} ${shoe.model}?`, answer: `Yes, the ${newer.brand} ${newer.model} is in our database and is the better choice if you want the current generation.` });
+  else if (next) faqs.push({ question: `Is there a newer version of the ${shoe.brand} ${shoe.model}?`, answer: `${next.text}.` });
   return faqs;
 }
 
@@ -199,7 +196,7 @@ export function shoeSeo(shoe: Shoe, useCase: string): PageSeo {
   const indexable = isShoeIndexable(shoe);
   const brandDef = BRANDS.find((b) => b.name.toLowerCase() === shoe.brand.toLowerCase());
   const title = `${shoe.brand} ${shoe.model} Specs & Who It Suits (${shoe.year}) | Shoe Finder`;
-  const description = `${shoe.brand} ${shoe.model} (${shoe.year}): ${useCase}. ${shoe.weightGrams} g, ${shoe.dropMM} mm drop, ${shoe.cushioning}/10 cushioning, plus who should skip it.`;
+  const description = `${shoe.brand} ${shoe.model} (${shoe.year}): ${useCase}. ${weightOf(shoe).grams} g, ${shoe.dropMM} mm drop, ${shoe.cushioning}/10 cushioning, plus who should skip it.`;
   const crumbs = [{ name: TOOL_NAME, url: appUrl() }];
   if (brandDef) crumbs.push({ name: `${brandDef.name} running shoes`, url: appUrl(`best-running-shoes/brand/${brandDef.slug}`) });
   crumbs.push({ name: `${shoe.brand} ${shoe.model}`, url: canonical });

@@ -58,7 +58,7 @@ const SEOContent = () => {
           <h2 className="text-xl md:text-2xl font-bold text-foreground">Related guides on GearUpToFit</h2>
           <ul className="space-y-2 list-disc pl-5">
             {RELATED_GUIDES.map((g) => (
-              <li key={g.href}><a className="text-primary hover:underline" href={g.href} target="_blank" rel="noopener">{g.label}</a></li>
+              <li key={g.href}><a className="inline-flex min-h-11 items-center text-primary hover:underline" href={g.href} target="_blank" rel="noopener">{g.label}</a></li>
             ))}
           </ul>
         </section>

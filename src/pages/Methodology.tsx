@@ -40,7 +40,7 @@ const renderBlock = (b: Block, i: number) => {
         <ul key={i} className="space-y-3">
           {b.items.map((it) => (
             <li key={it.href} className="text-sm text-muted-foreground leading-relaxed">
-              <a href={it.href} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">{it.label}</a>
+              <a href={it.href} target="_blank" rel="noopener noreferrer" className="-my-2 inline-flex min-h-11 items-center text-primary hover:underline font-medium">{it.label}</a>
               {it.note && <span> — {it.note}</span>}
             </li>
           ))}
@@ -57,8 +57,8 @@ const Methodology = () => {
 
       <nav aria-label="Breadcrumb" className="container mx-auto px-4 pt-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
-          <li><Link to="/" className="hover:text-foreground transition">Shoe Finder</Link></li>
-          <ChevronRight className="w-3.5 h-3.5" />
+          <li><Link to="/" className="-my-3.5 inline-block py-3.5 hover:text-foreground transition">Shoe Finder</Link></li>
+          <li aria-hidden="true"><ChevronRight className="w-3.5 h-3.5" /></li>
           <li className="text-foreground font-medium" aria-current="page">Methodology</li>
         </ol>
       </nav>
