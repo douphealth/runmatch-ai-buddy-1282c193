@@ -130,7 +130,7 @@ const ShoeDetail = () => {
               className="inline-flex min-h-11 items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition"
             >
               {shoe.sourceURL
-                ? `Manufacturer spec page · checked ${shoe.lastVerified ?? 'recently'}`
+                ? `Manufacturer page · ${shoe.lastVerified ? "catalog check "+shoe.lastVerified : "check date unknown"}`
                 : `Specs compiled by us. Confirm on the ${shoe.brand} site`}
               <ExternalLink className="w-3 h-3" />
             </a>
@@ -138,9 +138,9 @@ const ShoeDetail = () => {
               <p className="mt-3 flex items-start gap-2 text-sm text-warning">
                 <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                 <span>
-                  Older model. The newer{' '}
-                  <Link to={`/shoes/${newer.id}/`} className="underline font-medium">{newer.brand} {newer.model}</Link>{' '}
-                  has replaced it, so sizes of this one may be hard to find.
+                  Another version to check locally is the{' '}
+                  <strong>{newer.brand} {newer.model}</strong>{' '}
+                  which may fit differently.
                 </span>
               </p>
             )}

@@ -1,15 +1,27 @@
 import { Link } from 'react-router-dom';
 import Shop from './Shop';
+import { useEffect,useRef } from 'react';
+import {track} from '@/lib/analytics';
 import { fitWord, type ScoredShoe } from '@/lib/scoring-engine';
 import ShoeImage from './ShoeImage';
 
 interface ShoeComparisonTableProps {
   shoes: ScoredShoe[];
+  fit?: import('@/lib/catalog').FitProfile;
   /** What each column is for, e.g. "Softer". */
   labels?: string[];
 }
 
-const ShoeComparisonTable = ({ shoes, labels }: ShoeComparisonTableProps) => {
+const ShoeComparisonTable = ({ shoes, labels,fit }: ShoeComparisonTableProps) => {
+  const table=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!table.current || typeof IntersectionObserver==='undefined')return;
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){track.comparison();observer.disconnect()}
+    });
+    observer.observe(table.current);
+    return ()=>observer.disconnect();
+  },[]);
   // Compliance: never display hard-coded prices (Amazon Operating Agreement § 5.h).
   // Show MSRP tier instead — the live price is on Amazon.
   const tierLabel = (p: number) => {
@@ -24,11 +36,11 @@ const ShoeComparisonTable = ({ shoes, labels }: ShoeComparisonTableProps) => {
     { key: 'weight', label: 'Weight', format: (s: ScoredShoe) => `${s.shoe.weightGrams}g` },
     { key: 'price', label: 'MSRP Tier', format: (s: ScoredShoe) => tierLabel(s.shoe.priceUSD) },
     { key: 'terrain', label: 'Terrain', format: (s: ScoredShoe) => s.shoe.terrain.join(', ') },
-    { key: 'width', label: 'Wide Fit', format: (s: ScoredShoe) => s.shoe.widthOptions ? 'Yes' : 'No' },
+    { key: 'width', label: 'Wide Fit', format: (s: ScoredShoe) => s.shoe.widthOptions ? 'Listed' : 'Unconfirmed' },
   ];
 
   return (
-    <div className="overflow-x-auto -mx-4 px-4" tabIndex={0} role="region" aria-label="Comparison table, scrolls sideways">
+    <div ref={table} className="overflow-x-auto -mx-4 px-4" tabIndex={0} role="region" aria-label="Comparison table, scrolls sideways">
       <table className="w-full text-xs md:text-sm min-w-[820px]"><caption className="sr-only">Your picks side by side</caption>
         <thead>
           <tr className="border-b border-border/30">
@@ -75,7 +87,10 @@ const ShoeComparisonTable = ({ shoes, labels }: ShoeComparisonTableProps) => {
               <td className="py-2.5 px-2 font-medium text-muted-foreground">{spec.label}</td>
               {shoes.slice(0, 5).map((s) => {
                 const val = spec.format(s);
-                return <td key={s.shoe.id} className="text-center py-2.5 px-2">{val}</td>;
+                const n=spec.key==='weight'?s.shoe.weightGrams:spec.key==='drop'?s.shoe.dropMM:spec.key==='cushioning'?s.shoe.cushioning:undefined;
+                return <td key={s.shoe.id} className="text-center py-2.5 px-2">{val}
+                  {n!==undefined && <meter className="mx-auto block w-20" min={0} max={spec.key==='weight'?450:spec.key==='drop'?16:10} value={n} aria-label={spec.label+' '+val}/>}
+                </td>;
               })}
             </tr>
           ))}
@@ -92,7 +107,7 @@ const ShoeComparisonTable = ({ shoes, labels }: ShoeComparisonTableProps) => {
             {shoes.slice(0, 5).map((s, i) => {
               return (
                 <td key={s.shoe.id} className="text-center py-3 px-2">
-                  <div className="min-w-[155px]"><Shop shoe={s.shoe} placement="comparison_table" position={i+1}/></div>
+                  <div className="min-w-[155px]"><Shop fit={fit} shoe={s.shoe} placement="comparison_table" position={i+1}/></div>
                 </td>
               );
             })}

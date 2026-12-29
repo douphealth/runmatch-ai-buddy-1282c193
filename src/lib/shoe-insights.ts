@@ -1,10 +1,11 @@
+import { releases } from './catalog';
 /**
  * Derived, data-only insights about a shoe. Nothing here asserts an outside
  * fact: every statement is computed from the structured records in
  * shoe-database.ts or from the runner's own quiz answers. That keeps the
  * "honest negatives" and "newer version" notes defensible and testable.
  */
-import { Shoe, shoeDatabase } from './shoe-database';
+import { Shoe, shoeDatabase, allShoesIncludingHidden } from './shoe-database';
 import type { QuizAnswers } from './quiz-data';
 import { getPriceTier } from './price-tier';
 import { factsFor } from './shoe-facts';
@@ -32,24 +33,29 @@ export function parseModel(shoe: Pick<Shoe, 'brand' | 'model'>): ParsedModel {
   return { brand, family: model, version };
 }
 
-const PARSED = new Map<string, ParsedModel>(shoeDatabase.map((s) => [s.id, parseModel(s)]));
+const reviewedIds=new Set(shoeDatabase.map(s=>s.id));
+const PARSED = new Map<string, ParsedModel>(allShoesIncludingHidden.map((s) => [s.id, parseModel(s)]));
 
 /**
  * Returns the newest version of the same shoe family that also exists in our
  * database (same brand, same model name, higher version number), or undefined.
  */
 export function getNewerVersion(shoe: Shoe): Shoe | undefined {
+
   if (!NEWER.has(shoe.id)) NEWER.set(shoe.id, findNewerVersion(shoe));
   return NEWER.get(shoe.id);
 }
 const NEWER = new Map<string, Shoe | undefined>();
 
 function findNewerVersion(shoe: Shoe): Shoe | undefined {
+  const announced=releases.find(r=>r.market===null && r.fields.predecessor?.value===shoe.id && r.fields.lifecycle?.value==='announced');
+  if(announced)return allShoesIncludingHidden.find(s=>s.id===announced.id);
   const me = PARSED.get(shoe.id) ?? parseModel(shoe);
   if (me.version === null) return undefined;
   let best: Shoe | undefined;
   let bestVersion = me.version;
-  for (const other of shoeDatabase) {
+  for (const other of allShoesIncludingHidden) {
+    if(!reviewedIds.has(other.id) && !releases.some(r=>r.id===other.id && r.fields.predecessor?.value===shoe.id))continue;
     if (other.id === shoe.id) continue;
     const p = PARSED.get(other.id);
     if (!p || p.version === null) continue;
@@ -93,7 +99,7 @@ const budgetCovers = (budgets: string[], price: number): boolean =>
 export function getWatchOuts(shoe: Shoe, answers?: QuizAnswers, limit = 4): string[] {
   const out: string[] = [];
   const newer = getNewerVersion(shoe);
-  if (newer) out.push(`Older model: the ${newer.brand} ${newer.model} has replaced it, so sizes may be hard to find. It can be good value if it fits.`);
+  if (newer) out.push(`Older model? Compare with the ${newer.brand} ${newer.model}. Check the local release. An earlier pair can be good value if it fits and costs less.`);
 
   if (answers) {
     if (answers.terrain === 'trail' && !shoe.terrain.includes('trail'))
@@ -136,12 +142,10 @@ const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 /**
  * 0–1 "rides like the shoe you already run in" score, from spec closeness
  * (cushioning 40%, drop 30%, weight 30%) plus small category/brand affinity.
- * A direct newer version of the same shoe scores highest.
+ * Only the actual pair is known to match exactly.
  */
 export function similarityToCurrent(candidate: Shoe, current: Shoe): number {
-  if (candidate.id === current.id) return getNewerVersion(current) ? 0.55 : 0.9;
-  const newer = getNewerVersion(current);
-  if (newer && candidate.id === newer.id) return 1;
+  if (candidate.id === current.id) return 1;
 
   const cushion = 1 - clamp01(Math.abs(candidate.cushioning - current.cushioning) / 5);
   const drop = 1 - clamp01(Math.abs(candidate.dropMM - current.dropMM) / 8);

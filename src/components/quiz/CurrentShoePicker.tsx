@@ -135,7 +135,7 @@ const CurrentShoePicker = ({ answers, setAnswer }: CurrentShoePickerProps) => {
             <p className="font-bold truncate">{label(selected)}</p>
             {newer && (
               <p className="text-xs text-muted-foreground mt-0.5">
-                The {label(newer)} has replaced it. If you like this pair, we show that one first.
+                The {label(newer)} may be a later generation. Check local release and fit. You can keep a comfortable pair.
               </p>
             )}
           </div>

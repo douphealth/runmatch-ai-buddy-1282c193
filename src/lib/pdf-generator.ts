@@ -1,3 +1,4 @@
+import type { FitProfile } from './catalog';
 import { checkWear } from './wear-check';
 /**
  * Shoe Finder personal report (PDF).
@@ -31,16 +32,14 @@ import { checkWear } from './wear-check';
  */
 import jsPDF from 'jspdf';
 import { encodeAnswers, generateSlug, type QuizAnswers } from './quiz-data';
-import type { ShoeRecommendation } from './recommendation-engine';
+import { generateRecommendation, type ShoeRecommendation } from './recommendation-engine';
 import {
   FACTOR_LABELS,
   INJURY_RACE_PENALTY,
   INJURY_SPEED_PENALTY,
-  PREVIOUS_GENERATION_PENALTY,
   SCORING_FAMILIARITY_WEIGHT,
   SCORING_WEIGHTS,
   fitWord,
-  scoreShoes,
   type ScoredShoe,
 } from './scoring-engine';
 import { buildShortlist, tieSentence } from './shortlist';
@@ -49,7 +48,7 @@ import { shoeImageSlug } from './shoe-images';
 import { resolveShoePhoto } from './amazon-images';
 import { assetPath } from './asset-path';
 import { REPLACEMENT_STATEMENT, ROTATION_STATEMENT, ROTATION_STATEMENT_SHORT } from './evidence';
-import { getAmazonLinkForShoe, getAmazonListingNote } from './amazon-link';
+import { listingForProfile, getAmazonListingNote } from './amazon-link';
 import { selectGear, toGearCard } from './gear-catalog';
 import { getBrandBuyLink } from './shoe-sources';
 import { getPriceTier, SHOE_DATABASE_LAST_UPDATED_LABEL } from './price-tier';
@@ -290,21 +289,21 @@ function brandSiteAction(shoe: Shoe): { url: string; label: string } | null {
 }
 
 /** Which buttons a shoe gets. Exported so tests can pin the accuracy rules. */
-export function getShoeActions(shoe: Shoe): ShoeActions {
-  const url = getAmazonLinkForShoe(shoe.id, shoe.brand, shoe.model, shoe.amazonASIN);
+export function getShoeActions(shoe: Shoe, fit?:FitProfile): ShoeActions {
+  const url = listingForProfile(shoe.id,fit);
   const note = getAmazonListingNote(shoe.id);
   return {
     buy: url ? { url, label: note ? `BUY ON AMAZON (${note.toUpperCase()})` : 'BUY ON AMAZON' } : null,
     review: isGenericReview(shoe.reviewURL)
       ? { url: shoe.reviewURL, label: 'OUR BEST SHOES GUIDE' }
       : { url: shoe.reviewURL, label: 'READ OUR REVIEW' },
-    brandSite: brandSiteAction(shoe),
+    brandSite: fit?.market && fit.market!=='US' ? null : brandSiteAction(shoe),
   };
 }
 
 /** Draws the best two buttons for a shoe in a row; returns nothing. */
-function shoeButtons(d: Doc, x: number, y: number, w: number, h: number, shoe: Shoe) {
-  const a = getShoeActions(shoe);
+function shoeButtons(d: Doc, x: number, y: number, w: number, h: number, shoe: Shoe, fit?: FitProfile) {
+  const a = getShoeActions(shoe,fit);
   const gap = 2.5;
   if (a.buy) {
     const bw = Math.round(w * 0.58);
@@ -659,7 +658,7 @@ export interface PriorityPick {
  */
 export function pickByPriority(pool: ScoredShoe[], primary: ScoredShoe, wantsWide: boolean): PriorityPick[] {
   const floor = Math.max(40, primary.matchPercent - 20);
-  const cands = pool.filter((s) => s.shoe.id !== primary.shoe.id && !s.newerVersion && s.matchPercent >= floor).slice(0, 14);
+  const cands = pool.filter((s) => s.shoe.id !== primary.shoe.id && s.matchPercent >= floor).slice(0, 14);
   const used = new Set<string>();
   const out: PriorityPick[] = [];
   const take = (label: string, ok: (s: ScoredShoe) => boolean, rank: (a: ScoredShoe, b: ScoredShoe) => number, why: (s: ScoredShoe) => string) => {
@@ -681,8 +680,8 @@ export function pickByPriority(pool: ScoredShoe[], primary: ScoredShoe, wantsWid
 // ---------------------------------------------------------------------------
 
 /** One button for a shoe card: Amazon when verified, otherwise the honest fallback. */
-function oneButton(d: Doc, x: number, y: number, w: number, h: number, shoe: Shoe, short = false) {
-  const a = getShoeActions(shoe);
+function oneButton(d: Doc, x: number, y: number, w: number, h: number, shoe: Shoe, short = false, fit?: FitProfile) {
+  const a = getShoeActions(shoe,fit);
   if (a.buy) button(d, x, y, w, h, short ? (a.buy.label.includes('(') ? "BUY (WOMEN'S)" : 'BUY ON AMAZON') : a.buy.label, a.buy.url, 'primary');
   else if (a.brandSite) button(d, x, y, w, h, a.brandSite.label, a.brandSite.url, 'muted');
   else button(d, x, y, w, h, a.review.label, a.review.url, 'secondary');
@@ -693,8 +692,11 @@ export async function buildResultsPDF(
   options: BuildOptions = {},
 ): Promise<{ doc: jsPDF; stats: { pages: number; photos: number; buyButtons: number; shownShoeIds: string[] } }> {
   const get = options.fetchImage ?? photoFetcher();
-  const { answers, recommendation: rec, rotation } = data;
-  const shortlist = buildShortlist(answers);
+  const { rotation } = data;
+  const region = data.answers.fitProfile;
+  const answers = {...data.answers, injuries:[], fitProfile:undefined};
+  const rec=generateRecommendation(answers);
+  const shortlist = buildShortlist(data.answers);
   if (shortlist.stop) throw new Error('No shoe report: these answers call for a clinician first.');
   const roles = new Map(shortlist.picks.map((p) => [p.scored.shoe.id, p.label]));
   const roleOf = (sc: ScoredShoe) => roles.get(sc.shoe.id) ?? fitWord(sc);
@@ -702,10 +704,9 @@ export async function buildResultsPDF(
   const slug = data.slug ?? generateSlug(answers);
   const current = shoeDatabase.find(shoe => shoe.id === answers.currentShoe);
   const wear = current && answers.currentShoeKm != null ? checkWear(current, answers.currentShoeKm, answers) : null;
-  const pool = scoreShoes(answers);
-  const lead = data.topShoes && data.topShoes.length > 0 ? data.topShoes : shortlist.picks.map((p) => p.scored);
-  // The picks the page showed, then the rest of the ranking in the same order.
-  const ordered = [...lead, ...pool.filter((p) => !lead.some((t) => t.shoe.id === p.shoe.id))];
+  const pool = shortlist.picks.map(p=>p.scored);
+  if (!pool.length) throw Error('No compatible shortlist for export');
+  const ordered = pool;
   const top3 = ordered.slice(0, 3);
   const top5 = ordered.slice(0, 5);
   const more = ordered.slice(3, 10);
@@ -716,7 +717,7 @@ export async function buildResultsPDF(
   const reportDate = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   const wantsWide = answers.footType === 'wide';
   const priorities = pickByPriority(ordered, ordered[0], wantsWide).slice(0, 4);
-  const gear = selectGear(answers, 6).map(toGearCard);
+  const gear = region?.market && region.market!=='US' ? [] : selectGear(answers, 6).map(toGearCard);
 
   const d = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: options.compress ?? true });
   d.setProperties({
@@ -753,7 +754,7 @@ export async function buildResultsPDF(
 
   const buyShown = new Set<string>();
   const countBuy = (shoe: Shoe) => {
-    if (getShoeActions(shoe).buy) buyShown.add(shoe.id);
+    if (getShoeActions(shoe,region).buy) buyShown.add(shoe.id);
   };
 
   // =========================================================================
@@ -766,9 +767,9 @@ export async function buildResultsPDF(
   const small = { size: 8, bold: true, color: C.red };
   const display = { bold: true, color: C.ink, lh: 1.04 };
   const actions = (shoe: Shoe, x: number, top: number, width: number) => {
-    const a = getShoeActions(shoe);
+    const a = getShoeActions(shoe,region);
     if (a.buy) button(d, x, top, width, 10, a.buy.label.includes('(') ? "CHECK WOMEN'S SIZES ON AMAZON" : 'CHECK SIZES ON AMAZON', a.buy.url, 'primary');
-    else oneButton(d,x,top,width,10,shoe);
+    else oneButton(d,x,top,width,10,shoe,false,region);
     countBuy(shoe);
   };
   fill(d, C.band);
@@ -791,7 +792,7 @@ export async function buildResultsPDF(
     const img = d.getImageProperties(large.data);
     const scale = Math.min(101/img.width,70/img.height);
     d.addImage(large.data,large.format,145.5-img.width*scale/2,89-img.height*scale/2,img.width*scale,img.height*scale,undefined,'FAST');
-    const buy = getShoeActions(first).buy;
+    const buy = getShoeActions(first,region).buy;
     if (buy) d.link(95,54,101,70,{url:buy.url});
   } else photoFrame(d,95,55,101,68,null,first);
 
@@ -801,7 +802,7 @@ export async function buildResultsPDF(
     text(d,label,x,134,{...small,size:7,maxW:40});
     text(d,v,x,140,{...display,size:12,maxW:41,maxLines:1});
   });
-  text(d,'Your top 3 at a glance',M,159,{...display,size:16});
+  text(d,top3.length===3?'Your top 3 at a glance':'Your shortlist',M,159,{...display,size:16});
   text(d,'Differences from the first pick',M+95,161,{size:9,color:C.muted,maxW:87,align:'right'});
   top3.slice(1).forEach((sc,i)=>{
     const s=sc.shoe;
@@ -862,7 +863,7 @@ export async function buildResultsPDF(
     let px = rx;
     px += pill(d, px, y + 22, tier.label.toUpperCase(), C.redSoft, C.redDark) + 2;
     px += pill(d, px, y + 22, `${s.year} MODEL`, C.panel, C.muted) + 2;
-    if (primary.newerVersion) pill(d, px, y + 22, 'NEWER VERSION EXISTS', C.amberSoft, C.amber);
+    if (primary.newerVersion) pill(d, px, y + 22, 'CHECK MODEL UPDATE', C.amberSoft, C.amber);
     const specs: [string, string][] = [
       ['CUSHIONING', `${s.cushioning} / 10`],
       ['HEEL DROP', `${s.dropMM} mm`],
@@ -916,7 +917,7 @@ export async function buildResultsPDF(
     let ry = fitY + 5;
     for (const t of fs.elsewhere) ry += text(d, `${BUL}  ${t}`, wx, ry, { size: 7.4, color: C.text, maxW: colW, maxLines: 2, lh: 1.25 }) + 0.8;
 
-    shoeButtons(d, x0 + 8, y + heroH - 13.5, CW - 16, 9, s);
+    shoeButtons(d, x0 + 8, y + heroH - 13.5, CW - 16, 9, s,region);
     countBuy(s);
     y += heroH + 8;
   }
@@ -946,7 +947,7 @@ export async function buildResultsPDF(
       text(d, `${s.brand} ${s.model}`, x0 + 3, y + 35.6, { size: 7.6, bold: true, color: C.ink, maxW: pw - 6, maxLines: 2, lh: 1.1 });
       text(d, fitWord(p.sc), x0 + 3, y + 43.2, { size: 6.8, bold: true, color: scoreColor(p.sc.matchPercent), maxW: pw - 6, maxLines: 1 });
       text(d, p.why, x0 + 3, y + 46.6, { size: 6.4, color: C.muted, maxW: pw - 6, maxLines: 1 });
-      oneButton(d, x0 + 2.5, y + 51, pw - 5, 5.6, s, true);
+      oneButton(d, x0 + 2.5, y + 51, pw - 5, 5.6, s, true,region);
       countBuy(s);
     });
     y += 58 + 7;
@@ -964,7 +965,7 @@ export async function buildResultsPDF(
     const rowsN = 10;
     ensure(14 + 44 + rowsN * rowH + 36);
     sections.set('Compare',d.getNumberOfPages());
-    y = sectionHeading(d, y, 'Your top 3, side by side', `${tie ? `${tie} ` : ''}Weight and drop are published figures; cushioning is our own scale.`);
+    y = sectionHeading(d, y, top3.length===3?'Your top 3, side by side':'Your shortlist in detail', `${tie ? `${tie} ` : ''}Weight and drop are published figures; cushioning is our own scale.`);
     // header: photo, name, match
     cols.forEach((sc, i) => {
       const x0 = M + labelW + i * colW;
@@ -991,7 +992,7 @@ export async function buildResultsPDF(
       { label: 'HEEL DROP', value: (sc) => `${sc.shoe.dropMM} mm` },
       { label: 'WEIGHT', value: (sc) => `${sc.shoe.weightGrams} g`, win: edge((s) => s.weightGrams, 'min'), winLabel: 'LIGHTEST' },
       { label: 'TERRAIN', value: (sc) => terrainLabel(sc.shoe) },
-      { label: 'MODEL YEAR', value: (sc) => (sc.newerVersion ? `${sc.shoe.year} (newer exists)` : String(sc.shoe.year)) },
+      { label: 'MODEL YEAR', value: (sc) => (sc.newerVersion ? `${sc.shoe.year} (check update)` : String(sc.shoe.year)) },
       { label: 'PRICE BAND', value: (sc) => getPriceTier(sc.shoe.priceUSD).label, win: edge((s) => s.priceUSD, 'min'), winLabel: 'LOWEST' },
       { label: 'WIDE SIZES', value: (sc) => (sc.shoe.widthOptions ? 'Listed' : 'Not listed') },
       { label: 'BEST FOR', value: (sc) => sc.shoe.bestFor.slice(0, 2).map(prettyTag).join(', ') },
@@ -1091,7 +1092,7 @@ export async function buildResultsPDF(
     if (s.watchOuts[0]) {
       text(d, `Watch out: ${s.watchOuts[0]}`, rx, ty + 0.6, { size: 7.4, italic: true, color: C.amber, maxW: rw, maxLines: 2, lh: 1.25 });
     }
-    shoeButtons(d, M + 8, y + ch - 11.5, CW - 16, 8, s.shoe);
+    shoeButtons(d, M + 8, y + ch - 11.5, CW - 16, 8, s.shoe,region);
     countBuy(s.shoe);
     y += ch + 5;
   }
@@ -1139,7 +1140,7 @@ export async function buildResultsPDF(
       x += col.photo;
       text(d, s.brand.toUpperCase(), x, y + 2.8, { size: 6.2, bold: true, color: C.red, maxW: col.name - 3, maxLines: 1 });
       text(d, s.model, x, y + 6.4, { size: 8.8, bold: true, color: C.ink, maxW: col.name - 3, maxLines: 2, lh: 1.1 });
-      const watch = sc.newerVersion ? `A newer version exists: ${nameOf(sc.newerVersion)}.` : `${CATEGORY_LABEL[s.category]}  |  ${getPriceTier(s.priceUSD).label}`;
+      const watch = sc.newerVersion ? `Compare the model number with ${nameOf(sc.newerVersion)}.` : `${CATEGORY_LABEL[s.category]}  |  ${getPriceTier(s.priceUSD).label}`;
       text(d, watch, x, y + 14.8, { size: 6.6, italic: !!sc.newerVersion, color: sc.newerVersion ? C.amber : C.muted, maxW: col.name - 3, maxLines: 2, lh: 1.15 });
       x += col.name;
       text(d, fitWord(sc), x, y + rowH / 2 - 2.2, { size: 8.2, bold: true, color: C.ink, align: 'center', maxW: col.match });
@@ -1149,7 +1150,7 @@ export async function buildResultsPDF(
         text(d, v, x, y + rowH / 2 - 2.2, { size: 8.2, bold: true, color: C.ink, align: 'center', maxW: w });
         x += w;
       });
-      const a = getShoeActions(s);
+      const a = getShoeActions(s,region);
       const bx = x + 2;
       const bw = col.buy - 4;
       if (a.buy) {
@@ -1167,7 +1168,7 @@ export async function buildResultsPDF(
     y += 3;
     const notes = [
       'Fit: how well the shoe suits your answers. It is not a quality score. Shoes with the same word are close; comfort decides.',
-      "Cush.: our own 1-10 cushioning scale, not a lab measurement. Drop: heel height minus forefoot height, in mm. G: weight in grams (men's sample size).",
+      "Cush.: our own 1-10 cushioning scale, not a lab measurement. Drop: heel height minus forefoot height, in mm. G: catalog weight in grams. Sample sizes may differ.",
       'A Buy on Amazon button appears only when we have checked that the listing is this exact model. Where we have not, you get a link to our review and to the maker instead of a guess.',
     ].map((n) => `${BUL}  ${n}`);
     const noteOpts = { size: 7.2, color: C.text, maxW: CW - 8, lh: 1.3 } as const;
@@ -1332,12 +1333,12 @@ export async function buildResultsPDF(
   y += half * 7.6 + 3;
   y += text(
     d,
-    `Arch and rolling in count little, because trials that matched shoes to arch type did not lower injury risk. If you name a shoe you already run in, a tenth factor (the feel of that shoe) is added at about ${Math.round((SCORING_FAMILIARITY_WEIGHT / (1 + SCORING_FAMILIARITY_WEIGHT)) * 100)}% and the others scale down. A shoe with a newer version in our database loses ${Math.round(PREVIOUS_GENERATION_PENALTY * 100)} points. If pain or injury is reported, race shoes lose ${Math.round(INJURY_RACE_PENALTY * 100)} and speed shoes ${Math.round(INJURY_SPEED_PENALTY * 100)} points. Commission never changes a ranking.`,
+    `Arch and rolling in count little, because trials that matched shoes to arch type did not lower injury risk. If you name a shoe you already run in, a tenth factor (the feel of that shoe) is added at about ${Math.round((SCORING_FAMILIARITY_WEIGHT / (1 + SCORING_FAMILIARITY_WEIGHT)) * 100)}% and the others scale down. Model age has no scoring penalty. If pain or injury is reported, race shoes lose ${Math.round(INJURY_RACE_PENALTY * 100)} and speed shoes ${Math.round(INJURY_SPEED_PENALTY * 100)} points. Commission never changes a ranking.`,
     M,
     y,
     { size: 7.8, color: C.text, maxW: CW, lh: 1.35 },
   ) + 3;
-  y += text(d, `Shoe data last reviewed ${SHOE_DATABASE_LAST_UPDATED_LABEL}. ${pool.length} shoes scored.  Full methodology: ${SITE_ORIGIN}/shoe-finder/methodology/`, M, y, { size: 7.4, color: C.muted, maxW: CW, url: `${APP_ORIGIN}/methodology/` }) + 5;
+  y += text(d, `Shoe data last reviewed ${SHOE_DATABASE_LAST_UPDATED_LABEL}. ${pool.length} shortlisted. Verify specs and size with the maker.  Full methodology: ${SITE_ORIGIN}/shoe-finder/methodology/`, M, y, { size: 7.4, color: C.muted, maxW: CW, url: `${APP_ORIGIN}/methodology/` }) + 5;
 
   ensure(34);
   const liveUrl = `${APP_ORIGIN}/results/${slug}/?d=${encodeAnswers(answers)}`;

@@ -234,7 +234,7 @@ describe('facts checked again on 25 December 2026', () => {
 
   it('says a newer model exists on the shoe page, in its questions and in the notes next to a quiz result', () => {
     const next = {
-      'adidas-evo-sl': 'EVO SL 2', 'asics-gel-nimbus-28': 'Gel-Nimbus 29', 'brooks-adrenaline-gts-25': 'Adrenaline GTS 26', 'brooks-glycerin-max-2': 'Glycerin Max 3',
+      'adidas-evo-sl': 'EVO SL 2', 'brooks-adrenaline-gts-25': 'Adrenaline GTS 26', 'brooks-glycerin-max-2': 'Glycerin Max 3',
       'hoka-bondi-9': 'Bondi 10', 'nike-alphafly-3': 'Alphafly 4', 'on-cloudsurfer-2': 'Cloudsurfer 3',
     };
     expect(Object.entries(SHOE_FACTS).filter(([, f]) => f.successor).map(([id]) => id).sort()).toEqual(Object.keys(next).sort());

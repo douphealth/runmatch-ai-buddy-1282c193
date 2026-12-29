@@ -64,17 +64,35 @@ export function serializeParams(params: AnalyticsParams = {}): CleanParams {
 export function safePageLocation(href?: string): string {
   try {
     const url = new URL(href ?? window.location.href);
-    url.searchParams.delete('d');
+    for(const key of [...url.searchParams.keys()])if(!/^utm_(source|medium|campaign)$/.test(key))url.searchParams.delete(key);
+    url.hash='';
     return url.toString();
   } catch {
     return '';
   }
 }
 
+const consentKey='shoe-finder.analytics.v1';
+export function hasConsent(){
+  try{return isBrowser() && localStorage.getItem(consentKey)==='yes'}catch{return false}
+}
+export function setConsent(allowed:boolean){
+  if(!isBrowser())return;
+  try {
+    localStorage.setItem(consentKey, allowed?'yes':'no');
+    Reflect.set(window,'ga-disable-'+GA_MEASUREMENT_ID,!allowed);
+    if (!allowed) {
+      localStorage.removeItem('shoe-finder.visit');
+      win().gtag?.('consent','update',{analytics_storage:'denied'});
+    } else {
+      initAnalytics();
+      if(win().__gutfAnalyticsReady)win().gtag?.('consent','update',{analytics_storage:'granted'});
+    }
+  } catch { /* blocked storage leaves analytics off */ }
+}
 function analyticsAllowed(): boolean {
-  if (!isBrowser()) return false;
-  const env = (import.meta as { env?: { PROD?: boolean } }).env;
-  if (!env?.PROD) return false;
+  if (!hasConsent()) return false;
+  if (!import.meta.env.PROD) return false;
   if (!ANALYTICS_HOSTS.includes(window.location.hostname)) return false;
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
   if (nav.globalPrivacyControl === true) return false;
@@ -97,14 +115,19 @@ export function initAnalytics(): void {
         (w.dataLayer as unknown[]).push(arguments);
       };
     }
+    w.gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_personalization:'denied',ad_user_data:'denied'});
     w.gtag('js', new Date());
     // Page views are sent manually (single-page app) with the ?d= payload stripped.
-    w.gtag('config', GA_MEASUREMENT_ID, { send_page_view: false, page_location: safePageLocation() });
+    w.gtag('config', GA_MEASUREMENT_ID, { send_page_view: false, allow_google_signals:false, page_referrer:'', page_location: safePageLocation() });
     // gtag.js is ~300 KB with its linked tags and ~0.8 s of main-thread work on a mid-range phone.
     // Calls above (and every event) are queued in dataLayer, so the script can arrive later without
     // losing them: it loads on the first tap, scroll or key press, or shortly after the page has
     // loaded, whichever comes first. A visitor who leaves within ~2 s of load may not be counted.
+    if(localStorage.getItem('shoe-finder.visit') && !sessionStorage.getItem('shoe-finder.this-visit'))send('repeat_visit');
+    sessionStorage.setItem('shoe-finder.this-visit','1');
+    localStorage.setItem('shoe-finder.visit','1');
     whenPageSettles(() => {
+      if(!analyticsAllowed())return;
       const script = document.createElement('script');
       script.async = true;
       script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
@@ -117,14 +140,14 @@ export function initAnalytics(): void {
 
 
 function send(event: string, params: AnalyticsParams = {}): void {
-  if (!isBrowser()) return;
+  if (!analyticsAllowed()) return;
   try {
     const clean = serializeParams(params);
     const w = win();
     // Mirror to dataLayer for any GTM container that may be attached later.
     w.dataLayer = w.dataLayer || [];
     w.dataLayer.push({ event, ...clean, _source: 'runmatch_ai' });
-    if (w.__gutfAnalyticsReady && typeof w.gtag === 'function') {
+    if (analyticsAllowed() && w.__gutfAnalyticsReady && typeof w.gtag === 'function') {
       w.gtag('event', event, { ...clean, page_location: safePageLocation() });
     }
   } catch {
@@ -173,6 +196,7 @@ export const track = {
       page_title: title ?? (isBrowser() ? document.title : undefined),
     }),
 
+  comparison: () => send('comparison_view'),
   quizView: () => send('quiz_view'),
   quizStart: () => send('quiz_start'),
 

@@ -1,0 +1,26 @@
+name: Weekly catalog review
+on:
+  schedule:
+    - cron: '27 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: shoe-catalog-review
+  cancel-in-progress: false
+jobs:
+  report:
+    if: github.repository == 'douphealth/runmatch-ai-buddy-1282c193' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run catalog:report -- --weekly
+      - run: npm test -- src/lib/catalog.test.ts

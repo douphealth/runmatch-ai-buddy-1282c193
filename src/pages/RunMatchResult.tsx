@@ -1,3 +1,5 @@
+import { CurrentComparison, Profile, TieChoice } from '@/components/results/Advisor';
+import type { FitProfile } from '@/lib/catalog';
 /**
  * The result page. Order on purpose: one clear answer, why it fits, the drawn shoe that shows which answer did what
  * (and what would change it), an honest second option, how to try them on. Everything else comes after that.
@@ -32,7 +34,7 @@ import WhyBreakdown from '@/components/results/WhyBreakdown';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { accessories } from '@/data/accessories';
-import { getAmazonLinkForShoe } from '@/lib/amazon-link';
+import { listingForProfile } from '@/lib/amazon-link';
 import { track } from '@/lib/analytics';
 import { getInjuryArticles, getKitLinks, getRecommendedArticles, getToolLinks } from '@/lib/article-links';
 import { assetPath } from '@/lib/asset-path';
@@ -90,7 +92,6 @@ const Photo = ({ scored, size = 'md' }: { scored: ScoredShoe; size?: 'sm' | 'md'
 );
 
 const nameOf = (p: ScoredShoe) => `${p.shoe.brand} ${p.shoe.model}`;
-const amazonFor = (p: ScoredShoe) => getAmazonLinkForShoe(p.shoe.id, p.shoe.brand, p.shoe.model, p.shoe.amazonASIN);
 
 const LinkList = ({ items }: { items: { url: string; title: string; note?: string }[] }) => (
   <ul className="divide-y divide-border/60">
@@ -125,9 +126,13 @@ const RunMatchResult = () => {
     return { publicAnswers: decoded ?? answersFromSlug(slug), personalized: !!decoded };
   }, [encoded, slug]);
 
+  const [fit, setFit] = useState<FitProfile>({});
+  const [preference,choose]=useState<string>();
+  useEffect(()=>{setFit({});choose(undefined)},[slug,encoded]);
+  const profile = <Profile fit={fit} save={next=>{setFit(next);choose(undefined)}} current={publicAnswers?.currentShoe}/>;
   const answers: QuizAnswers | null = useMemo(
-    () => (publicAnswers ? { ...publicAnswers, injuries: health ?? [] } : null),
-    [publicAnswers, health],
+    () => (publicAnswers ? { ...publicAnswers, fitProfile:fit, preference, injuries: health ?? [] } : null),
+    [publicAnswers, health,fit,preference],
   );
 
   const list = useMemo(() => (answers ? buildShortlist(answers) : null), [answers]);
@@ -194,9 +199,9 @@ const RunMatchResult = () => {
     if (!slug || !publicAnswers || !topShoes.length) return undefined;
     return {
       path: `/results/${slug}${encoded ? `?d=${encodeURIComponent(encodeAnswers(publicAnswers))}` : ''}`,
-      picks: topShoes.slice(0, 3).map((p) => ({ name: nameOf(p), url: amazonFor(p) ?? undefined })),
+      picks: topShoes.slice(0, 3).map((p) => ({ name: nameOf(p), url: listingForProfile(p.shoe.id,fit) ?? undefined })),
     };
-  }, [slug, encoded, publicAnswers, topShoes]);
+  }, [slug, encoded, publicAnswers, topShoes, fit]);
 
   const shareUrl = () => {
     const url = new URL(window.location.href);
@@ -270,6 +275,19 @@ const RunMatchResult = () => {
   const shareOnFacebook = () =>
     window.open(`https://www.facebook.com/dialog/share?app_id=966242223397117&href=${encodeURIComponent(publicResultUrl)}&quote=${encodeURIComponent('I found a running shoe to try first with the free Shoe Finder by GearUpToFit.')}`, '_blank');
 
+  if (answers && list && !list.stop && !first) return (
+    <main id="main-content" className="mx-auto max-w-2xl space-y-5 px-4 py-10">
+      <Helmet><title>No compatible shoe | Shoe Finder</title><meta name="robots" content="noindex,follow" /></Helmet>
+      <h1 className="text-3xl font-bold" role="status">No reliable match</h1>
+      <SafetyNotice answers={answers}/>
+      <p>{list.notes.join(' ')}</p>
+      {answers.terrain==='mixed' && <p>We require a model listed for both road and trail. If you mostly run on one surface, you can select it in the quiz.</p>}
+      {answers.terrain==='track' && <p>Our track listings focus on fast sessions and racing. We do not substitute a race shoe for everyday training.</p>}
+      {fit.width==='extra-wide' && <p>Extra wide needs an exact regional chart. Select the market and size chart in your profile.</p>}
+      {profile}
+      <Link to="/" className="inline-block py-3 underline">Review quiz answers</Link>
+    </main>
+  );
   if (!answers || !list || (!list.stop && (!first || !recommendation || !rotation))) {
     return (
       <main id="main-content" className="flex min-h-screen items-center justify-center bg-gradient-dark px-4">
@@ -301,7 +319,7 @@ const RunMatchResult = () => {
   const safety = getSafetyNotice(answers);
   const tie = tieSentence(list);
   const price = getPriceTier(top.shoe.priceUSD);
-  const amazonUrl = amazonFor(top);
+  const amazonUrl = listingForProfile(top.shoe.id,fit);
   const label = list.keep ? (list.keep.successor ? 'The new version of the pair you like' : 'Keep the pair you like') : safety ? safety.topPickLabel : 'Start with this one';
   const reading = [...getInjuryArticles(answers.injuries).slice(0, 2), ...getRecommendedArticles(withoutHealth(answers))].slice(0, 5);
   const extraPairs = [
@@ -328,7 +346,7 @@ const RunMatchResult = () => {
       <h3 className="text-xl font-bold leading-tight">{nameOf(p.scored)}</h3>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.difference}.</p>
       <p className="mb-4 mt-1 text-sm leading-relaxed">Choose it if {p.chooseIf}.</p>
-      <div className="mt-auto"><Shop shoe={p.scored.shoe} placement="result_alternative" position={i} /></div>
+      <div className="mt-auto"><Shop fit={fit} shoe={p.scored.shoe} placement="result_alternative" position={i} /></div>
     </li>
   );
 
@@ -366,6 +384,9 @@ const RunMatchResult = () => {
         <SafetyNotice answers={answers} />
         {/* Before the shop buttons: a health answer can change the pick, or stop it */}
         {health === null && <HealthCheck onAnswer={answerHealth} />}
+        {profile}
+        {list.question && <TieChoice question={list.question} value={preference} choose={choose}/>}
+        <div className="sr-only" aria-live="polite">{nameOf(top)} · {list.tied} close matches</div>
         <WearCheckCard answers={answers} topMatch={top.shoe} />
 
         {/* 1. The answer */}
@@ -405,7 +426,7 @@ const RunMatchResult = () => {
                   <Button variant="outline" onClick={handleDownloadPDF} className="h-12 flex-1 gap-2 rounded-xl border-primary/60 px-4 font-bold"><Download className="h-4 w-4 text-primary" aria-hidden /> Get the PDF</Button>
                 </div>
               )}
-              <div className="mt-6"><Shop shoe={top.shoe} placement="result_primary_cta" large /></div>
+              <div className="mt-6"><Shop fit={fit} shoe={top.shoe} placement="result_primary_cta" large /></div>
             </div>
           </div>
 
@@ -416,12 +437,12 @@ const RunMatchResult = () => {
                 {list.notes.map((n) => <p key={n}>{n}</p>)}
               </div>
             )}
-            {!tie && !list.keep && <p className="text-sm leading-relaxed md:text-base" data-testid="tie-note"><strong>How sure are we? {fitWord(top)}.</strong> No other shoe in our list fits these answers as well.</p>}
+            {!tie && !list.keep && <p className="text-sm leading-relaxed md:text-base" data-testid="tie-note"><strong>How sure are we? {fitWord(top)}.</strong> Only one candidate remains in this group.</p>}
             <Specs scored={top} />
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               {review(top, 'result_primary_review')}
               <a href={getManufacturerSourceURL(top.shoe)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm underline underline-offset-4 hover:text-primary">
-                {top.shoe.sourceURL ? `Maker's page, checked ${top.shoe.lastVerified ?? SHOE_DATABASE_LAST_UPDATED_LABEL}` : `Confirm the numbers with ${top.shoe.brand}`} <ExternalLink className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+                Check with {top.shoe.brand} <ExternalLink className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
               </a>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">Launch price: {price.range}. Cushioning is our own 1–10 scale. We have not tested this shoe in a lab.</p>
@@ -429,6 +450,7 @@ const RunMatchResult = () => {
           </div>
         </section>
 
+        <CurrentComparison id={answers.currentShoe} pick={top.shoe}/>
         {/* The result by email or as a PDF: right under the answer, where people look for it */}
         {slug && <Shortlist answers={answers} slug={slug} picks={topShoes} rotation={rotation!} onDownload={handleDownloadPDF} />}
 
@@ -453,7 +475,7 @@ const RunMatchResult = () => {
                 <p className="mt-3 text-base leading-relaxed">Choose this one if {second.chooseIf}.</p>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Next to the first pick: {second.difference.charAt(0).toLowerCase() + second.difference.slice(1)}.</p>
                 {second.scored.watchOuts[0] && <p className="mt-2 text-sm leading-relaxed text-muted-foreground"><strong className="text-foreground">Think twice:</strong> {second.scored.watchOuts[0]}</p>}
-                <div className="mt-5"><Shop shoe={second.scored.shoe} placement="result_second_option" position={2} /></div>
+                <div className="mt-5"><Shop fit={fit} shoe={second.scored.shoe} placement="result_second_option" position={2} /></div>
               </div>
             </div>
           </section>
@@ -508,7 +530,7 @@ const RunMatchResult = () => {
                   <p className="mt-4 text-sm font-semibold text-kicker">{e.role}</p>
                   <h3 className="text-xl font-bold">{nameOf(e.scored)}</h3>
                   <p className="mb-4 mt-1 text-sm text-muted-foreground">{e.text} Launch price: {getPriceTier(e.scored.shoe.priceUSD).range}.</p>
-                  <div className="mt-auto"><Shop shoe={e.scored.shoe} placement="rotation_strategy_card" position={i + 2} /></div>
+                  <div className="mt-auto"><Shop fit={fit} shoe={e.scored.shoe} placement="rotation_strategy_card" position={i + 2} /></div>
                 </li>
               ))}
             </ul>
@@ -535,8 +557,8 @@ const RunMatchResult = () => {
         </section>
 
         {topShoes.length >= 3 && (
-          <Section id="compare" title="All picks side by side" lead="Numbers are for a men's sample size. On a phone, swipe the table sideways.">
-            <ShoeComparisonTable shoes={topShoes} labels={list.picks.map((p) => p.label)} />
+          <Section id="compare" title="All picks side by side" lead="Catalog weights can use different sample sizes. Swipe sideways on a phone.">
+            <ShoeComparisonTable fit={fit} shoes={topShoes} labels={list.picks.map((p) => p.label)} />
           </Section>
         )}
 

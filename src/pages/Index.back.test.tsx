@@ -10,8 +10,13 @@ import Index from './Index';
 vi.mock('@/components/quiz/CurrentShoePicker', () => ({ default: () => null }));
 
 const heading = () => document.querySelector('main h1, main h2')?.textContent;
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
-const phoneBack = async () => { window.history.back(); await settle(); };
+const phoneBack = async () => {
+  await act(async () => {
+    const moved = new Promise<void>(resolve => window.addEventListener('popstate', () => resolve(), { once:true }));
+    window.history.back();
+    await moved;
+  });
+};
 const pick = async (name: string) => { fireEvent.click(screen.getByText(name)); await act(async () => { await new Promise((r) => setTimeout(r, 340)); }); };
 
 describe("the phone's Back button in the quiz", () => {

@@ -121,9 +121,8 @@ if (previousGen.length) {
   console.log(`[validate:shoes] ${previousGen.length} previous-generation model(s) (a newer version exists in the database): ${previousGen.map((s) => s.id).join(', ')}`);
 }
 
-// The app shows only shoes with a specific Amazon link AND that listing's photo (see isBuyable). Say which are held back.
-const hidden = allShoesIncludingHidden.filter((s) => !isBuyable(s));
-if (hidden.length) console.log(`[validate:shoes] ${hidden.length} shoe(s) hidden from the app until Amazon has a listing for them: ${hidden.map((s) => s.id).join(', ')}`);
+const hidden = allShoesIncludingHidden.filter(s=>!shoeDatabase.some(r=>r.id===s.id));
+if (hidden.length) console.log(`[validate:shoes] ${hidden.length} shoe(s) pending editorial and specification review: ${hidden.map((s) => s.id).join(', ')}`);
 console.log(`[validate:shoes] checked ${shoeDatabase.length} shoes`);
 if (warnings.length) {
   console.warn(`[validate:shoes] warnings (${warnings.length})`);

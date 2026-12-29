@@ -1,12 +1,18 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { buildAffiliateClickParams, safePageLocation, serializeParams, track } from './analytics';
+import { vi,afterEach,beforeEach, describe, expect, it } from 'vitest';
+import { buildAffiliateClickParams, safePageLocation, serializeParams, setConsent, track } from './analytics';
 
+vi.mock('./site-config',()=>({GA_MEASUREMENT_ID:'TEST',ANALYTICS_HOSTS:[window.location.hostname]}));
+vi.mock('./page-timing',()=>({whenPageSettles:vi.fn()}));
+afterEach(()=>{ vi.unstubAllEnvs(); vi.unstubAllGlobals() });
 type DL = Record<string, unknown>[];
 const dataLayer = () => (window as unknown as { dataLayer: DL }).dataLayer;
 const last = () => dataLayer()[dataLayer().length - 1];
 
 beforeEach(() => {
+  vi.stubEnv('PROD',true);
+  localStorage.setItem('shoe-finder.analytics.v1','yes');
   (window as unknown as { dataLayer: DL }).dataLayer = [];
+  Reflect.deleteProperty(window,'__gutfAnalyticsReady'); Reflect.deleteProperty(window,'gtag');
 });
 
 describe('serializeParams (GA4 limits and naming)', () => {
@@ -25,6 +31,13 @@ describe('serializeParams (GA4 limits and naming)', () => {
 });
 
 describe('privacy', () => {
+  it('blocks both the queue and network until opt-in and after revocation',()=>{
+    setConsent(false); track.quizStart(); track.comparison(); expect(dataLayer()).toEqual([]);
+    setConsent(true); track.comparison(); expect(dataLayer().some(e=>e.event==='comparison_view')).toBe(true);
+    const n=dataLayer().length;
+    setConsent(false); track.affiliateClick({}); expect(dataLayer().filter(e=>e.event==='affiliate_click')).toHaveLength(0);
+    expect(n).toBeGreaterThan(0);
+  });
   it('strips the ?d= answers payload (it encodes injury history) from page locations', () => {
     const url = safePageLocation('https://gearuptofit.com/shoe-finder/results/neutral-10k-road-neutral?d=eyJpbmp1cmllcyI6WyJrbmVlIl19&utm_source=x');
     expect(url).not.toContain('d=');

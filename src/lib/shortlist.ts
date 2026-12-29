@@ -1,18 +1,10 @@
-/**
- * Turns scores into an answer a person can use.
- *
- * Scoring says how well each shoe fits. Many shoes end up practically equal, so this module
- *  1. drops shoes that cannot do the job (wrong surface, wrong role, no wide size when one is needed, superseded model),
- *  2. treats scores within TIE_MARGIN as a tie and says so,
- *  3. picks one clear starting point from the tie by a published rule, never by commission,
- *  4. fills the other four places with shoes that differ in a way the visitor can feel or see.
- */
+/** Apply constraints before scoring, preserve ties and offer up to two distinct alternatives. */
 import type { QuizAnswers } from './quiz-data';
-import { getPriceTier } from './price-tier';
 import { getTriage, hasReportedInjury, needsWideShoe } from './safety';
 import { scoreShoes, TIE_MARGIN, type ScoredShoe } from './scoring-engine';
 import { shoeDatabase, type Shoe } from './shoe-database';
-import { getNewerVersion } from './shoe-insights';
+import { allowsVariant, variantFor } from './catalog';
+import { askOnce, reflectsPreference, type TieQuestion } from './tie-question';
 
 export type PickRole = 'first' | 'softer' | 'firmer' | 'lighter' | 'lower-drop' | 'higher-drop' | 'cheaper' | 'support' | 'faster' | 'brand' | 'same-kind' | 'above-range';
 
@@ -30,6 +22,9 @@ export interface ShortlistPick {
 export interface Shortlist {
   /** True when the visitor should see a clinician first: no shoes are offered. */
   stop: boolean;
+  question?:TieQuestion;
+  choice?:string;
+  originalTied?:number;
   picks: ShortlistPick[];
   /** How many shoes fit about equally well, the first pick included. */
   tied: number;
@@ -41,7 +36,6 @@ export interface Shortlist {
   keep?: { current: Shoe; successor?: Shoe };
 }
 
-const name = (s: Shoe) => `${s.brand} ${s.model}`;
 const RUNNING_ROLES: Record<string, Shoe['category'][]> = {
   walk: ['daily', 'max-cushion', 'stability', 'hybrid'],
   easy: ['daily', 'max-cushion', 'stability', 'hybrid'],
@@ -51,8 +45,16 @@ const RUNNING_ROLES: Record<string, Shoe['category'][]> = {
 };
 
 function fitsSurface(shoe: Shoe, terrain: string): boolean {
-  if (terrain === 'trail') return shoe.category === 'trail';
-  return shoe.terrain.includes('road');
+  if (terrain === 'trail') return shoe.category === 'trail' && shoe.terrain.includes('trail');
+  if(terrain==='mixed')return shoe.terrain.includes('road') && shoe.terrain.includes('trail');
+  if(terrain==='track')return shoe.terrain.includes('track');
+  return terrain==='road' && shoe.terrain.includes('road');
+}
+
+function fitsProfile(shoe:Shoe, a:QuizAnswers) {
+  const fit=a.fitProfile;
+  if(fit && (fit.width==='standard'||fit.width==='narrow') && (needsWideShoe(a)||fit.toeRoom))return false;
+  return !fit || allowsVariant(variantFor(shoe.id,fit),fit);
 }
 
 function fitsRole(shoe: Shoe, answers: QuizAnswers): boolean {
@@ -72,7 +74,7 @@ const median = (xs: number[]) => {
 
 /**
  * The published tie-break: a favorite brand first, then the shoe whose cushioning, drop and weight are closest to the
- * middle of the tied group (the safest pair to start trying on), then the newer model. Commission is not an input.
+ * middle of the tied group (the safest pair to start trying on), then a stable ID. Commission is not an input.
  */
 function orderTie(tied: ScoredShoe[], answers: QuizAnswers): ScoredShoe[] {
   const mid = { c: median(tied.map((t) => t.shoe.cushioning)), d: median(tied.map((t) => t.shoe.dropMM)), w: median(tied.map((t) => t.shoe.weightGrams)) };
@@ -80,7 +82,7 @@ function orderTie(tied: ScoredShoe[], answers: QuizAnswers): ScoredShoe[] {
   const liked = new Set(answers.brand.map((b) => b.toLowerCase()));
   const brand = (s: Shoe) => (liked.has(s.brand.toLowerCase()) ? 0 : 1);
   return [...tied].sort((a, b) =>
-    brand(a.shoe) - brand(b.shoe) || off(a.shoe) - off(b.shoe) || b.shoe.year - a.shoe.year || a.shoe.id.localeCompare(b.shoe.id));
+    brand(a.shoe) - brand(b.shoe) || off(a.shoe) - off(b.shoe) || a.shoe.id.localeCompare(b.shoe.id));
 }
 
 interface Contrast { role: PickRole; label: string; chooseIf: string; difference: string; size: number }
@@ -116,60 +118,36 @@ function contrasts(first: Shoe, other: Shoe, walking: boolean): Contrast[] {
   if (weight <= -20) out.push({ role: 'lighter', label: 'Lighter', size: -weight / 25, difference: say(grams(weight)), chooseIf: 'the first pick feels heavy on your foot' });
   if (drop <= -3) out.push({ role: 'lower-drop', label: 'Lower heel', size: -drop / 4, difference: say(`heel drop ${other.dropMM} mm instead of ${first.dropMM} mm`), chooseIf: `your current ${walking ? 'shoes are' : 'pair is'} already flat and you like that` });
   if (drop >= 3) out.push({ role: 'higher-drop', label: 'Higher heel', size: drop / 4, difference: say(`heel drop ${other.dropMM} mm instead of ${first.dropMM} mm`), chooseIf: 'you are used to a raised heel' });
-  const t1 = getPriceTier(first.priceUSD);
-  const t2 = getPriceTier(other.priceUSD);
-  if (t2.tier !== t1.tier && other.priceUSD <= first.priceUSD - 20)
-    out.push({ role: 'cheaper', label: 'Costs less', size: (first.priceUSD - other.priceUSD) / 25, difference: say(`launch price ${t2.range.replace(' MSRP', '')} instead of ${t1.range.replace(' MSRP', '')}`), chooseIf: 'you would rather spend less; a higher price does not mean a better fit' });
   return out.sort((a, b) => b.size - a.size);
 }
 
 const EMPTY: Shortlist = { stop: true, picks: [], tied: 0, eligible: 0, notes: [] };
 
-function compute(answers: QuizAnswers): Shortlist {
+export function compute(answers: QuizAnswers, inventory:Shoe[]=shoeDatabase): Shortlist {
   if (getTriage(answers).stop) return EMPTY;
   const notes: string[] = [];
-  const wide = needsWideShoe(answers);
-  const surface = answers.terrain === 'trail' ? 'trail' : 'road';
-  const usable = (list: ScoredShoe[]) => list.filter((s) => fitsSurface(s.shoe, answers.terrain) && !s.newerVersion);
-  const inBudget = usable(scoreShoes(answers));
-  const anyBudget = answers.budget.length ? usable(scoreShoes(answers, { ignoreBudget: true })) : inBudget;
-  const role = (s: ScoredShoe) => fitsRole(s.shoe, answers);
-  const width = (s: ScoredShoe) => !wide || s.shoe.widthOptions;
+  const wide = needsWideShoe(answers) || !!answers.fitProfile?.toeRoom || answers.fitProfile?.width==='wide';
+  const surface = answers.terrain;
+  const pool = scoreShoes(answers,{candidates: inventory.filter(s=>fitsSurface(s,surface) &&
+    fitsRole(s,answers) && (!wide || s.widthOptions) && fitsProfile(s, answers))});
+  if (!pool.length) return { stop:false, picks:[], tied:0, eligible:0,
+    notes:['No reliable match for this surface, use, width and US launch budget. Check another range or review your fit details.'] };
 
-  // Give way in this order: role, then budget. A wide size is never given up silently.
-  let pool = inBudget.filter((s) => role(s) && width(s));
-  if (!pool.length) {
-    pool = inBudget.filter((s) => width(s) && s.shoe.category !== 'race' && s.shoe.category !== 'speed');
-    if (pool.length) notes.push(`We list no ${answers.paceGoal === 'race' ? 'race' : 'fast'} shoe at the launch price you chose${wide ? ' in a wide size' : ''}. These are everyday shoes. They will do the job, but they are not built for speed.`);
-  }
-  if (!pool.length) {
-    pool = anyBudget.filter((s) => role(s) && width(s)).sort((a, b) => a.shoe.priceUSD - b.shoe.priceUSD).slice(0, 12).sort((a, b) => b.score - a.score);
-    if (pool.length) notes.push(`We list no ${surface} shoe${wide ? ' with wide sizes' : ''} at the launch price you chose. These are the closest in price, so check what shops charge today.`);
-  }
-  if (!pool.length) {
-    pool = anyBudget.filter(width);
-    notes.push('We list no shoe that does exactly this job in the width you need. Treat these as a starting point.');
-  }
-  if (!pool.length) return { stop: false, picks: [], tied: 0, eligible: 0, notes };
-  pool = [...pool].sort((a, b) => b.score - a.score);
-
-  const tiedGroup = pool.filter((s) => pool[0].score - s.score < TIE_MARGIN);
+  const current = inventory.find(s=>s.id===answers.currentShoe);
+  const likesIt = current && !answers.currentShoeIssues?.some(i=>i!=='none');
+  const group = pool.filter(s => pool[0].score - s.score < TIE_MARGIN);
+  const question = askOnce(group.map(s=>s.shoe),answers);
+  const choice = question?.options.find(o=>o.value===answers.preference);
+  const tiedGroup = choice ? group.filter(s=>reflectsPreference(s.shoe,choice.value)) : group;
   const ordered = orderTie(tiedGroup, answers);
-  let first = ordered[0];
-
-  // Someone who likes their pair should hear that first.
-  let keep: Shortlist['keep'];
-  const current = answers.currentShoe ? shoeDatabase.find((s) => s.id === answers.currentShoe) : undefined;
-  const likesIt = current && !(answers.currentShoeIssues ?? []).some((i) => i !== 'none');
-  if (current && likesIt && fitsSurface(current, answers.terrain) && (!wide || current.widthOptions) && !(hasReportedInjury(answers) && ['race', 'speed'].includes(current.category))) {
-    const successor = getNewerVersion(current);
-    keep = { current, successor };
-    const hit = scoreShoes(answers, { ignoreBudget: true }).find((s) => s.shoe.id === (successor ?? current).id);
-    if (hit) {
-      first = hit;
-      if (answers.budget.length && !inBudget.some((s) => s.shoe.id === hit.shoe.id)) notes.push(`The ${name(hit.shoe)} had a launch price (${getPriceTier(hit.shoe.priceUSD).range}) outside the range you chose. It is first because you already like it.`);
-    }
-  }
+  const familiar = likesIt && ordered.find(s=>s.shoe.id===current.id);
+  const first = familiar || ordered[0];
+  const keep = familiar ? {current:familiar.shoe} : undefined;
+  if (likesIt && !keep && fitsSurface(current,surface) && fitsRole(current,answers) && fitsProfile(current,answers) && (!wide || current.widthOptions))
+    notes.push('If your current pair is still comfortable and in good condition, keeping it is an option.');
+  if(choice)notes.push(`You preferred ${choice.label.toLowerCase()}. ${tiedGroup.length} of the original ${group.length} close matches meet that preference. Scores did not change.`);
+  if(answers.fitProfile?.heelHold)notes.push('You want a secure heel. Heel hold is unknown for these pairs. Check for lift at the heel while walking before you decide.');
+  if(answers.fitProfile?.toeRoom)notes.push('We looked for a wide option. Toe shape still needs an in-person check.');
   if (answers.brand.length && !keep && !answers.brand.some((b) => b.toLowerCase() === first.shoe.brand.toLowerCase())) {
     const asked = answers.brand.map((b) => shoeDatabase.find((s) => s.brand.toLowerCase() === b.toLowerCase())?.brand ?? b.replace(/(^|\s)\S/g, (c) => c.toUpperCase())).join(' or ');
     notes.push(`No ${asked} shoe in our list fits your other answers as well as the first pick.`);
@@ -179,70 +157,38 @@ function compute(answers: QuizAnswers): Shortlist {
   const walking = answers.paceGoal === 'walk';
   const picks: ShortlistPick[] = [{ scored: first, role: 'first', label: 'Start with this one', difference: '', chooseIf: '' }];
   const usedIds = new Set([first.shoe.id]);
-  const usedRoles = new Set<PickRole>();
-  const usedBrands = new Set([first.shoe.brand]);
   const add = (scored: ScoredShoe, c: Omit<Contrast, 'size'>) => {
     picks.push({ scored, role: c.role, label: c.label, difference: c.difference, chooseIf: c.chooseIf });
     usedIds.add(scored.shoe.id);
-    usedRoles.add(c.role);
-    usedBrands.add(scored.shoe.brand);
+
   };
 
-  // Alternatives must still be sensible shoes for this person. Cheaper ones may come from below the chosen range.
+  // Keep the entire shortlist within the same hard constraints. Never pad it with lookalikes.
   const floor = pool[0].score - 0.14;
-  const cap = Math.max(...pool.map((s) => s.shoe.priceUSD));
-  const seen = new Set<string>();
-  const others = [...pool, ...anyBudget.filter((s) => role(s) && width(s) && s.shoe.priceUSD < cap)]
-    .filter((s) => s.score >= floor && s.shoe.id !== first.shoe.id && !seen.has(s.shoe.id) && !!seen.add(s.shoe.id));
   const issues = answers.currentShoeIssues ?? [];
   const cautious = hasReportedInjury(answers);
-  const wanted = (r: PickRole) =>
-    !(r === 'firmer' && (answers.feel === 'soft' || issues.includes('too-firm')))
-    && !(r === 'softer' && (answers.feel === 'firm' || issues.includes('too-soft')))
-    // With pain or after an injury we do not suggest a different heel height.
-    && !(cautious && (r === 'lower-drop' || r === 'higher-drop'));
-  const likedBrand = (s: ScoredShoe) => answers.brand.some((b) => b.toLowerCase() === s.shoe.brand.toLowerCase());
-  const options = others.flatMap((s) => contrasts(first.shoe, s.shoe, walking).filter((c) => wanted(c.role)).map((c) => ({ s, c })));
-
-  if (answers.brand.length) {
-    const liked = pool.find((s) => !usedIds.has(s.shoe.id) && likedBrand(s));
-    if (liked && !likedBrand(first))
-      add(liked, { role: 'brand', label: `Your brand: ${liked.shoe.brand}`, difference: contrasts(first.shoe, liked.shoe, walking)[0]?.difference || 'Very similar on paper', chooseIf: `${liked.shoe.brand} shoes have fitted you well before` });
-  }
-
-  // Second place: the clearest different KIND of shoe that still suits the answers (how it feels or what it is for, not
-  // just price or a few grams). Then one shoe for each remaining difference.
-  const sameKind = new Set<PickRole>(['cheaper', 'lighter']);
-  const best = (skip: (r: PickRole) => boolean) => options
-    .filter(({ s, c }) => !usedIds.has(s.shoe.id) && !usedRoles.has(c.role) && !skip(c.role))
-    .map((o) => ({ ...o, value: Math.min(o.c.size, 3) + (likedBrand(o.s) ? 1.2 : usedBrands.has(o.s.shoe.brand) ? -0.8 : 0) + (o.s.score - floor) * 6 }))
-    .sort((a, b) => b.value - a.value || a.s.shoe.id.localeCompare(b.s.shoe.id))[0];
-  while (picks.length < 5) {
-    const next = (picks.length === 1 && best((r) => sameKind.has(r))) || best(() => false);
-    if (!next) break;
-    add(next.s, next.c);
-  }
-  for (const s of [...ordered, ...pool]) {
-    if (picks.length >= 5) break;
-    if (usedIds.has(s.shoe.id) || (usedBrands.has(s.shoe.brand) && pool.some((p) => !usedIds.has(p.shoe.id) && !usedBrands.has(p.shoe.brand)))) continue;
-    add(s, { role: 'same-kind', label: `Same idea from ${s.shoe.brand}`, difference: contrasts(first.shoe, s.shoe, walking)[0]?.difference || 'Very similar on paper', chooseIf: 'the first pick does not fit the shape of your foot; every brand fits a little differently' });
-  }
-  // Very few shoes meet the answers: show the nearest ones above the chosen price, and say that is what they are.
-  if (picks.length < 3) {
-    for (const s of anyBudget.filter((x) => role(x) && width(x) && x.shoe.priceUSD > cap).sort((a, b) => a.shoe.priceUSD - b.shoe.priceUSD || b.score - a.score)) {
-      if (picks.length >= 3) break;
-      if (usedIds.has(s.shoe.id)) continue;
-      add(s, { role: 'above-range', label: 'Above your price range', difference: `Launch price ${getPriceTier(s.shoe.priceUSD).range}. ${contrasts(first.shoe, s.shoe, walking)[0]?.difference ?? ''}`.trim(), chooseIf: 'the first pick does not fit and you find it on sale' });
-    }
-  }
-  return { stop: false, picks, tied: Math.max(1, tiedGroup.length), eligible: pool.length, notes, keep };
+  const others = pool.filter(s=>s.score >= floor && s.shoe.id!==first.shoe.id &&
+    (!choice || reflectsPreference(s.shoe,choice.value)));
+  const value = others.filter(s=>s.shoe.priceUSD <= first.shoe.priceUSD-10)
+    .sort((a,b)=>a.shoe.priceUSD-b.shoe.priceUSD || b.score-a.score)[0];
+  if(value) add(value,{role:'cheaper',label:'Best value by launch price',
+    difference:`${first.shoe.priceUSD-value.shoe.priceUSD} USD lower launch MSRP`,
+    chooseIf:'a lower starting price matters and the current shop price confirms the saving'});
+  const options = others.filter(s=>!usedIds.has(s.shoe.id)).flatMap(s=>
+    contrasts(first.shoe,s.shoe,walking).filter(c=>c.role!=='cheaper' &&
+      !(c.role==='firmer' && (answers.feel==='soft'||issues.includes('too-firm'))) &&
+      !(c.role==='softer' && (answers.feel==='firm'||issues.includes('too-soft'))) &&
+      !(cautious && c.role.endsWith('drop'))).map(c=>({s,c})));
+  const alternative = options.sort((a,b)=>b.s.score-a.s.score || b.c.size-a.c.size || a.s.shoe.id.localeCompare(b.s.shoe.id))[0];
+  if(alternative)add(alternative.s,alternative.c);
+  return {stop:false,picks,tied:tiedGroup.length,eligible:pool.length,notes,keep,question,choice:choice?.label,originalTied:group.length};
 }
 
 const cache = new Map<string, Shortlist>();
 
 /** Same answers, same shortlist. Cached in memory because the result page asks for many "what if" variants. */
 export function buildShortlist(answers: QuizAnswers): Shortlist {
-  const key = JSON.stringify([answers.terrain, answers.paceGoal, answers.weeklyMileage, answers.distance, answers.feel, answers.footType, answers.pronation, answers.injuries, answers.brand, answers.budget, answers.currentShoe, answers.currentShoeIssues]);
+  const key = JSON.stringify([answers.terrain, answers.paceGoal, answers.weeklyMileage, answers.distance, answers.feel, answers.footType, answers.pronation, answers.injuries, answers.brand, answers.budget, answers.currentShoe, answers.currentShoeIssues,answers.preference,answers.fitProfile]);
   const hit = cache.get(key);
   if (hit) return hit;
   const made = compute(answers);
@@ -253,7 +199,8 @@ export function buildShortlist(answers: QuizAnswers): Shortlist {
 
 /** "14 shoes fit your answers about equally well" and how the first was chosen. Empty when there is a clear winner. */
 export function tieSentence(list: Shortlist): string {
-  if (list.keep || list.tied < 2) return '';
+  if (list.tied < 2) return '';
+  if(list.keep)return `${list.tied} shoes fit about equally well. We start with the one you already like.`;
   return `${list.tied} shoes fit your answers about equally well, so this is a tie. We start with the most middle-of-the-road pair of the group, because it is the easiest one to judge the others against.`;
 }
 
@@ -292,8 +239,8 @@ export function whatIfs(answers: QuizAnswers): WhatIf[] {
   if (!now) return [];
   return WHAT_IF.filter((w) => answers[w.key] !== w.value).map((w) => {
     const top = buildShortlist({ ...answers, [w.key]: w.value }).picks[0]?.scored.shoe;
-    return { ...w, shoe: top && top.id !== now ? top : undefined };
-  });
+    return { ...w, available:!!top, shoe: top && top.id !== now ? top : undefined };
+  }).filter(w=>w.available);
 }
 
 // ---------------------------------------------------------------------------
@@ -301,20 +248,21 @@ export function whatIfs(answers: QuizAnswers): WhatIf[] {
 // ---------------------------------------------------------------------------
 
 export interface ShoeRotation {
-  primary: ScoredShoe;
+  primary: ScoredShoe | null;
   speed: ScoredShoe | null;
   longRun: ScoredShoe | null;
 }
 
 /** A second and third pair, only when the weekly distance or goal gives them a job. */
 export function buildRotation(answers: QuizAnswers): ShoeRotation {
-  const scored = scoreShoes(answers);
   const list = buildShortlist(answers);
-  const primary = list.picks[0]?.scored ?? scored[0];
+  const primary = list.picks[0]?.scored;
+  if (!primary) return {primary:null,speed:null,longRun:null};
+  const scored = scoreShoes(answers);
   const cautious = hasReportedInjury(answers);
-  const wide = needsWideShoe(answers);
+  const wide = needsWideShoe(answers) || answers.fitProfile?.width==='wide' || !!answers.fitProfile?.toeRoom;
   const trail = answers.terrain === 'trail';
-  const ok = (s: ScoredShoe) => s.shoe.id !== primary.shoe.id && !s.newerVersion && fitsSurface(s.shoe, answers.terrain) && (!wide || s.shoe.widthOptions);
+  const ok = (s: ScoredShoe) => s.shoe.id !== primary.shoe.id && fitsProfile(s.shoe,answers) && fitsSurface(s.shoe, answers.terrain) && (!wide || s.shoe.widthOptions);
 
   // Among shoes that score about the same, take the one closest in launch price to the main pair, not the dearest.
   const pickOne = (fits: (s: ScoredShoe) => boolean): ScoredShoe | null => {

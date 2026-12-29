@@ -186,7 +186,7 @@ export function shoeFaqs(shoe: Shoe, useCase: string): { question: string; answe
     { question: `Does the ${shoe.brand} ${shoe.model} come in wide sizes?`, answer: wide === true ? `Yes, the ${shoe.model} is sold in wide sizes.` : wide === null ? `We could not confirm a wide ${shoe.model} on the ${shoe.brand} site, so check before you order.` : `Only a standard width is listed in our data for the ${shoe.model}.` },
     { question: `Who should think twice about the ${shoe.brand} ${shoe.model}?`, answer: watch.length > 0 ? watch.join(' ') : 'Nothing stands out in the specs we track, but fit is personal, so try it on if you can.' },
   ];
-  if (newer) faqs.push({ question: `Is there a newer version of the ${shoe.brand} ${shoe.model}?`, answer: `Yes, the ${newer.brand} ${newer.model} is in our database and is the better choice if you want the current generation.` });
+  if (newer) faqs.push({ question: `Is there a newer version of the ${shoe.brand} ${shoe.model}?`, answer: `Our catalog lists the higher-numbered ${newer.brand} ${newer.model}. Check local release and fit before switching.` });
   else if (next) faqs.push({ question: `Is there a newer version of the ${shoe.brand} ${shoe.model}?`, answer: `${next.text}.` });
   return faqs;
 }

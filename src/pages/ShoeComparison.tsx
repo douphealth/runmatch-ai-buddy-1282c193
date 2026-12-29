@@ -115,7 +115,7 @@ const ShoeComparison = () => {
                 <p className="text-xs text-muted-foreground mt-1 uppercase tracking-wide">{tier(s.priceUSD)} · {weightOf(s).grams}g · {s.dropMM}mm drop</p>
                 {newer && (
                   <p className="mt-2 text-xs text-warning">
-                    Older model: the {newer.brand} {newer.model} has replaced it, so sizes may be hard to find.
+                    Compare with the {newer.brand} {newer.model}. Check which versions are available in your market.
                   </p>
                 )}
                 <ul className="mt-4 space-y-1.5 text-sm text-muted-foreground">

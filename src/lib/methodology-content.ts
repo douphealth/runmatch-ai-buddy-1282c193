@@ -1,3 +1,4 @@
+import { catalogRecord, releases } from './catalog';
 /**
  * Content model for the methodology page. Rendered by the React page and by the
  * build-time prerenderer from this one structure, and computed from the real
@@ -8,7 +9,6 @@ import {
   FACTOR_LABELS,
   INJURY_RACE_PENALTY,
   INJURY_SPEED_PENALTY,
-  PREVIOUS_GENERATION_PENALTY,
   SCORING_FAMILIARITY_WEIGHT,
   SCORING_WEIGHTS,
   TIE_MARGIN,
@@ -16,7 +16,7 @@ import {
 import { shoeDatabase } from './shoe-database';
 import { EVIDENCE } from './evidence';
 import { EDITORIAL } from './editorial';
-import { SHOE_DATABASE_LAST_UPDATED, SHOE_DATABASE_LAST_UPDATED_LABEL } from './price-tier';
+import { SHOE_DATABASE_LAST_UPDATED_LABEL } from './price-tier';
 import { getNewerVersion } from './shoe-insights';
 
 export type Block =
@@ -34,10 +34,10 @@ export interface Section {
 export const METHODOLOGY_TITLE = 'How the Shoe Finder Scores Running Shoes: Methodology, Weights and Sources';
 export const METHODOLOGY_DESCRIPTION =
   'How the Shoe Finder ranks running shoes: the nine factors and their weights, how ties, pain and older models are handled, where the data comes from, and the research behind it.';
-export const METHODOLOGY_LAST_REVIEWED = SHOE_DATABASE_LAST_UPDATED;
+export const METHODOLOGY_LAST_REVIEWED = '2026-12-29';
 
 const FACTOR_DESCRIPTIONS: Record<keyof typeof SCORING_WEIGHTS, string> = {
-  terrain: 'Is the shoe made for the surface you use most (road, trail or track)? A shoe made for another surface gets little or no credit.',
+  terrain: 'Is the shoe made for the surface you use most (road, trail or track)? Track requires a track listing. Mixed requires both road and trail. We exclude incompatible surfaces before scoring.',
   pace: 'Does the kind of shoe suit the use: walking, easy running, everyday training, fast sessions or racing?',
   feel: 'Does the cushioning match the feel you like (soft, in between, firm)? If you are not sure, we start in the middle.',
   footType: 'If shoes pinch you, or you have a bunion: is the model listed in wide sizes? Arch height is not scored.',
@@ -53,7 +53,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 export function getMethodologySections(): Section[] {
   const total = shoeDatabase.length;
   const brands = new Set(shoeDatabase.map((s) => s.brand.toLowerCase())).size;
-  const withSource = shoeDatabase.filter((s) => !!s.sourceURL).length;
+  const withSource = shoeDatabase.filter(s=>releases.some(r=>r.id===s.id) || Object.values(catalogRecord(s).fields).some(f=>f.url)).length;
   const previousGen = shoeDatabase.filter((s) => getNewerVersion(s)).length;
   const familiarityShare = SCORING_FAMILIARITY_WEIGHT / (1 + SCORING_FAMILIARITY_WEIGHT);
 
@@ -62,7 +62,7 @@ export function getMethodologySections(): Section[] {
       id: 'what-it-does',
       heading: 'What the Shoe Finder does',
       blocks: [
-        { type: 'p', text: 'It is a set of fixed rules, not a chatbot and not a test lab. You answer a short quiz, every shoe in our list is scored against your answers, and you get one clear starting point, a second option of a different kind and up to three more that differ in a way you can feel. The same answers always give the same result. We have not lab-tested these shoes, and we say so.' },
+        { type: 'p', text: 'We check the surface, intended use, required width and launch budget first. We score compatible shoes with published rules. You may get one to three options or no reliable match. We have not lab-tested these shoes.' },
       ],
     },
     {
@@ -77,7 +77,7 @@ export function getMethodologySections(): Section[] {
             .sort((a, b) => SCORING_WEIGHTS[b] - SCORING_WEIGHTS[a])
             .map((k) => [FACTOR_LABELS[k], pct(SCORING_WEIGHTS[k]), FACTOR_DESCRIPTIONS[k]]),
         },
-        { type: 'p', text: `Optional tenth factor: if you name a shoe you already know, "Feel of your current shoe" is added with about ${pct(familiarityShare)} of the total weight (the other nine are scaled down). It rewards similar cushioning, drop and weight, and uses what you dislike about the pair to avoid the same problem. If you like the pair, we tell you to keep it, or show the version that replaced it first.` },
+        { type: 'p', text: `Optional tenth factor: if you name a shoe you already know, "Feel of your current shoe" is added with about ${pct(familiarityShare)} of the total weight (the other nine are scaled down). It rewards similar cushioning, drop and weight, and uses what you dislike about the pair to avoid the same problem. If you like the pair, we tell you to keep it, when it meets your needs.` },
         { type: 'p', text: 'The weights are our judgment, guided by the research below. No study has tested this exact formula.' },
       ],
     },
@@ -89,9 +89,10 @@ export function getMethodologySections(): Section[] {
           type: 'ul',
           items: [
             `Ties: shoes within ${Math.round(TIE_MARGIN * 100)} points of the best score are treated as equal, and we tell you how many there are. We do not show percentages, because they suggest a precision nobody has.`,
-            'First pick from a tie: a favorite brand if you named one, then the shoe whose cushioning, drop and weight are closest to the middle of the group, then the newer model. It is the easiest pair to judge the others against.',
-            'The other picks are chosen to differ from the first: softer, firmer, lighter, flatter or cheaper.',
-            `Older models: a shoe with a newer version in our list loses ${Math.round(PREVIOUS_GENERATION_PENALTY * 100)} points and is not used as a pick. ${previousGen} of ${total} shoes are marked as older models.`,
+            'First pick from a tie: a favorite brand if you named one, then the shoe whose cushioning, drop and weight are closest to the middle of the group, then the stable catalog ID. It is the easiest pair to judge the others against.',
+            'For four or more close matches we may ask one optional question. We choose the most even split by listed weight, drop or US launch price. Your choice narrows the tied group without changing the scores. Skipping keeps the tie.',
+            'We show up to three options, including a lower MSRP and a different feel or construction when justified. All must meet your surface, use, width and selected US launch ranges. With no suitable pair we say so.',
+            `We flag ${previousGen} possible earlier generations. A higher family number does not establish availability in your market. Age and merchant listings do not change the quiz score.`,
             'No paid placement: commission, sponsorship and affiliate status are not inputs.',
           ],
         },
@@ -119,7 +120,20 @@ export function getMethodologySections(): Section[] {
       heading: 'Where the shoe data comes from',
       blocks: [
         { type: 'p', text: `The database holds ${total} shoes from ${brands} brands. Each record lists weight, heel-to-toe drop, terrain, intended distances, widths, launch price (MSRP) and a cushioning rating from 1 to 10. The cushioning rating is our own editorial scale, not a lab measurement. Prices are launch prices (MSRP). We never show live shop prices or stock.` },
-        { type: 'p', text: `Last reviewed: ${SHOE_DATABASE_LAST_UPDATED_LABEL}. ${withSource} of ${total} records currently link to a manufacturer page so you can check the specs yourself; the rest we compiled ourselves, so please confirm them on the brand site. New models are added as we review them, so the newest releases can lag.` },
+        { type: 'p', text: `Last full catalog review in ${SHOE_DATABASE_LAST_UPDATED_LABEL}. We have direct evidence for some fields on ${withSource} of ${total} active shoes. Cards name the source, market and review date where known. Other values are provisional catalog entries. We flag evidence older than 180 days. A maker listing does not establish stock or a local release elsewhere.` },
+        { type: 'p', text: 'Our December 23 simulation used the catalog and rules available that day. It measures ties in synthetic answers. It cannot measure purchases, injury prevention or individual fit.' },
+        { type: 'links', items: [{label:'Read the original 288,000-case simulation',href:'https://gearuptofit.com/shoe-finder/stories/59-running-shoes/'}] },
+      ],
+    },
+    {
+      id:'release-notes',
+      heading:'Regional listings and announcements',
+      blocks:[
+        {type:'p',text:'These examples show why we track model families separately from shopping links. The GEL-NIMBUS 29 announcement confirms FF LUXE PLUS. We have withheld its weight because the Austrian page gives conflicting units. The US 880v15 and two regional 880v16 listings can coexist. None of these pages confirms your size is in stock.'},
+        {type:'links',items:releases.map(row=>{
+          const f=Object.values(row.fields).find(v=>v.url)!;
+          return {label:[row.brand,row.family,row.version,row.market??'announcement',row.sku].filter(Boolean).join(' '),href:f.url!,note:'Manufacturer · checked '+f.checked};
+        })},
       ],
     },
     {

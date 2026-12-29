@@ -1,6 +1,6 @@
 import { QuizAnswers } from './quiz-data';
 import { Shoe, shoeDatabase, getShoeQualityState } from './shoe-database';
-import { hasReportedInjury, needsWideShoe } from './safety';
+import { getTriage, hasReportedInjury, needsWideShoe } from './safety';
 import { getNewerVersion, getWatchOuts, issueFit, similarityToCurrent } from './shoe-insights';
 
 export { buildRotation, type ShoeRotation } from './shortlist';
@@ -79,8 +79,7 @@ export const FACTOR_LABELS: Record<FactorKey, string> = {
   familiarity: 'Feel of your current shoe',
 };
 
-/** Previous-generation models lose a little ground to their own successor. */
-export const PREVIOUS_GENERATION_PENALTY = 0.03;
+
 /** Shoes whose scores are closer than this are treated, and shown, as a tie. */
 export const TIE_MARGIN = 0.03;
 /** When pain or a recent injury is reported we steer away from race-day and speed shoes. */
@@ -227,7 +226,7 @@ function scoreOne(shoe: Shoe, answers: QuizAnswers, current: Shoe | undefined): 
 
   const newerVersion = getNewerVersion(shoe);
   let score = weighted;
-  if (newerVersion) score -= PREVIOUS_GENERATION_PENALTY;
+
   if (hasReportedInjury(answers)) {
     if (shoe.category === 'race') score -= INJURY_RACE_PENALTY;
     else if (shoe.category === 'speed') score -= INJURY_SPEED_PENALTY;
@@ -247,7 +246,7 @@ function scoreOne(shoe: Shoe, answers: QuizAnswers, current: Shoe | undefined): 
   if (answers.brand.length > 0 && values.brand === 1) reasons.push(`One of your favorite brands`);
   if (current) {
     if (newerVersion === undefined && getNewerVersion(current)?.id === shoe.id) {
-      reasons.push(`Newer version of your ${current.brand} ${current.model}`);
+      reasons.push(`Same family as your ${current.brand} ${current.model}, higher version number`);
     } else if (shoe.id === current.id) {
       reasons.push('The shoe you already run in');
     } else if ((familiarity ?? 0) >= 0.75) {
@@ -282,18 +281,17 @@ function scoreOne(shoe: Shoe, answers: QuizAnswers, current: Shoe | undefined): 
   };
 }
 
-export function scoreShoes(answers: QuizAnswers, options: { ignoreBudget?: boolean } = {}): ScoredShoe[] {
+export function scoreShoes(answers: QuizAnswers, options: { ignoreBudget?: boolean; candidates?: Shoe[] } = {}): ScoredShoe[] {
+  if (getTriage(answers).stop) return [];
   const current = answers.currentShoe ? SHOE_BY_ID.get(answers.currentShoe) : undefined;
 
-  return shoeDatabase
+  return (options.candidates ?? shoeDatabase)
     .filter((shoe) => getShoeQualityState(shoe).isRecommendationReady)
     .filter((shoe) => options.ignoreBudget || !answers.budget?.length || budgetMatch(answers.budget, shoe.priceUSD) === 1)
     .map((shoe) => scoreOne(shoe, answers, current))
     .sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
-      // Stable tiebreaker: prefer newer year, then lighter weight
-      if (b.shoe.year !== a.shoe.year) return b.shoe.year - a.shoe.year;
-      return a.shoe.weightGrams - b.shoe.weightGrams;
+      return a.shoe.id.localeCompare(b.shoe.id);
     });
 }
 

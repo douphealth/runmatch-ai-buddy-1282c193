@@ -1,3 +1,4 @@
+import type { FitProfile } from './catalog';
 /**
  * Smart Amazon affiliate link builder.
  *
@@ -15,7 +16,7 @@
  *
  * An entry in the cache is AUTHORITATIVE even when its `asin` is null: it means
  * "we looked, and there is no listing we trust", so the legacy `asinHint` is
- * not consulted. The hint is only used for ids that have no cache entry at all.
+ * never used. A legacy hint alone does not establish the listing identity.
  *
  * Affiliate tag `papalex-gutf-20` is preserved on every Amazon URL.
  */
@@ -34,26 +35,27 @@ const directAmazonUrl = (asin: string): string =>
  * Returns a verified direct /dp/ link for a shoe, or null when we cannot
  * confidently produce a direct product page.
  *
- * `shoeId` is the canonical lookup key — it must match an entry in
- * `amazon-asin-cache.json`. The legacy `asinHint` (the `amazonASIN` field on
- * the shoe record) is used only when there is no cache entry for the id, and
- * only if it is a valid ASIN, never for placeholders such as `SEARCH`.
+ * The catalog ID must be mapped. A legacy ASIN hint is never evidence.
  */
 export function getAmazonLinkForShoe(
   shoeId: string,
   _brand: string,
   _model: string,
-  asinHint?: string | null,
+  _asinHint?: string | null,
 ): string | null {
   const cached = CACHE[shoeId];
   if (cached?.asin && ASIN_RE.test(cached.asin.toUpperCase())) {
     return directAmazonUrl(cached.asin);
   }
-  if (cached) return null; // looked up, nothing trustworthy: do not fall back to the hint
-  if (asinHint && ASIN_RE.test(asinHint.toUpperCase())) {
-    return directAmazonUrl(asinHint);
-  }
   return null;
+}
+
+/** Our cached destinations are US examples without guaranteed sex, width or size. */
+export function listingForProfile(shoeId: string, fit?: FitProfile): string | null {
+  if ((fit?.market && fit.market !== 'US') || fit?.sex || fit?.width || fit?.sizeUS || fit?.toeRoom) return null;
+  const title = CACHE[shoeId]?.title;
+  if (!title || isWomensListingTitle(title) || /\b(wide|2e|4e|narrow|woven|waterproof|junior|kids|youth)\b/i.test(title)) return null;
+  return getAmazonLinkForShoe(shoeId, '', '');
 }
 
 /** Direct, affiliate-tagged product URL for an ASIN (gear and other non-shoe products). */

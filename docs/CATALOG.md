@@ -1,6 +1,29 @@
-# Shoe catalog: what is in it, where every number comes from, how to keep it true
+# Shoe Finder catalog maintenance
 
-**The rule: a shoe is in the app only if it has a SPECIFIC, verified Amazon affiliate link and the photo from that same listing. Everything else is not in the app.** No search links, no maker-site stand-ins, no placeholder pictures, no "photo not available". The rule is `isBuyable()` in `src/lib/shoe-database.ts`; `shoeDatabase` (what every page, the quiz engine, comparisons, the sitemap and the PDF use) is the data file filtered by it, and `src/lib/buyable.test.ts` fails the build if a shoe without a link and photo is ever recommended (it sweeps quiz profiles and the case that exposed this).
+The review roster in `src/lib/reviewed-models.json` controls recommendation eligibility. An affiliate cache update cannot promote a model, hide one, or change a score. The initial set preserves 206 existing choices. The raw list includes 12 more models pending evidence. Their legacy figures are excluded from the recommendation pool. Release-only rows, including the 880v16 listings, can appear in the evidence panel before a scoring record exists.
+
+## Review a change
+
+1. Run `npm run catalog:report`. The output in `catalog-report/inventory.json` includes the source rows, variants, pending records, original listing titles and images, unverified fields, possible next generations and exceptions. Missing fields mean unknown. A listing title describes one merchant example. It does not describe the whole family.
+2. Use the manufacturer for the exact region and SKU. Add field values, URL, basis and the actual check date to `src/lib/catalog.ts`. Preserve the previous record and any different samples. Use the same sex, sample, method and market before comparing a drop to stack measurements. Keep lab values separate from the maker’s stated geometry. Never infer availability from a launch date. Never substitute a retail sale price for launch MSRP.
+3. Treat numeric name matches as leads. Verify the family and edition, including GTX, GTS, width, sex and SKU. Confirm the local release before claiming regional status. A manufacturer listing does not establish current stock. Withhold conflicting measurements. Store verified links and dated field values separately from the editorial cushioning scale.
+4. Add a recommendation only after a primary source, release review, complete scoring inputs and an exact model check. Keep `scripts/catalog/legacy-ids.json` frozen. Update the reviewed roster separately. Synchronize shared fields in the wear catalog, add a regression case and check the actual image, usage rights, storefront and affiliate tag before publishing. Do not copy a different width or sex into a missing link slot.
+5. Run `node scripts/check-catalog.mjs`, `npm run typecheck`, `npm test`, `npm run build` and the signed-out checks in the release report. Have a reviewer inspect the data diff and exceptions. No update process writes directly to production.
+
+## Weekly review
+
+The read-only workflow runs on a public repository using a standard GitHub-hosted Ubuntu runner. It skips if the repository or visibility guard fails. There is a six-minute job limit. Results go to the log and job summary, with no paid scheduler, storage upload, billing retry, AI API or secrets. See [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage). A branch-only workflow does not schedule production checks.
+
+The permission register starts empty. No current source has a documented grant for recurring fetching in this project. The job still inventories the catalog and flags missing evidence. Read access during editorial verification does not by itself authorize a bot. Do not use the historical Amazon or scraping scripts below as a fallback.
+
+For an approved source, add one reviewed HTTPS URL per entry to `scripts/catalog/permissions.json`. Include `terms` with the permission reference, `permissionReviewed` in YYYY-MM-DD format, `market`, `format` and the exact `sku` for single products. Formats are `manufacturer` for Product JSON-LD, `collection` for Product or ItemList discovery and `merchant` for licensed JSON feeds. Optional `etag` and `hash` come from the last reviewed response. Keep credentials and private URLs out of this public repository. Never enable an endpoint with metered charges.
+
+Run `npm run catalog:report -- --weekly` for the same check. Permission expires after 90 days. Check only stale sources after 30 days, at most eight hosts and one product request per host. The request respects robots.txt, delays, short timeouts, response size limits and a no-redirect rule. A failed or partial source leaves the prior value and date intact. The exception report marks it stale and requests review. A 304 or identical hash is not a new verification date. Unreviewed feed offers stay out of the UI.
+
+## Historical implementation notes
+
+These notes describe previous releases. The old policy of requiring Amazon data for all recommendations has been retired.
+
 
 As of **20 Oct 2026**: **218 shoes in the data file, 206 in the app** (18 brands), every one with a /dp/ link carrying our tag and its listing's photo; 206 were in stock when checked. The other **12 are hidden, not deleted**: hoka-cielo-x1-3 and mizuno-wave-rider-28 (their only Amazon listing is "Currently unavailable"), and adidas-adios-9, adidas-takumi-sen-10, adidas-evo-sl-2, asics-gel-nimbus-29, asics-metaspeed-sky-paris, on-cloudboom-strike-ls, on-cloudeclipse-2, salomon-s-lab-genesis, salomon-sense-ride-6, salomon-ultra-glide-3 (no Amazon US listing for that exact model). `npm run build` prints the hidden list. A hidden shoe returns by itself once `node scripts/amazon-catalog.mjs resolve --write <id>` and `images --all` find an in-stock listing.
 

@@ -1,3 +1,4 @@
+import { EvidenceNote } from '../results/Advisor';
 import { ArrowRight, ShoppingCart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import ShoeImage from '@/components/results/ShoeImage';
@@ -46,7 +47,8 @@ const TopPicks = () => {
                 <p className="text-sm text-muted-foreground mt-1 mb-4 flex-1">
                   {p.shoe.cushioning}/10 cushion · {p.shoe.dropMM} mm drop · {p.shoe.weightGrams} g{p.shoe.highlights[0] ? ` · ${p.shoe.highlights[0]}` : ''}
                 </p>
-                <div className="flex gap-2">
+                <EvidenceNote shoe={p.shoe}/>
+                <div className="mt-3 flex gap-2">
                   <a
                     href={p.amazonUrl}
                     target="_blank"

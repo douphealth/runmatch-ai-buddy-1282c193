@@ -78,8 +78,8 @@ describe('PDF report', () => {
     const { doc, stats } = await buildResultsPDF(data, { compress: false, fetchImage: fetchFromDisk });
     const shown = new Map<string, boolean>();
     for (const id of stats.shownShoeIds) shown.set(id, !!resolveShoePhoto(shoeDatabase.find((s) => s.id === id)!));
-    // the report shows more than the top 5: the rotation, ranks 4 to 10 and the priority alternatives
-    expect(stats.shownShoeIds.length).toBeGreaterThanOrEqual(8);
+    expect(stats.shownShoeIds.length).toBeGreaterThanOrEqual(3);
+    expect(stats.shownShoeIds.length).toBeLessThanOrEqual(5); // shortlist and optional rotation
     const verified = [...shown.values()].filter(Boolean).length;
     expect(stats.photos).toBe(verified);
     // image XObjects: one per distinct photo (jsPDF de-duplicates by content) + the logo
@@ -97,14 +97,17 @@ describe('PDF report', () => {
       for (const u of amazon) expect(u, name).toMatch(/^https:\/\/www\.amazon\.com\/dp\/[A-Z0-9]{10}\/\?tag=papalex-gutf-20$/);
       expect(uris.some((u) => /amazon\.com\/s[/?]/.test(u)), name).toBe(false);
 
-      // each shown shoe: an Amazon link iff the cache has a verified ASIN
+      // Verify both accepted links and the exclusion of incompatible editions, even with an ASIN.
       const shown = new Map<string, (typeof data.rotation.primary)['shoe']>();
       for (const id of stats.shownShoeIds) shown.set(id, shoeDatabase.find((s) => s.id === id)!);
       for (const shoe of shown.values()) {
         const url = getAmazonLinkForShoe(shoe.id, shoe.brand, shoe.model, shoe.amazonASIN);
         const escaped = url ? url.replace(/[()\\]/g, '\\$&') : null;
-        if (url) expect(uris, `${name}: ${shoe.id}`).toContain(escaped);
-        else expect(getShoeActions(shoe).buy, `${name}: ${shoe.id}`).toBeNull();
+        if (['nb-more-trail-v3','adidas-evo-sl'].includes(shoe.id)) {
+          expect(uris, shoe.id).not.toContain(escaped);
+          expect(getShoeActions(shoe).buy).toBeNull();
+        } else if (url) expect(uris, `${name}: ${shoe.id}`).toContain(escaped);
+        else expect(getShoeActions(shoe).buy, shoe.id).toBeNull();
       }
       expect(stats.buyButtons).toBeGreaterThanOrEqual(0);
     }
@@ -142,6 +145,12 @@ describe('PDF report', () => {
     expect(bytesOf(failed.doc)).toContain('Photo not available');
   });
 
+  it('omits US shopping links for a different market', async () => {
+    const { doc, stats } = await buildResultsPDF(dataFor(base({fitProfile:{market:'AU'}})), {compress:false, fetchImage:async()=>null});
+    expect(stats.buyButtons).toBe(0);
+    expect(bytesOf(doc)).not.toContain('amazon.com/dp/');
+  });
+
   it('is accurate and carries the safety and disclosure copy', async () => {
     const { doc } = await buildResultsPDF(dataFor(SCENARIOS['injured']), { compress: false, fetchImage: fetchFromDisk });
     const raw = bytesOf(doc);
@@ -155,7 +164,7 @@ describe('PDF report', () => {
   it('has every section a runner needs: top 3, comparison, alternatives, shoe log and verified gear', async () => {
     const { doc } = await buildResultsPDF(dataFor(SCENARIOS['marathon-neutral']), { compress: false, fetchImage: fetchFromDisk });
     const raw = bytesOf(doc);
-    for (const heading of ['Your top 3 at a glance', 'Your top 3, side by side', 'HOW TO CHOOSE BETWEEN THEM', 'Your shoe rotation', 'More shoes that fit your answers', 'Your shoe log', 'Complete your kit', 'WHO IT SUITS', 'WHO SHOULD LOOK ELSEWHERE']) {
+    for (const heading of ['Your top 3 at a glance', 'Your top 3, side by side', 'HOW TO CHOOSE BETWEEN THEM', 'Your shoe rotation', 'Your shoe log', 'Complete your kit', 'WHO IT SUITS', 'WHO SHOULD LOOK ELSEWHERE']) {
       expect(raw, heading).toContain(heading);
     }
   });
@@ -296,7 +305,7 @@ describe('fitSummary', () => {
 });
 
 describe('pickByPriority', () => {
-  it('only offers current, strong matches that really beat the #1 on one point, each shoe once', () => {
+  it('only offers strong matches that really beat the #1 on one point, each shoe once', () => {
     for (const answers of Object.values(SCENARIOS)) {
       const pool = scoreShoes(answers);
       const picks = pickByPriority(pool, pool[0], answers.footType === 'wide');
@@ -304,7 +313,7 @@ describe('pickByPriority', () => {
       expect(new Set(ids).size).toBe(ids.length);
       for (const p of picks) {
         expect(p.sc.shoe.id).not.toBe(pool[0].shoe.id);
-        expect(p.sc.newerVersion).toBeUndefined();
+        if(p.sc.newerVersion)expect(p.sc.watchOuts.join(' ')).toContain('Older model');
         expect(p.sc.matchPercent).toBeGreaterThanOrEqual(Math.max(40, pool[0].matchPercent - 20));
         if (p.label === 'SOFTEST RIDE') expect(p.sc.shoe.cushioning).toBeGreaterThan(pool[0].shoe.cushioning);
         if (p.label === 'LIGHTEST') expect(p.sc.shoe.weightGrams).toBeLessThan(pool[0].shoe.weightGrams);

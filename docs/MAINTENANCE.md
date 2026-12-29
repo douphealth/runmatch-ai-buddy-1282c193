@@ -1,8 +1,8 @@
 # Maintenance guide
 
-The app is only as trustworthy as its data. These scripts keep it honest. All run with plain `node` from the repo root.
+For current catalog work use [the review procedure](./CATALOG.md) and [the preview report](./ADVISOR-REVIEW.md). The sections below document legacy behavior. Earlier generations can still be recommended. The approval roster is independent of affiliate listings. Review each release and region before confirming a successor. Do not run legacy network or paid commands from this document as part of weekly review.
 
-## Adding or updating a shoe
+## Historical instructions for adding or updating a shoe
 
 1. Edit `src/lib/shoe-database.ts`. Copy the newest entry, keep ids kebab-case, use the brand spelling already in use (`Asics`, not `ASICS`).
 2. If it replaces an older model, add nothing else: the **previous generation is detected automatically** (same brand + model name, higher version number) and down-ranked with a "newer version available" note.

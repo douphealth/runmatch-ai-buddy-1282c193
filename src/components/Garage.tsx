@@ -37,7 +37,7 @@ export default function Garage({shoe}:{shoe?:Shoe}){
    const date=estimated?Date.parse(get('month')+'-01T00:00:00Z'):Date.now();
    if(!model || (estimated && (!weekly || !Number.isFinite(date) || date>Date.now())))return warn('Enter distance, or a past purchase month and weekly distance.');
    const old=pairs.find(p=>p.model===model);
-   const pair:Pair={model,unit,category:get('category') as Pair['category'],km:Number(get('distance'))*scale,weekly,estimated,date,link:old?.link||(location.pathname.includes('/results/')?location.pathname+location.search:'')};
+   const pair:Pair={model,unit,notes:get('notes').slice(0,240),wear:get('wear') as Pair['wear'],category:get('category') as Pair['category'],km:Number(get('distance'))*scale,weekly,estimated,date,link:old?.link||(location.pathname.includes('/results/')?location.pathname+location.search:'')};
    if(store([pair,...pairs.filter(p=>p!==draft&&p!==old)])){form.reset();edit(null)}
  }
  return <><button type="button" className="garage-btn" onClick={open}>{shoe?'Save to My Shoe Garage':'My Shoe Garage'}</button>
@@ -49,16 +49,18 @@ export default function Garage({shoe}:{shoe?:Shoe}){
  <datalist id="garage-models">{db.map(s=><option key={s.id} value={name(s)}/>)}</datalist>
  <div className="grid grid-cols-[1fr_80px] gap-2"><label>Category<select name="category" defaultValue={draft?.category}>{Object.keys(life).map(k=><option key={k}>{k}</option>)}</select></label>
  <label>Unit<select name="unit" defaultValue={draft?.unit}><option>km</option><option>mi</option></select></label></div>
+ <label>Fit notes (this browser only)<input name="notes" maxLength={240} defaultValue={draft?.notes}/></label>
+ <label>Wear and comfort<select name="wear" defaultValue={draft?.wear}><option value="fine">Comfortable, grip seems fine</option><option value="worn">Grip or sole looks worn</option><option value="uncomfortable">Comfort has changed</option></select></label>
  <label>Logged distance<input name="distance" type="number" step="any" min="0" max="20000" defaultValue={draft&&!draft.estimated?draft.km/(draft.unit==='mi'?1.609344:1):''}/></label>
  <label>Or purchase month<input name="month" type="month" defaultValue={draft?.estimated?new Date(draft.date).toISOString().slice(0,7):''}/></label>
  <label>Weekly distance in this pair<input type="number" name="weekly" min="0" max="500" step="any" defaultValue={draft?draft.weekly/(draft.unit==='mi'?1.609344:1):''}/></label>
  <button className="rounded-xl bg-primary text-primary-foreground font-bold p-3">{draft?'Update pair':'Log pair'}</button>
  <span role="alert">{error}</span></form>
  {pairs.map(p=>{const a=assess(p);return <article key={p.model} className="border-t py-4 text-sm">
- <strong>{p.model}</strong><p>{a.level} · {a.pct}% wear {p.estimated?'(estimated mileage)':''}</p>
+ <strong>{p.model}</strong><p className="break-words">{p.notes}</p><p>{a.level} · {a.pct}% of rough mileage guide {p.estimated?'(estimated mileage)':''}</p>
  <progress value={Math.min(100,a.pct)} max="100" className="w-full" style={{accentColor:a.level==='RED'?'#f55':a.level==='AMBER'?'#fb3':'#20bd88'}}/>
- <p>{Math.round(a.remaining/(p.unit==='mi'?1.609344:1))} {p.unit} left · {a.due?'Projected replacement '+a.due:'Add weekly distance for timing'}</p>
- {a.level!=='GREEN'&&<a href={p.link||assetPath('/')} onClick={()=>ref.current?.close()} className="underline">{a.level==='RED'?'Time to retire from key runs':'Start breaking in a replacement'} · {p.link?'View shortlist':'Find matches'}</a>}
- <div className="flex gap-5 mt-2"><button onClick={()=>{edit(p);ref.current?.scrollTo(0,0)}}>Edit mileage</button><button onClick={()=>store(pairs.filter(x=>x!==p))}>Remove</button></div></article>})}
+ <p>{Math.round(a.remaining/(p.unit==='mi'?1.609344:1))} {p.unit} to a rough mileage checkpoint. Wear varies. Check comfort and grip now.</p>
+ {a.level!=='GREEN'&&<a href={p.link||assetPath('/')} onClick={()=>ref.current?.close()} className="underline">{a.level==='RED'?'Review wear and comfort before your next run':'Start breaking in a replacement'} · {p.link?'View shortlist':'Find matches'}</a>}
+ <div className="flex gap-5 mt-2"><button onClick={()=>{edit(p);ref.current?.scrollTo(0,0)}}>Edit mileage and fit</button><button onClick={()=>store(pairs.filter(x=>x!==p))}>Remove</button></div></article>})}
  </>}</dialog></>
 }

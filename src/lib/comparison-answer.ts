@@ -10,7 +10,7 @@
  * Pure: no React, no browser globals.
  */
 import { getAllComparisons, type ResolvedComparison } from './comparisons';
-import type { Shoe } from './shoe-database';
+import { shoeDatabase, type Shoe } from './shoe-database';
 import { getNewerVersion, parseModel } from './shoe-insights';
 import { FACTS_CHECKED_LABEL, factsFor, hasWide, shopConfirms, stackOf, toOz, weightOf, type ShoeKind } from './shoe-facts';
 
@@ -366,8 +366,8 @@ function noteLines(a: Shoe, b: Shoe): AnswerLine[] {
   const out: AnswerLine[] = [];
   for (const [s, other] of [[a, b], [b, a]]) {
     const newer = getNewerVersion(s);
-    if (newer && newer.id === other.id) out.push({ text: `The ${s.model} is the previous model, so your size may be hard to find.` });
-    else if (newer) out.push({ text: `The ${s.model} has been replaced by the ${nameOf(newer)}, so your size may be hard to find.`, link: { label: `See the ${newer.model}`, to: `shoes/${newer.id}` } });
+    if (newer && newer.id === other.id) out.push({ text: `The ${s.model} has the lower model number. Compare local prices and fit.` });
+    else if (newer) out.push({ text: `The ${s.model} may have a later generation, the ${nameOf(newer)}. Check the release in your market.`, link: shoeDatabase.some(x=>x.id===newer.id) ? { label: `See the ${newer.model}`, to: `shoes/${newer.id}` } : undefined });
     const next = factsFor(s)?.successor;
     const listing = factsFor(s)?.listingNote;
     if (listing) out.push({ text: `The Amazon listing we link for the ${s.model} is the ${listing}.` });

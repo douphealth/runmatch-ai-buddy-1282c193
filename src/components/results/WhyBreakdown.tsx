@@ -69,7 +69,7 @@ const WhyBreakdown = ({ scored, defaultOpen = false }: WhyBreakdownProps) => {
           )}
           {newerVersion && (
             <p className="mt-2 text-xs text-muted-foreground">
-              Newer version: <Link className="underline hover:text-primary" to={`/shoes/${newerVersion.id}/`}>{newerVersion.brand} {newerVersion.model}</Link>.
+              Possible later model · {newerVersion.brand} {newerVersion.model}. Check local release and fit.
             </p>
           )}
         </div>

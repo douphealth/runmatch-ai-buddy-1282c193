@@ -367,7 +367,7 @@ function renderShoeCards(shoes: Shoe[]): string {
         <h3>${shoeLink(s)}</h3>
         <p>${e(describeUseCase(s))}. ${e(specLine(s))}.</p>
         <p>${e(s.highlights.join(' · '))}</p>
-        ${getNewerVersion(s) ? `<p><em>Older model: a newer version is in our list.</em></p>` : ''}
+        ${getNewerVersion(s) ? `<p><em>Another model in this family has a higher version number. Check your local release.</em></p>` : ''}
         <p>${amazonLink(s).trim() || `<a href="${appUrl(`shoes/${s.id}`)}">View specs and who it suits</a>`}</p>
       </li>`,
     )
@@ -475,7 +475,7 @@ export function buildShoePage(shoe: Shoe): PrerenderedPage {
     ${crumbs([{ name: TOOL_NAME, href: appUrl() }, ...(brandDef ? [{ name: brandDef.name, href: appUrl(`best-running-shoes/brand/${brandDef.slug}`) }] : []), { name: shoe.model }])}
     <h1>${e(shoe.brand)} ${e(shoe.model)} (${shoe.year})</h1>
     <p>${e(useCase)}. ${e(shoe.highlights.join(' · '))}.</p>
-    ${newer ? `<p><strong>Older model:</strong> it has been replaced by the <a href="${appUrl(`shoes/${newer.id}`)}">${e(newer.brand)} ${e(newer.model)}</a>, so sizes may be hard to find.</p>` : next ? `<p><strong>Newer model:</strong> ${e(next.text)}.${next.review ? ` <a href="${e(next.review)}">Read our review</a>` : ''}</p>` : ''}
+    ${newer ? `<p><strong>Possible later model</strong> · compare with ${e(newer.brand)} ${e(newer.model)}. Availability varies by market.</p>` : next ? `<p><strong>Newer model:</strong> ${e(next.text)}.${next.review ? ` <a href="${e(next.review)}">Read our review</a>` : ''}</p>` : ''}
     <h2>Specs</h2>
     <ul>
       <li>Weight: ${weightOf(shoe).grams} g / ${toOz(weightOf(shoe).grams)} oz (${e(weightOf(shoe).size)})</li>

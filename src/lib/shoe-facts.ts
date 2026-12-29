@@ -238,7 +238,6 @@ export const SHOE_FACTS: Readonly<Record<string, ShoeFacts>> = {
     source: { url: 'https://www.asics.com/us/en-us/gel-nimbus-28/p/ANA_1011C127-001.html', via: 'search' },
     shop: fleetFeet('asics-gel-nimbus-28', { oz: 9.9, heelMM: 43.5, forefootMM: 35.5, usd: 170, widths: ['D', '2E', '4E'] }),
     review: `${REVIEW}asics-gel-nimbus-28/`,
-    successor: { text: 'ASICS already sells a Gel-Nimbus 29' },
   },
   'asics-superblast-3': {
     weightG: 239, heelMM: 46.5, forefootMM: 38.5, foams: ['FF LEAP', 'FF BLAST PLUS'], launchUSD: 200, kind: 'long-run',

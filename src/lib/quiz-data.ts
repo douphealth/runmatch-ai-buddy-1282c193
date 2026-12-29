@@ -152,11 +152,11 @@ export const quizSteps: QuizStep[] = [
     id: 'budget',
     trackIndex: 8,
     title: 'What would you like to spend?',
-    subtitle: 'Based on launch prices. Shops often sell below them. Choose one or more.',
+    subtitle: 'Choose one or more US launch MSRP bands. Current prices and local currencies may differ.',
     type: 'multi',
     image: '/images/step-budget.webp',
     options: [
-      { value: 'under-100', label: 'Under $100', description: 'Simple, honest trainers', icon: 'DollarSign' },
+      { value: 'under-100', label: 'Up to $100', description: 'Simple, honest trainers', icon: 'DollarSign' },
       { value: '100-150', label: '$100 – $150', description: 'Most everyday trainers', icon: 'Wallet' },
       { value: '150-200', label: '$150 – $200', description: 'More foam, newer materials', icon: 'Gem' },
       { value: '200-plus', label: '$200+', description: 'Mostly race shoes', icon: 'Crown' },
@@ -186,6 +186,8 @@ export const popularBrands = [
 ];
 
 export interface QuizAnswers {
+  fitProfile?: import('./catalog').FitProfile;
+  preference?: string;
   footType: string;
   pronation: string;
   weeklyMileage: number;
@@ -284,7 +286,7 @@ export function answersFromSlug(slug: string | undefined): QuizAnswers | null {
     weeklyMileage,
     distance,
     terrain,
-    paceGoal: 'moderate',
+    paceGoal: terrain === 'track' ? 'tempo' : 'moderate',
     injuries: [],
     brand: [],
     budget: ['under-100', '100-150', '150-200', '200-plus'],

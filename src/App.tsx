@@ -1,10 +1,10 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import ClientOnly from "@/components/ClientOnly";
 import Index from "./pages/Index.tsx";
 import { captureUTM } from "@/lib/utm";
-import { track } from "@/lib/analytics";
+import { track, hasConsent, setConsent } from "@/lib/analytics";
 
 // Lazy-loaded secondary routes — keep the initial bundle lean.
 // The landing Index page stays eager since it's the primary entry.
@@ -64,12 +64,13 @@ const RouteFallback = () => (
  */
 const RouteTracker = () => {
   const { pathname } = useLocation();
+  const [enabled,setEnabled]=useState(hasConsent);
   useEffect(() => {
     // Let the page set its <title> first, then report.
-    const id = window.setTimeout(() => track.pageView(pathname), 60);
+    const id = window.setTimeout(() => {track.pageView(pathname); if(pathname.startsWith('/compare/'))track.comparison()}, 60);
     return () => window.clearTimeout(id);
   }, [pathname]);
-  return null;
+  return <div className="mx-auto max-w-3xl px-4 pb-32 text-center text-xs text-muted-foreground"><label className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" checked={enabled} onChange={e=>{setConsent(e.target.checked);setEnabled(hasConsent())}}/> Allow optional Google Analytics for quiz and shopping activity on this browser</label></div>;
 };
 
 /** Routes and page chrome, without a router: the browser wraps it in BrowserRouter, the build's pre-renderer in StaticRouter. */
@@ -80,7 +81,7 @@ export const AppRoutes = () => (
         <Toaster />
       </Suspense>
     </ClientOnly>
-    <RouteTracker />
+
     <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/" element={<Index />} />
@@ -96,6 +97,7 @@ export const AppRoutes = () => (
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
+    <ClientOnly><RouteTracker /></ClientOnly>
   </ErrorBoundary>
 );
 

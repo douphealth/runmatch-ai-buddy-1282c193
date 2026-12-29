@@ -70,6 +70,6 @@ describe('email and PDF on the result page', () => {
     const at = (s: string) => page.indexOf(s);
     expect(at('id="top-match"')).toBeLessThan(at('<Shortlist'));
     expect(at('<Shortlist')).toBeLessThan(at('<ShoeMap'));
-    expect(at('Get the PDF')).toBeLessThan(at('<Shop shoe={top.shoe}'));
+    expect(at('Get the PDF')).toBeLessThan(at('<Shop fit={fit} shoe={top.shoe}'));
   });
 });

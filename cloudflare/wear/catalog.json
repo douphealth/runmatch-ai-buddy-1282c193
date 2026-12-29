@@ -1243,7 +1243,7 @@
   "stack_heel_mm": null,
   "stack_forefoot_mm": null,
   "drop_mm": 8,
-  "weight_g": 283,
+  "weight_g": 281,
   "wide_available": true,
   "terrain": [
    "road"
@@ -4131,7 +4131,7 @@
   "stack_heel_mm": 40.5,
   "stack_forefoot_mm": 34.5,
   "drop_mm": 6,
-  "weight_g": 281,
+  "weight_g": 299,
   "wide_available": true,
   "terrain": [
    "road"
@@ -5664,7 +5664,7 @@
   "cushioning_1_10": 6,
   "stack_heel_mm": 31,
   "stack_forefoot_mm": 21,
-  "drop_mm": 10,
+  "drop_mm": 9,
   "weight_g": 320,
   "wide_available": true,
   "terrain": [

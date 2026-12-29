@@ -72,7 +72,7 @@ export const CATEGORIES: CategoryDef[] = [
     description: 'Top trail running shoes for technical, mixed, and groomed terrain. Aggressive lugs, rock plates, and source-linked specs where available — free quiz inside.',
     intro: 'Trail shoes need traction, protection, and terrain-specific midsole tuning. These picks cover technical mountain singletrack to groomed fire roads.',
     filter: s => s.terrain.includes('trail') || s.category === 'trail',
-    sort: byScore(s => s.cushioning + (s.widthOptions ? 0.5 : 0) + (s.year - 2024) * 0.25),
+    sort: byScore(s => s.cushioning + (s.widthOptions ? 0.5 : 0)),
     faqs: [
       { question: 'Can I use road shoes on trail?', answer: 'For groomed gravel and fire roads, yes. For technical singletrack with roots, rocks, and mud, dedicated trail shoes with 3mm+ lugs and a rock plate are safer.' },
       { question: 'What lug depth do I need?', answer: '2–3mm for dry/hardpack, 4–5mm for soft/muddy terrain, 6mm+ for snow and extreme mud.' },
@@ -146,7 +146,7 @@ export const CATEGORIES: CategoryDef[] = [
     filter: s => s.priceUSD <= 120,
     // Value, not "cheapest": the page's own advice is that $90-$130 is the sweet spot and that very cheap pairs are often
     // last-gen. So: well cushioned, a recent model, wide sizes, and a price close to $100 all count.
-    sort: byScore(s => s.cushioning * 2 + (s.year - 2024) * 1.5 + (s.widthOptions ? 1 : 0) - Math.abs(s.priceUSD - 100) / 15),
+    sort: byScore(s => s.cushioning * 2 + (s.widthOptions ? 1 : 0) - Math.abs(s.priceUSD - 100) / 15),
     faqs: [
       { question: 'Are cheap running shoes bad?', answer: 'No. Many sub-$120 shoes use the same outsole rubber and similar EVA foams as premium models. They simply skip the carbon plate and PEBA midsole.' },
       { question: 'How much should a beginner spend?', answer: 'Many good everyday trainers launch at $90–$130. Cheaper pairs can be fine too: a higher price does not mean a better fit.' },
@@ -156,7 +156,7 @@ export const CATEGORIES: CategoryDef[] = [
       name: 'How to Find the Best Budget Running Shoe',
       description: 'Get premium ride quality without paying premium prices.',
       steps: [
-        { name: 'Target previous-generation models', text: 'Pegasus 40, Ghost 15, Cumulus 25 — last year\'s flagships at 30–50% off.' },
+        { name: 'Target previous-generation models', text: 'Compare current prices for the same size and width. A previous model can cost less if it still fits.' },
         { name: 'Skip carbon plates if budget is tight', text: 'Most people do not need one for training.' },
         { name: 'Buy from authorized retailers', text: 'Check who the seller is and read the return terms before you buy, so you can send back a pair that does not fit.' },
         { name: 'Take the Shoe Finder quiz', text: 'Filter by your budget and get only shoes you can actually afford.' },

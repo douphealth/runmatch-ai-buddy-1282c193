@@ -20,6 +20,7 @@ export function whenPageSettles(run: () => void): void {
   FIRST_INPUT_EVENTS.forEach((e) => window.addEventListener(e, fire, opts));
   const afterLoad = () => {
     window.setTimeout(() => {
+      if (typeof window==='undefined') return;
       const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
       if (ric) ric(fire, { timeout: SETTLE_DELAY_MS });
       else fire();

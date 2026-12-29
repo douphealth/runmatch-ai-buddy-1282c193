@@ -54,14 +54,12 @@ export const getBrandBuyLink = (
 };
 /**
  * Whether the shoe's specs are considered "fresh" (verified within the
- * last 180 days). Returns true when the date is missing — we don't want
- * to red-flag every shoe in the absence of explicit verification yet,
- * since the database itself was bulk-verified at the SHOE_DATABASE_LAST_UPDATED stamp.
+ * last 180 days). Missing or invalid verification dates are unknown.
  */
 export const isShoeFresh = (shoe: Pick<Shoe, 'lastVerified'>): boolean => {
-  if (!shoe.lastVerified) return true;
+  if (!shoe.lastVerified) return false;
   const verified = new Date(shoe.lastVerified).getTime();
-  if (Number.isNaN(verified)) return true;
+  if (Number.isNaN(verified)) return false;
   const ageDays = (Date.now() - verified) / (1000 * 60 * 60 * 24);
-  return ageDays <= 180;
+  return ageDays >= 0 && ageDays <= 180;
 };

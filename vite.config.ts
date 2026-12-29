@@ -18,6 +18,7 @@ export default defineConfig(({ mode, isSsrBuild }) => ({
   // The app is served at "/" on the the static host and at "/shoe-finder/" through the Worker. Preload URLs that
   // the build writes into the JavaScript (lazy chunks and their stylesheets) are therefore relative to the file that
   // asks for them; a root-absolute "/assets/..." would hit the WordPress site and 404 (this broke the PDF download).
+  envPrefix: ['VITE_SITE_', 'VITE_EMAIL_'],
   experimental: {
     renderBuiltUrl(_filename, { hostType }) {
       // CSS too: font URLs in index.css must work under /shoe-finder/ (the Worker does not rewrite CSS).

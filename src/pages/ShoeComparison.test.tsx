@@ -57,7 +57,8 @@ describe('comparison page', () => {
     expect(screen.queryAllByRole('link', { name: /^Wide / })).toHaveLength(0);
     cleanup();
     show();
-    expect(screen.queryAllByRole('link', { name: /^Wide / })).toHaveLength(2);
+    expect(screen.queryAllByRole('link', { name: /^Wide / })).toHaveLength(0);
+    expect(screen.queryAllByRole('link', {name:/Check current price/})).toHaveLength(2);
   });
 
   it('breadcrumb lists hold only list items', () => {

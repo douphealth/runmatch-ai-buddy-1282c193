@@ -106,7 +106,7 @@ export default function Shortlist({ answers, slug, picks, rotation, onDownload }
           </button>
         </div>
       </div>
-      <p className="mt-5 text-xs leading-relaxed text-muted-foreground">Emails are sent through Brevo. The link holds your answers about terrain, use, feel, fit, brands and budget. It never holds your health answers.</p>
+      <p className="mt-5 text-xs leading-relaxed text-muted-foreground">Emails are sent through Brevo. The link holds your answers about terrain, use, feel, fit, brands and budget. It never holds your health answers. Fit measurements and the optional tie preference stay on this page. Your link may reopen a broader list.</p>
     </section>
   );
 }
